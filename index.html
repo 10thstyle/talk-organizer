@@ -199,7 +199,17 @@
     .content-item-meta {
       font-size: 11px;
       color: var(--text-muted);
-      margin-top: 2px;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .content-item-meta .tpl-tag {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .sidebar-footer {
@@ -265,6 +275,16 @@
 
     .pill strong {
       color: var(--text);
+    }
+
+    .pill.pill-tpl {
+      background: var(--accent-soft);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: var(--accent);
+    }
+
+    .pill.pill-tpl strong {
+      color: var(--accent);
     }
 
     .topbar-actions {
@@ -396,6 +416,42 @@
       border-radius: var(--radius-lg);
       padding: 20px;
       margin-bottom: 22px;
+    }
+
+    .content-header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .content-header-label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .content-header-label-wrap .field-label {
+      margin-bottom: 0;
+    }
+
+    .content-tpl-badge {
+      font-size: 11px;
+      padding: 3px 9px;
+    }
+
+    .content-tpl-select {
+      width: auto;
+      min-width: 148px;
+      max-width: 240px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      cursor: pointer;
     }
 
     .field-label {
@@ -1177,6 +1233,7 @@
         <span class="tp-timer" id="tpTimer">00:00</span>
         <button class="btn btn-sm btn-primary" id="tpTimerToggle">スタート</button>
         <button class="btn btn-sm" id="tpTimerReset">リセット</button>
+        <span id="tpTplBadge"></span>
       </div>
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-sm" id="tpFontMinus">A-</button>
@@ -1645,6 +1702,7 @@
         return {
           id: uid(),
           title: "4時起きを辞めたら失うもの（不可逆な損失）",
+          templateName: "",
           target: "毎日が仕事と疲労で終わり、早起きをサボりがちな過去の自分のような30代",
           goal: "「やめることの方が怖い」と気づき、明日また朝4時に起きる理由を取り戻してもらう",
           punchline: "早起きを辞めることは、自分の人生の主導権を手放すこと。",
@@ -1733,16 +1791,32 @@
       let tpSeconds = 0;
       let tpInterval = null;
 
+      function normalizeContents(contents, contentTemplates) {
+        const tplNames = (contentTemplates || []).map((t) => t.name).filter(Boolean);
+        return (contents || []).map((c) => {
+          if (typeof c.templateName === "string") return c;
+          let inferred = "";
+          const title = String(c.title || "");
+          const match = title.match(/^【([^】]+)】/);
+          if (match && tplNames.includes(match[1])) {
+            inferred = match[1];
+          }
+          return { ...c, templateName: inferred };
+        });
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.contents)) {
+              const contentTemplates = Array.isArray(parsed.contentTemplates) && parsed.contentTemplates.length ? parsed.contentTemplates : clone(DEFAULT_CONTENT_TEMPLATES);
+              const contents = normalizeContents(parsed.contents, contentTemplates);
               return {
-                contents: parsed.contents,
-                activeContentId: parsed.activeContentId || (parsed.contents[0] ? parsed.contents[0].id : null),
-                contentTemplates: Array.isArray(parsed.contentTemplates) && parsed.contentTemplates.length ? parsed.contentTemplates : clone(DEFAULT_CONTENT_TEMPLATES),
+                contents,
+                activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
+                contentTemplates,
                 blockTemplates: Array.isArray(parsed.blockTemplates) && parsed.blockTemplates.length ? parsed.blockTemplates : clone(DEFAULT_BLOCK_TEMPLATES),
                 talkTemplates: Array.isArray(parsed.talkTemplates) && parsed.talkTemplates.length ? parsed.talkTemplates : clone(DEFAULT_TALK_TEMPLATES)
               };
@@ -1807,11 +1881,14 @@
           const isActive = c.id === state.activeContentId;
           const totalBlocks = (c.blocks || []).length;
           const totalSec = (c.blocks || []).reduce((sum, b) => sum + (Number(b.seconds) || 0), 0);
+          const tplTagHtml = c.templateName
+            ? `<span class="tpl-tag amber">${escapeHtml(c.templateName)}</span>`
+            : "";
           return `
             <div class="content-item ${isActive ? "active" : ""}" data-select-content="${escapeHtml(c.id)}">
               <div class="content-item-info">
                 <div class="content-item-title">${escapeHtml(c.title || "無題の企画")}</div>
-                <div class="content-item-meta">${totalBlocks}ブロック ・ 約${formatTime(totalSec)}</div>
+                <div class="content-item-meta">${tplTagHtml}<span>${totalBlocks}ブロック ・ 約${formatTime(totalSec)}</span></div>
               </div>
               <button class="btn-icon btn-danger" title="削除" data-delete-content="${escapeHtml(c.id)}">✕</button>
             </div>
@@ -1829,7 +1906,11 @@
         const blockCount = (content.blocks || []).length;
         const talkCount = (content.blocks || []).reduce((sum, b) => sum + (b.talks || []).length, 0);
         const totalSec = (content.blocks || []).reduce((sum, b) => sum + (Number(b.seconds) || 0), 0);
+        const tplPillHtml = content.templateName
+          ? `<span class="pill pill-tpl">テンプレ <strong>${escapeHtml(content.templateName)}</strong></span>`
+          : "";
         pills.innerHTML = `
+          ${tplPillHtml}
           <span class="pill">ブロック <strong>${blockCount}</strong></span>
           <span class="pill">トーク <strong>${talkCount}</strong></span>
           <span class="pill">目安 <strong>${formatTime(totalSec)}</strong></span>
@@ -1959,9 +2040,25 @@
           `;
         }).join("");
 
+        const currentTplName = content.templateName || "";
+        const tplOptionNames = Array.from(new Set([
+          ...state.contentTemplates.map((t) => t.name).filter(Boolean),
+          ...(currentTplName ? [currentTplName] : [])
+        ]));
+        const tplOptionsHtml = [
+          `<option value="" ${currentTplName === "" ? "selected" : ""}>テンプレタグなし</option>`,
+          ...tplOptionNames.map((name) => `<option value="${escapeHtml(name)}" ${currentTplName === name ? "selected" : ""}>${escapeHtml(name)}</option>`)
+        ].join("");
+
         editor.innerHTML = `
           <div class="content-header-card">
-            <label class="field-label" for="contentTitleInput">動画タイトル案</label>
+            <div class="content-header-top">
+              <div class="content-header-label-wrap">
+                <label class="field-label" for="contentTitleInput">動画タイトル案</label>
+                <span id="contentTplBadge" class="tpl-tag amber content-tpl-badge" style="${currentTplName ? "" : "display:none;"}">${escapeHtml(currentTplName)}</span>
+              </div>
+              <select id="contentTemplateTagSelect" class="select content-tpl-select" aria-label="コンテンツテンプレのタグ">${tplOptionsHtml}</select>
+            </div>
             <input id="contentTitleInput" class="title-input" type="text" value="${escapeHtml(content.title)}" placeholder="例：4時起きを辞めたら失うもの" />
             <div class="meta-grid">
               <div>
@@ -1988,6 +2085,21 @@
         `;
 
         // Wire content header inputs
+        document.getElementById("contentTemplateTagSelect").addEventListener("change", (e) => {
+          content.templateName = e.target.value;
+          saveState();
+          renderSidebar();
+          renderSummary();
+          const badge = document.getElementById("contentTplBadge");
+          if (badge) {
+            if (content.templateName) {
+              badge.textContent = content.templateName;
+              badge.style.display = "inline-block";
+            } else {
+              badge.style.display = "none";
+            }
+          }
+        });
         document.getElementById("contentTitleInput").addEventListener("input", (e) => {
           content.title = e.target.value;
           saveState();
@@ -2357,6 +2469,7 @@
         const newContent = {
           id: uid(),
           title: `【${tpl.name}】新しい企画`,
+          templateName: tpl.name || "",
           target: tpl.target || "",
           goal: tpl.goal || "",
           punchline: tpl.punchline || "",
@@ -2602,6 +2715,7 @@
           });
           saveState();
           renderManageModal();
+          renderEditor();
           showToast("コンテンツテンプレを追加しました");
           return;
         }
@@ -2645,6 +2759,7 @@
           state.contentTemplates = state.contentTemplates.filter((x) => x.id !== delC.getAttribute("data-del-ctpl"));
           saveState();
           renderManageModal();
+          renderEditor();
           return;
         }
         const delB = e.target.closest("[data-del-btpl]");
@@ -2679,6 +2794,7 @@
         const c = {
           id: uid(),
           title: "新しい企画",
+          templateName: "",
           target: "",
           goal: "",
           punchline: "",
@@ -2709,6 +2825,7 @@
         if (!content) return;
         const lines = [];
         lines.push(`【${content.title || "無題"}】`);
+        if (content.templateName) lines.push(`テンプレ：${content.templateName}`);
         if (content.target) lines.push(`ターゲット：${content.target}`);
         if (content.goal) lines.push(`ゴール：${content.goal}`);
         if (content.punchline) lines.push(`パンチライン：${content.punchline}`);
@@ -2769,10 +2886,12 @@
           try {
             const parsed = JSON.parse(String(reader.result));
             if (!parsed || !Array.isArray(parsed.contents)) throw new Error("Invalid format");
+            const contentTemplates = Array.isArray(parsed.contentTemplates) ? parsed.contentTemplates : state.contentTemplates;
+            const contents = normalizeContents(parsed.contents, contentTemplates);
             state = {
-              contents: parsed.contents,
-              activeContentId: parsed.activeContentId || (parsed.contents[0] ? parsed.contents[0].id : null),
-              contentTemplates: Array.isArray(parsed.contentTemplates) ? parsed.contentTemplates : state.contentTemplates,
+              contents,
+              activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
+              contentTemplates,
               blockTemplates: Array.isArray(parsed.blockTemplates) ? parsed.blockTemplates : state.blockTemplates,
               talkTemplates: Array.isArray(parsed.talkTemplates) ? parsed.talkTemplates : state.talkTemplates
             };
@@ -2793,6 +2912,13 @@
       function renderTeleprompter() {
         const content = getActiveContent();
         if (!content) return;
+
+        const tpTplBadge = document.getElementById("tpTplBadge");
+        if (tpTplBadge) {
+          tpTplBadge.innerHTML = content.templateName
+            ? `<span class="tpl-tag amber content-tpl-badge">${escapeHtml(content.templateName)}</span>`
+            : "";
+        }
 
         document.getElementById("tpMetaBar").innerHTML = `
           <div class="tp-meta-item"><strong>ターゲット</strong>${escapeHtml(content.target || "-")}</div>
