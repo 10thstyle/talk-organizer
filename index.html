@@ -148,7 +148,7 @@
     .sidebar-actions {
       padding: 12px 14px;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 8px;
       border-bottom: 1px solid var(--border);
     }
@@ -452,6 +452,182 @@
       font-weight: 600;
       border-radius: 999px;
       cursor: pointer;
+    }
+
+    .content-header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Creation Wizard Modal */
+    .wiz-stepper {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-elevated);
+    }
+
+    .wiz-step-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: left;
+    }
+
+    .wiz-step-pill.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .wiz-step-pill.done {
+      border-color: rgba(52, 211, 153, 0.4);
+      color: var(--success);
+      cursor: pointer;
+    }
+
+    .wiz-step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--surface-elevated);
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .wiz-step-pill.active .wiz-step-num {
+      background: var(--accent);
+      color: #0c0f16;
+    }
+
+    .wiz-step-pill.done .wiz-step-num {
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .wiz-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .wiz-summary-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .wiz-tpl-card {
+      cursor: pointer;
+      transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+    }
+
+    .wiz-tpl-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+    }
+
+    .wiz-block-flow {
+      font-size: 11px;
+      color: var(--text-subtle);
+      line-height: 1.45;
+    }
+
+    .wiz-ai-box {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .wiz-ai-box-title {
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wiz-ai-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wiz-prompt-details summary {
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      user-select: none;
+    }
+
+    .wiz-prompt-area {
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+      min-height: 140px;
+    }
+
+    .wiz-ai-area {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      min-height: 140px;
+    }
+
+    .wiz-error {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-soft);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .wiz-footer {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .wiz-footer-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-left: auto;
     }
 
     .field-label {
@@ -1093,7 +1269,7 @@
 
     /* Responsive */
     @media (max-width: 900px) {
-      .meta-grid, .tp-meta-bar, .form-row-2 {
+      .meta-grid, .tp-meta-bar, .form-row-2, .wiz-stepper {
         grid-template-columns: 1fr;
       }
 
@@ -1137,8 +1313,7 @@
       </div>
 
       <div class="sidebar-actions">
-        <button class="btn btn-sm" id="btnNewBlank">＋ 新規企画</button>
-        <button class="btn btn-sm btn-primary" id="btnOpenContentTpl">＋ テンプレ作成</button>
+        <button class="btn btn-sm btn-primary" id="btnNewContent">＋ 新規企画を作成</button>
       </div>
 
       <div class="content-list" id="contentList"></div>
@@ -1169,16 +1344,15 @@
     </main>
   </div>
 
-  <!-- Modal: Content Templates (6 Frameworks) -->
-  <div class="modal-backdrop" id="modalContentTpl">
+  <!-- Modal: Create Content Wizard (Title -> Template -> AI Talk Generation) -->
+  <div class="modal-backdrop" id="modalCreateWizard">
     <div class="modal">
       <div class="modal-header">
-        <div class="modal-title">コンテンツテンプレから企画を作成</div>
-        <button class="btn-icon" data-close="modalContentTpl">✕</button>
+        <div class="modal-title" id="wizModalTitle">新規企画を作成</div>
+        <button class="btn-icon" data-close="modalCreateWizard">✕</button>
       </div>
-      <div class="modal-body">
-        <div class="tpl-grid" id="contentTplGrid"></div>
-      </div>
+      <div class="wiz-stepper" id="wizStepper"></div>
+      <div class="modal-body" id="wizBody"></div>
     </div>
   </div>
 
@@ -1292,6 +1466,29 @@
           el.style.transition = "opacity 0.25s ease";
           setTimeout(() => el.remove(), 260);
         }, 2400);
+      }
+
+      function copyTextToClipboard(text, successMsg) {
+        const fallback = () => {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+            showToast(successMsg);
+          } catch (_) {
+            showToast("コピーに失敗しました");
+          }
+          ta.remove();
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(fallback);
+        } else {
+          fallback();
+        }
       }
 
       /* =====================================================================
@@ -1874,7 +2071,7 @@
       function renderSidebar() {
         const list = document.getElementById("contentList");
         if (!state.contents.length) {
-          list.innerHTML = `<div class="empty-state">企画がありません。「＋ 新規企画」または「＋ テンプレ作成」から始めましょう。</div>`;
+          list.innerHTML = `<div class="empty-state">企画がありません。「＋ 新規企画を作成」から始めましょう。</div>`;
           return;
         }
         list.innerHTML = state.contents.map((c) => {
@@ -1927,11 +2124,11 @@
           editor.innerHTML = `
             <div class="content-header-card empty-state">
               <p>企画が選択されていません。</p>
-              <button class="btn btn-primary" id="btnEmptyCreate">＋ テンプレから企画を作成</button>
+              <button class="btn btn-primary" id="btnEmptyCreate">＋ 新規企画を作成</button>
             </div>
           `;
           const b = document.getElementById("btnEmptyCreate");
-          if (b) b.addEventListener("click", openContentTplModal);
+          if (b) b.addEventListener("click", () => openCreateWizard("create"));
           return;
         }
 
@@ -2057,7 +2254,10 @@
                 <label class="field-label" for="contentTitleInput">動画タイトル案</label>
                 <span id="contentTplBadge" class="tpl-tag amber content-tpl-badge" style="${currentTplName ? "" : "display:none;"}">${escapeHtml(currentTplName)}</span>
               </div>
-              <select id="contentTemplateTagSelect" class="select content-tpl-select" aria-label="コンテンツテンプレのタグ">${tplOptionsHtml}</select>
+              <div class="content-header-controls">
+                <select id="contentTemplateTagSelect" class="select content-tpl-select" aria-label="コンテンツテンプレのタグ">${tplOptionsHtml}</select>
+                <button class="btn btn-xs btn-blue" id="btnAiForCurrent" title="この企画のタイトルとテンプレでAI用プロンプトを作成・反映">AIでトーク作成</button>
+              </div>
             </div>
             <input id="contentTitleInput" class="title-input" type="text" value="${escapeHtml(content.title)}" placeholder="例：4時起きを辞めたら失うもの" />
             <div class="meta-grid">
@@ -2099,6 +2299,9 @@
               badge.style.display = "none";
             }
           }
+        });
+        document.getElementById("btnAiForCurrent").addEventListener("click", () => {
+          openCreateWizard("update", content);
         });
         document.getElementById("contentTitleInput").addEventListener("input", (e) => {
           content.title = e.target.value;
@@ -2444,36 +2647,171 @@
         });
       });
 
-      /* Content Template Modal */
-      function openContentTplModal() {
-        const grid = document.getElementById("contentTplGrid");
-        grid.innerHTML = state.contentTemplates.map((tpl) => `
-          <div class="tpl-card">
-            <div class="tpl-card-head">
-              <div class="tpl-card-title">${escapeHtml(tpl.name)}</div>
-              <span class="tpl-tag amber">${(tpl.blocks || []).length}ブロック</span>
-            </div>
-            <div class="tpl-desc">${escapeHtml(tpl.desc || "")}</div>
-            <div class="tpl-desc"><strong>パンチライン：</strong>${escapeHtml(tpl.punchline || "-")}</div>
-            <button class="btn btn-sm btn-primary" style="margin-top:auto;" data-use-content-tpl="${escapeHtml(tpl.id)}">この型で作成</button>
-          </div>
-        `).join("");
-        openModal("modalContentTpl");
+      /* =====================================================================
+         Create Content Wizard (Step 1: Title -> Step 2: Template -> Step 3: AI)
+      ===================================================================== */
+      let wizState = {
+        mode: "create", // "create" | "update"
+        step: 1,
+        title: "",
+        memo: "",
+        selectedTplId: "",
+        aiRaw: "",
+        promptText: "",
+        targetContentId: null
+      };
+
+      function getSelectedWizardTemplate() {
+        if (!wizState.selectedTplId || wizState.selectedTplId === "__none__") return null;
+        return state.contentTemplates.find((t) => t.id === wizState.selectedTplId) || null;
       }
 
-      document.getElementById("contentTplGrid").addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-use-content-tpl]");
-        if (!btn) return;
-        const tpl = state.contentTemplates.find((x) => x.id === btn.getAttribute("data-use-content-tpl"));
-        if (!tpl) return;
-        const newContent = {
-          id: uid(),
-          title: `【${tpl.name}】新しい企画`,
-          templateName: tpl.name || "",
-          target: tpl.target || "",
-          goal: tpl.goal || "",
-          punchline: tpl.punchline || "",
-          blocks: (tpl.blocks || []).map((b) => ({
+      function buildAiPrompt(title, tpl, memo) {
+        const templateLabel = tpl ? tpl.name : "テンプレなし（自由構成）";
+        const blockSpec = tpl && Array.isArray(tpl.blocks) && tpl.blocks.length
+          ? tpl.blocks.map((b, i) => `${i + 1}. ${b.title}（役割: ${b.role || "展開"} / 目安: ${Number(b.seconds) || 60}秒）`).join("\n")
+          : "企画タイトルに最適な3〜5ブロック構成を自由に設計してください。";
+        const memoBlock = memo && memo.trim()
+          ? `\n【補足・盛り込みたい内容】\n${memo.trim()}\n`
+          : "";
+
+        return [
+          "あなたはYouTubeトーク構成ライターです。以下の条件に従って、カメラの前でそのまま話せる「撮影用カンペ構成」をJSON形式で作成してください。",
+          "",
+          "【企画タイトル】",
+          title.trim() || "無題の企画",
+          "",
+          "【採用する構成テンプレート】",
+          templateLabel,
+          memoBlock,
+          "【ブロック構成の指定】",
+          blockSpec,
+          "",
+          "【作成ルール】",
+          "- 話し言葉ベースで、カンペを見てそのまま自然に話せる簡潔な箇条書きにしてください",
+          "- 各ブロックに1〜2個のトーク（見出し＋箇条書き2〜4個）を作成してください",
+          "- target（ターゲット）、goal（視聴後のゴール）、punchline（一番伝えたい核の一言）も企画タイトルに合わせて具体的に埋めてください",
+          "- 出力は必ず以下のJSON形式のみ（前置きや解説なし、```json コードブロック可）で返してください",
+          "",
+          "【出力JSON形式】",
+          "{",
+          '  "target": "誰に向けた動画か（1文）",',
+          '  "goal": "見終わった視聴者にどうなってほしいか（1文）",',
+          '  "punchline": "この動画で一番伝えたい核の一言（1文）",',
+          '  "blocks": [',
+          "    {",
+          '      "title": "ブロック名",',
+          '      "role": "役割（例：結論、理由、具体例）",',
+          '      "seconds": 60,',
+          '      "talks": [',
+          "        {",
+          '          "title": "トークの見出し",',
+          '          "items": [',
+          '            "話す要点1",',
+          '            "話す要点2",',
+          '            "話す要点3"',
+          "          ]",
+          "        }",
+          "      ]",
+          "    }",
+          "  ]",
+          "}"
+        ].join("\n").replace(/\n{3,}/g, "\n\n");
+      }
+
+      function parseAiTalkJson(rawText) {
+        const text = String(rawText || "").trim();
+        if (!text) {
+          return { ok: false, error: "AIの返答（JSON）を貼り付けてください。" };
+        }
+
+        const candidates = [text];
+        const fenceMatches = text.match(/```(?:json)?\s*([\s\S]*?)```/gi);
+        if (fenceMatches) {
+          fenceMatches.forEach((fm) => {
+            const inner = fm.replace(/^```(?:json)?\s*/i, "").replace(/```$/, "").trim();
+            if (inner) candidates.push(inner);
+          });
+        }
+        const firstBrace = text.indexOf("{");
+        const lastBrace = text.lastIndexOf("}");
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          candidates.push(text.slice(firstBrace, lastBrace + 1));
+        }
+        const firstBracket = text.indexOf("[");
+        const lastBracket = text.lastIndexOf("]");
+        if (firstBracket !== -1 && lastBracket > firstBracket) {
+          candidates.push(text.slice(firstBracket, lastBracket + 1));
+        }
+
+        let parsed = null;
+        for (const c of candidates) {
+          try {
+            parsed = JSON.parse(c);
+            break;
+          } catch (_) {}
+        }
+
+        if (!parsed || typeof parsed !== "object") {
+          return { ok: false, error: "JSONとして読み込めませんでした。AIの返答の `{ ... }` 部分が途中で切れていないか確認してください。" };
+        }
+
+        const data = Array.isArray(parsed) ? { blocks: parsed } : parsed;
+        if (!Array.isArray(data.blocks) || !data.blocks.length) {
+          return { ok: false, error: "`blocks` 配列が見つかりませんでした。プロンプトで指定したJSON形式で出力されたか確認してください。" };
+        }
+
+        const normalizedBlocks = data.blocks.map((b, bIdx) => {
+          const secNum = parseInt(String(b && b.seconds !== undefined ? b.seconds : 60).replace(/[^0-9]/g, ""), 10);
+          const rawTalks = Array.isArray(b && b.talks) && b.talks.length
+            ? b.talks
+            : [{ title: (b && b.title) || `トーク ${bIdx + 1}`, items: (b && (b.items || b.bullets || b.points)) || [""] }];
+
+          const talks = rawTalks.map((t) => {
+            const rawItems = t && (t.items || t.bullets || t.points);
+            let items = [""];
+            if (Array.isArray(rawItems)) {
+              items = rawItems.map((s) => String(s ?? "").trim()).filter(Boolean);
+              if (!items.length) items = [""];
+            } else if (typeof rawItems === "string" && rawItems.trim()) {
+              items = rawItems.split("\n").map((s) => s.replace(/^[・\-*]\s*/, "").trim()).filter(Boolean);
+              if (!items.length) items = [""];
+            }
+            return {
+              id: uid(),
+              title: String((t && t.title) || "").trim(),
+              items
+            };
+          });
+
+          return {
+            id: uid(),
+            title: String((b && b.title) || `ブロック ${bIdx + 1}`).trim(),
+            role: String((b && b.role) || "").trim(),
+            seconds: Number.isFinite(secNum) && secNum > 0 ? secNum : 60,
+            talks
+          };
+        });
+
+        return {
+          ok: true,
+          target: typeof data.target === "string" ? data.target.trim() : "",
+          goal: typeof data.goal === "string" ? data.goal.trim() : "",
+          punchline: typeof data.punchline === "string" ? data.punchline.trim() : "",
+          blocks: normalizedBlocks
+        };
+      }
+
+      function createContentFromWizard(aiData) {
+        const tpl = getSelectedWizardTemplate();
+        const title = wizState.title.trim() || "新しい企画";
+        const templateName = tpl ? (tpl.name || "") : "";
+
+        let blocks;
+        if (aiData && Array.isArray(aiData.blocks) && aiData.blocks.length) {
+          blocks = aiData.blocks;
+        } else if (tpl && Array.isArray(tpl.blocks) && tpl.blocks.length) {
+          blocks = tpl.blocks.map((b) => ({
             id: uid(),
             title: b.title || "ブロック",
             role: b.role || "",
@@ -2483,15 +2821,318 @@
               title: t.title || "トーク",
               items: Array.isArray(t.items) && t.items.length ? [...t.items] : [""]
             }))
-          }))
+          }));
+        } else {
+          blocks = [
+            { id: uid(), title: "オープニング", role: "フック", seconds: 40, talks: [{ id: uid(), title: "", items: [""] }] }
+          ];
+        }
+
+        if (wizState.mode === "update" && wizState.targetContentId) {
+          const existing = state.contents.find((c) => c.id === wizState.targetContentId);
+          if (existing) {
+            if (aiData) {
+              if (aiData.target) existing.target = aiData.target;
+              if (aiData.goal) existing.goal = aiData.goal;
+              if (aiData.punchline) existing.punchline = aiData.punchline;
+              existing.blocks = blocks;
+            }
+            saveState();
+            renderAll();
+            closeModal("modalCreateWizard");
+            showToast("AIのトーク構成をこの企画に反映しました");
+            return;
+          }
+        }
+
+        const newContent = {
+          id: uid(),
+          title,
+          templateName,
+          target: (aiData && aiData.target) || (tpl && tpl.target) || "",
+          goal: (aiData && aiData.goal) || (tpl && tpl.goal) || "",
+          punchline: (aiData && aiData.punchline) || (tpl && tpl.punchline) || "",
+          blocks
         };
         state.contents.unshift(newContent);
         state.activeContentId = newContent.id;
         saveState();
         renderAll();
-        closeModal("modalContentTpl");
-        showToast(`「${tpl.name}」から企画を作成しました`);
+        closeModal("modalCreateWizard");
+        if (aiData) {
+          showToast(`AI構成を反映して「${title}」を作成しました`);
+        } else if (templateName) {
+          showToast(`「${templateName}」で「${title}」を作成しました`);
+        } else {
+          showToast(`「${title}」を作成しました`);
+        }
+      }
+
+      function renderWizard() {
+        const modalTitle = document.getElementById("wizModalTitle");
+        const stepper = document.getElementById("wizStepper");
+        const body = document.getElementById("wizBody");
+
+        if (wizState.mode === "update") {
+          modalTitle.textContent = "AIでトーク内容を作成・反映";
+          stepper.style.display = "none";
+        } else {
+          modalTitle.textContent = "新規企画を作成";
+          stepper.style.display = "grid";
+          const steps = [
+            { num: 1, label: "タイトル入力" },
+            { num: 2, label: "テンプレ選択" },
+            { num: 3, label: "AIでトーク作成" }
+          ];
+          stepper.innerHTML = steps.map((s) => {
+            const cls = wizState.step === s.num ? "active" : (wizState.step > s.num ? "done" : "");
+            const clickable = wizState.step > s.num ? `data-wiz-jump="${s.num}"` : "";
+            return `
+              <button type="button" class="wiz-step-pill ${cls}" ${clickable} ${wizState.step <= s.num ? "disabled" : ""}>
+                <span class="wiz-step-num">${wizState.step > s.num ? "✓" : s.num}</span>
+                <span>${s.label}</span>
+              </button>
+            `;
+          }).join("");
+        }
+
+        if (wizState.step === 1) {
+          body.innerHTML = `
+            <div class="wiz-section">
+              <div>
+                <label class="field-label" for="wizTitleInput">企画タイトル（必須）</label>
+                <input id="wizTitleInput" class="title-input" type="text" value="${escapeHtml(wizState.title)}" placeholder="例：4時起きを3年続けて人生が変わった理由" />
+              </div>
+              <div>
+                <label class="field-label" for="wizMemoInput">補足メモ・盛り込みたい話（任意 / AI生成に反映）</label>
+                <textarea id="wizMemoInput" class="textarea" rows="3" placeholder="例：二度寝した失敗談を入れたい／30代会社員向け／5分くらいの動画にしたい">${escapeHtml(wizState.memo)}</textarea>
+              </div>
+              <div class="wiz-footer">
+                <button class="btn" data-close="modalCreateWizard">キャンセル</button>
+                <div class="wiz-footer-right">
+                  <button class="btn btn-primary" id="btnWizToStep2">次へ：テンプレを選ぶ →</button>
+                </div>
+              </div>
+            </div>
+          `;
+          const titleInput = document.getElementById("wizTitleInput");
+          const memoInput = document.getElementById("wizMemoInput");
+          titleInput.focus();
+          titleInput.addEventListener("input", (e) => { wizState.title = e.target.value; });
+          memoInput.addEventListener("input", (e) => { wizState.memo = e.target.value; });
+          titleInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.isComposing) {
+              e.preventDefault();
+              document.getElementById("btnWizToStep2").click();
+            }
+          });
+          document.getElementById("btnWizToStep2").addEventListener("click", () => {
+            if (!wizState.title.trim()) {
+              showToast("まず企画タイトルを入力してください");
+              titleInput.focus();
+              return;
+            }
+            wizState.step = 2;
+            renderWizard();
+          });
+        } else if (wizState.step === 2) {
+          const cardsHtml = state.contentTemplates.map((tpl) => {
+            const isSel = wizState.selectedTplId === tpl.id;
+            const flow = (tpl.blocks || []).map((b) => b.role || b.title).join(" → ");
+            return `
+              <div class="tpl-card wiz-tpl-card ${isSel ? "selected" : ""}" data-wiz-select-tpl="${escapeHtml(tpl.id)}">
+                <div class="tpl-card-head">
+                  <div class="tpl-card-title">${escapeHtml(tpl.name)}</div>
+                  <span class="tpl-tag amber">${isSel ? "選択中" : (tpl.blocks || []).length + "ブロック"}</span>
+                </div>
+                <div class="tpl-desc">${escapeHtml(tpl.desc || "")}</div>
+                ${flow ? `<div class="wiz-block-flow">${escapeHtml(flow)}</div>` : ""}
+              </div>
+            `;
+          }).join("");
+
+          const isNoneSel = wizState.selectedTplId === "__none__";
+          const noneCardHtml = `
+            <div class="tpl-card wiz-tpl-card ${isNoneSel ? "selected" : ""}" data-wiz-select-tpl="__none__">
+              <div class="tpl-card-head">
+                <div class="tpl-card-title">テンプレなし（自由構成）</div>
+                <span class="tpl-tag">${isNoneSel ? "選択中" : "自由"}</span>
+              </div>
+              <div class="tpl-desc">型に縛られず自由に構成を作成します。AIに最適なブロック構成ごと提案させることもできます。</div>
+            </div>
+          `;
+
+          body.innerHTML = `
+            <div class="wiz-section">
+              <div class="wiz-summary-bar">
+                <span style="color:var(--text-muted); font-size:12px;">タイトル</span>
+                <strong>${escapeHtml(wizState.title)}</strong>
+              </div>
+              <div class="tpl-grid">${cardsHtml}${noneCardHtml}</div>
+              <div class="wiz-footer">
+                <button class="btn" id="btnWizBackTo1">← タイトルに戻る</button>
+                <div class="wiz-footer-right">
+                  <button class="btn" id="btnWizCreateDirect">テンプレのまま作成</button>
+                  <button class="btn btn-primary" id="btnWizToStep3">次へ：AIでトークを作る →</button>
+                </div>
+              </div>
+            </div>
+          `;
+
+          body.querySelectorAll("[data-wiz-select-tpl]").forEach((card) => {
+            card.addEventListener("click", () => {
+              wizState.selectedTplId = card.getAttribute("data-wiz-select-tpl");
+              renderWizard();
+            });
+          });
+          document.getElementById("btnWizBackTo1").addEventListener("click", () => {
+            wizState.step = 1;
+            renderWizard();
+          });
+          document.getElementById("btnWizCreateDirect").addEventListener("click", () => {
+            createContentFromWizard(null);
+          });
+          document.getElementById("btnWizToStep3").addEventListener("click", () => {
+            const tpl = getSelectedWizardTemplate();
+            wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo);
+            wizState.step = 3;
+            renderWizard();
+          });
+        } else {
+          const tpl = getSelectedWizardTemplate();
+          const tplLabel = tpl ? tpl.name : "テンプレなし（自由構成）";
+          if (!wizState.promptText) {
+            wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo);
+          }
+
+          body.innerHTML = `
+            <div class="wiz-section">
+              <div class="wiz-summary-bar">
+                <span style="color:var(--text-muted); font-size:12px;">企画</span>
+                <strong>${escapeHtml(wizState.title)}</strong>
+                <span class="tpl-tag amber">${escapeHtml(tplLabel)}</span>
+              </div>
+
+              <div class="wiz-ai-box">
+                <div class="wiz-ai-box-title">
+                  <span class="block-index">1</span>
+                  <span>AI用プロンプトをコピーして ChatGPT / Gemini に送信</span>
+                </div>
+                <div class="wiz-ai-actions">
+                  <button class="btn btn-primary" id="btnWizCopyPrompt">AI用プロンプトをコピー</button>
+                  <a class="btn btn-sm" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Gemini を開く ↗</a>
+                  <a class="btn btn-sm" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">ChatGPT を開く ↗</a>
+                </div>
+                <details class="wiz-prompt-details">
+                  <summary>生成されたプロンプトを確認・微調整する</summary>
+                  <textarea id="wizPromptPreview" class="textarea wiz-prompt-area">${escapeHtml(wizState.promptText)}</textarea>
+                </details>
+              </div>
+
+              <div class="wiz-ai-box">
+                <div class="wiz-ai-box-title">
+                  <span class="block-index">2</span>
+                  <span>AIから返ってきたJSONを貼り付けて反映</span>
+                </div>
+                <textarea id="wizAiInput" class="textarea wiz-ai-area" placeholder="ChatGPT や Gemini の返答をそのまま貼り付けてください（コードブロックごと貼り付けてもOK）">${escapeHtml(wizState.aiRaw)}</textarea>
+                <div id="wizAiError" class="wiz-error" style="display:none;"></div>
+              </div>
+
+              <div class="wiz-footer">
+                ${wizState.mode === "update"
+                  ? `<button class="btn" data-close="modalCreateWizard">キャンセル</button>`
+                  : `<button class="btn" id="btnWizBackTo2">← テンプレに戻る</button>`}
+                <div class="wiz-footer-right">
+                  ${wizState.mode === "create" ? `<button class="btn" id="btnWizCreateDirectFrom3">AIなしで作成</button>` : ""}
+                  <button class="btn btn-primary" id="btnWizApplyAi">${wizState.mode === "update" ? "AIの結果をこの企画に反映" : "AIの結果で企画を作成"}</button>
+                </div>
+              </div>
+            </div>
+          `;
+
+          const promptArea = document.getElementById("wizPromptPreview");
+          const aiInput = document.getElementById("wizAiInput");
+          const aiError = document.getElementById("wizAiError");
+
+          promptArea.addEventListener("input", (e) => { wizState.promptText = e.target.value; });
+          aiInput.addEventListener("input", (e) => {
+            wizState.aiRaw = e.target.value;
+            aiError.style.display = "none";
+          });
+
+          document.getElementById("btnWizCopyPrompt").addEventListener("click", () => {
+            copyTextToClipboard(wizState.promptText, "AI用プロンプトをコピーしました！ChatGPTやGeminiに貼り付けてください");
+          });
+
+          const backBtn = document.getElementById("btnWizBackTo2");
+          if (backBtn) {
+            backBtn.addEventListener("click", () => {
+              wizState.step = 2;
+              renderWizard();
+            });
+          }
+
+          const skipAiBtn = document.getElementById("btnWizCreateDirectFrom3");
+          if (skipAiBtn) {
+            skipAiBtn.addEventListener("click", () => createContentFromWizard(null));
+          }
+
+          document.getElementById("btnWizApplyAi").addEventListener("click", () => {
+            const res = parseAiTalkJson(wizState.aiRaw);
+            if (!res.ok) {
+              aiError.textContent = res.error;
+              aiError.style.display = "block";
+              return;
+            }
+            createContentFromWizard(res);
+          });
+        }
+
+        // Wire any close buttons rendered inside modal body
+        body.querySelectorAll("[data-close]").forEach((btn) => {
+          btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close")));
+        });
+      }
+
+      document.getElementById("wizStepper").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-wiz-jump]");
+        if (!btn) return;
+        const targetStep = Number(btn.getAttribute("data-wiz-jump"));
+        if (targetStep >= 1 && targetStep < wizState.step) {
+          wizState.step = targetStep;
+          renderWizard();
+        }
       });
+
+      function openCreateWizard(mode = "create", existingContent = null) {
+        if (mode === "update" && existingContent) {
+          const matchedTpl = state.contentTemplates.find((t) => t.name === existingContent.templateName);
+          wizState = {
+            mode: "update",
+            step: 3,
+            title: existingContent.title || "無題の企画",
+            memo: "",
+            selectedTplId: matchedTpl ? matchedTpl.id : "__none__",
+            aiRaw: "",
+            promptText: "",
+            targetContentId: existingContent.id
+          };
+          wizState.promptText = buildAiPrompt(wizState.title, matchedTpl || null, "");
+        } else {
+          wizState = {
+            mode: "create",
+            step: 1,
+            title: "",
+            memo: "",
+            selectedTplId: state.contentTemplates[0] ? state.contentTemplates[0].id : "__none__",
+            aiRaw: "",
+            promptText: "",
+            targetContentId: null
+          };
+        }
+        renderWizard();
+        openModal("modalCreateWizard");
+      }
 
       /* Block Template Modal (with filter & search) */
       function renderBlockTplModalList() {
@@ -2790,27 +3431,8 @@
         document.getElementById("sidebar").classList.toggle("open");
       });
 
-      document.getElementById("btnNewBlank").addEventListener("click", () => {
-        const c = {
-          id: uid(),
-          title: "新しい企画",
-          templateName: "",
-          target: "",
-          goal: "",
-          punchline: "",
-          blocks: [
-            { id: uid(), title: "オープニング", role: "フック", seconds: 40, talks: [{ id: uid(), title: "", items: [""] }] }
-          ]
-        };
-        state.contents.unshift(c);
-        state.activeContentId = c.id;
-        saveState();
-        renderAll();
-        document.getElementById("sidebar").classList.remove("open");
-      });
-
-      document.getElementById("btnOpenContentTpl").addEventListener("click", () => {
-        openContentTplModal();
+      document.getElementById("btnNewContent").addEventListener("click", () => {
+        openCreateWizard("create");
         document.getElementById("sidebar").classList.remove("open");
       });
 
@@ -2840,20 +3462,7 @@
           });
           lines.push("");
         });
-        const text = lines.join("\n");
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        try {
-          document.execCommand("copy");
-          showToast("構成テキストをコピーしました");
-        } catch (_) {
-          showToast("コピーに失敗しました");
-        }
-        ta.remove();
+        copyTextToClipboard(lines.join("\n"), "構成テキストをコピーしました");
       });
 
       /* Export / Import JSON */
