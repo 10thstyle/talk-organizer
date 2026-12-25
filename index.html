@@ -1,0 +1,2915 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4時起きトシキ｜トーク構成＆撮影用カンペツール</title>
+  <style>
+    /* =====================================================================
+       4:00 AM Focus Theme Design Tokens (Dark default / Light toggle)
+       No external dependencies, modern system Japanese sans-serif stack
+    ===================================================================== */
+    :root {
+      --font-sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --transition: 0.16s ease;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c0f16;
+      --bg-sidebar: #111622;
+      --surface: #151b29;
+      --surface-elevated: #1c2436;
+      --surface-hover: #232d42;
+      --border: #263147;
+      --border-strong: #374766;
+      --text: #eef2f8;
+      --text-muted: #94a3b8;
+      --text-subtle: #64748b;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --accent-hover: #fbbf24;
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.14);
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f6fa;
+      --bg-sidebar: #ffffff;
+      --surface: #ffffff;
+      --surface-elevated: #f8fafc;
+      --surface-hover: #eef2f7;
+      --border: #dce3ee;
+      --border-strong: #b9c5d8;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #d97706;
+      --accent-soft: rgba(217, 119, 6, 0.11);
+      --accent-hover: #b45309;
+      --blue: #0284c7;
+      --blue-soft: rgba(2, 132, 199, 0.10);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.09);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.10);
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      transition: background var(--transition), border-color var(--transition), color var(--transition), transform var(--transition);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    /* App Layout */
+    .app {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 280px;
+      min-width: 280px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sidebar-actions {
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .content-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .content-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .content-item:hover {
+      background: var(--surface-hover);
+    }
+
+    .content-item.active {
+      background: var(--accent-soft);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .content-item-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .content-item-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .content-item-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sidebar-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Main Workspace */
+    .main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+    }
+
+    .summary-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .pill strong {
+      color: var(--text);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .btn-xs {
+      padding: 3px 7px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0c0f16;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-blue {
+      background: var(--blue-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--blue);
+    }
+
+    .btn-blue:hover {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-soft);
+      border-color: rgba(248, 113, 113, 0.3);
+    }
+
+    .btn-icon {
+      padding: 5px 7px;
+      font-size: 12px;
+      border-radius: 6px;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+    }
+
+    .btn-icon:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    /* Save-as-Template highlight button on Talk cards */
+    .btn-save-tpl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-save-tpl:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .btn-save-tpl.is-new {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.18);
+    }
+
+    /* Editor Container */
+    .editor {
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 24px 80px;
+    }
+
+    .content-header-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 22px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .title-input {
+      width: 100%;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      outline: none;
+      transition: border-color var(--transition);
+    }
+
+    .title-input:focus,
+    .input:focus,
+    .textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 11px;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      transition: border-color var(--transition);
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 62px;
+    }
+
+    /* Blocks */
+    .blocks-container {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .block-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .block-header {
+      background: var(--surface-elevated);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .block-index {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .block-title-input {
+      flex: 1;
+      min-width: 180px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .block-title-input:focus {
+      border-color: var(--accent);
+    }
+
+    .block-role-input {
+      width: 120px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--blue);
+      outline: none;
+    }
+
+    .block-role-input:focus {
+      border-color: var(--blue);
+    }
+
+    .seconds-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .block-seconds-input {
+      width: 68px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 12px;
+      text-align: right;
+      outline: none;
+    }
+
+    .block-controls {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: auto;
+    }
+
+    .block-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Talks */
+    .talk-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .talk-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .talk-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .talk-title-input {
+      flex: 1;
+      min-width: 170px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .talk-title-input:focus {
+      border-color: var(--accent);
+    }
+
+    .talk-controls {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    /* Bullet List Editor */
+    .bullet-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bullet-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bullet-dot {
+      color: var(--accent);
+      font-size: 16px;
+      line-height: 1;
+      width: 14px;
+      text-align: center;
+      flex-shrink: 0;
+      font-weight: 900;
+    }
+
+    .bullet-input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .bullet-input:focus {
+      border-color: var(--blue);
+    }
+
+    .bullet-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .talk-footer {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .block-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    .editor-bottom-actions {
+      margin-top: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 16px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 760px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 20px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-elevated);
+    }
+
+    .tab-btn {
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      border-radius: 6px 6px 0 0;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .filter-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text-muted);
+    }
+
+    .filter-chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tpl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .tpl-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tpl-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .tpl-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tpl-card-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .tpl-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--blue-soft);
+      color: var(--blue);
+      white-space: nowrap;
+    }
+
+    .tpl-tag.amber {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .tpl-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .tpl-bullets {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .tpl-form {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .manage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .manage-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+    }
+
+    /* Teleprompter (カンペモード) */
+    .teleprompter {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+    }
+
+    .teleprompter.open {
+      display: flex;
+    }
+
+    .tp-topbar {
+      padding: 12px 22px;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tp-timer-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tp-timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--accent);
+      min-width: 72px;
+    }
+
+    .tp-meta-bar {
+      padding: 10px 22px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    .tp-meta-item strong {
+      display: block;
+      font-size: 10px;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .tp-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 24px 120px;
+    }
+
+    .tp-inner {
+      max-width: 880px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .tp-block-heading {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .tp-talk-card {
+      padding: 20px 22px;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 2px solid var(--border);
+      cursor: pointer;
+      opacity: 0.58;
+      transition: opacity var(--transition), border-color var(--transition), transform var(--transition);
+    }
+
+    .tp-talk-card.active {
+      opacity: 1;
+      border-color: var(--accent);
+      background: var(--surface-elevated);
+      transform: scale(1.01);
+      box-shadow: var(--shadow);
+    }
+
+    .tp-talk-title {
+      font-weight: 800;
+      margin-bottom: 10px;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .tp-talk-list {
+      margin: 0;
+      padding-left: 1.2em;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .tp-talk-list li {
+      line-height: 1.5;
+    }
+
+    .tp-hint {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border-strong);
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Toast */
+    .toast-wrap {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--bg-sidebar);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .meta-grid, .tp-meta-bar, .form-row-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: var(--shadow);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+
+      .editor {
+        padding: 16px 14px 80px;
+      }
+
+      .topbar {
+        padding: 10px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-title">
+          <span class="brand-dot"></span>
+          <span>4時起きトシキ</span>
+        </div>
+        <div class="brand-sub">トーク構成＆撮影用カンペ</div>
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn btn-sm" id="btnNewBlank">＋ 新規企画</button>
+        <button class="btn btn-sm btn-primary" id="btnOpenContentTpl">＋ テンプレ作成</button>
+      </div>
+
+      <div class="content-list" id="contentList"></div>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-sm" id="btnExportJson">出力(JSON)</button>
+        <button class="btn btn-sm" id="btnImportJson">読込(JSON)</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" />
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn btn-sm mobile-menu-btn" id="btnToggleSidebar">☰ 企画一覧</button>
+          <div class="summary-pills" id="summaryPills"></div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-sm" id="btnToggleTheme">ライト切替</button>
+          <button class="btn btn-sm" id="btnOpenManage">⚙ テンプレ管理</button>
+          <button class="btn btn-sm" id="btnCopyText">テキストコピー</button>
+          <button class="btn btn-sm btn-primary" id="btnStartTeleprompter">▶ カンペモード</button>
+        </div>
+      </header>
+
+      <div class="editor" id="editor"></div>
+    </main>
+  </div>
+
+  <!-- Modal: Content Templates (6 Frameworks) -->
+  <div class="modal-backdrop" id="modalContentTpl">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">コンテンツテンプレから企画を作成</div>
+        <button class="btn-icon" data-close="modalContentTpl">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="tpl-grid" id="contentTplGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Block Templates -->
+  <div class="modal-backdrop" id="modalBlockTpl">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">ブロックテンプレから追加</div>
+        <button class="btn-icon" data-close="modalBlockTpl">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="filter-bar" id="blockTplFilters"></div>
+        <input type="text" class="input" id="blockTplSearch" placeholder="キーワードで絞り込み（例：結論、PASONA、反論）" style="margin-bottom:14px;" />
+        <div class="tpl-grid" id="blockTplGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Talk Templates -->
+  <div class="modal-backdrop" id="modalTalkTpl">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">トークテンプレから追加</div>
+        <button class="btn-icon" data-close="modalTalkTpl">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="tpl-grid" id="talkTplGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Template Management -->
+  <div class="modal-backdrop" id="modalManage">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">⚙ テンプレ管理</div>
+        <button class="btn-icon" data-close="modalManage">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab-btn active" data-tab="content">コンテンツ</button>
+        <button class="tab-btn" data-tab="block">ブロック</button>
+        <button class="tab-btn" data-tab="talk">トーク</button>
+      </div>
+      <div class="modal-body" id="manageModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Teleprompter Mode -->
+  <div class="teleprompter" id="teleprompter">
+    <div class="tp-topbar">
+      <div class="tp-timer-group">
+        <span class="tp-timer" id="tpTimer">00:00</span>
+        <button class="btn btn-sm btn-primary" id="tpTimerToggle">スタート</button>
+        <button class="btn btn-sm" id="tpTimerReset">リセット</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-sm" id="tpFontMinus">A-</button>
+        <span id="tpFontLabel" style="font-size:12px; color:var(--text-muted); min-width:38px; text-align:center;">20px</span>
+        <button class="btn btn-sm" id="tpFontPlus">A+</button>
+        <button class="btn btn-sm" id="tpClose">閉じる (ESC)</button>
+      </div>
+    </div>
+    <div class="tp-meta-bar" id="tpMetaBar"></div>
+    <div class="tp-scroll" id="tpScroll">
+      <div class="tp-inner" id="tpInner"></div>
+    </div>
+    <div class="tp-hint">↑↓ / ←→ キーでトークを移動 ・ ESC で終了</div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         Storage Keys & Helpers
+      ===================================================================== */
+      const STORAGE_KEY = "toshiki_talk_organizer_v3";
+      const THEME_KEY = "toshiki_talk_organizer_theme_v3";
+
+      const uid = () => "id_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+      const clone = (obj) => JSON.parse(JSON.stringify(obj));
+
+      function formatTime(totalSec) {
+        const sec = Math.max(0, Math.floor(Number(totalSec) || 0));
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function showToast(msg) {
+        const wrap = document.getElementById("toastWrap");
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transition = "opacity 0.25s ease";
+          setTimeout(() => el.remove(), 260);
+        }, 2400);
+      }
+
+      /* =====================================================================
+         Default Templates (3 Tiers: Content / Block / Talk)
+         NOTE: No "トーン" and no "絶対に言いたい一言" anywhere.
+      ===================================================================== */
+      const DEFAULT_CONTENT_TEMPLATES = [
+        {
+          id: "ct_prep",
+          name: "PREP法",
+          desc: "結論→理由→具体例→結論。ロジカルでわかりやすいノウハウ回に最適。",
+          target: "朝活や4時起きを始めたいが、理屈で納得しないと動けないビジネスパーソン",
+          goal: "「なるほど、自分にもできそうだ」と納得して明日の起床ルーティンを1つ決めてもらう",
+          punchline: "早起きは気合じゃなく、夜の設計図で9割決まる。",
+          blocks: [
+            {
+              title: "結論 (Point)",
+              role: "結論",
+              seconds: 40,
+              talks: [
+                { title: "今日の結論を先に言う", items: ["早起きを続けるコツは『意志の力』を捨てること", "変えるのは朝の気合じゃなく、夜21時の動き"] }
+              ]
+            },
+            {
+              title: "理由 (Reason)",
+              role: "理由",
+              seconds: 90,
+              talks: [
+                { title: "なぜ意志力だと失敗するのか", items: ["朝4時の脳は判断力がほぼゼロ", "寝ぼけた状態で『起きるか寝るか』を迷う時点で負け"] }
+              ]
+            },
+            {
+              title: "具体例 (Example)",
+              role: "具体例",
+              seconds: 150,
+              talks: [
+                { title: "自分のリアルな夜ルーティン", items: ["21:00にスマホをリビングで充電", "朝やることを1枚のメモに書いて机に置く", "目覚ましは布団から3歩離れた場所"] }
+              ]
+            },
+            {
+              title: "結論の再提示 (Point)",
+              role: "まとめ",
+              seconds: 60,
+              talks: [
+                { title: "もう一度結論を言い切る", items: ["早起きは朝の戦いじゃなく、前夜の準備ゲーム", "今夜、スマホを置く場所だけ変えてみて"] }
+              ]
+            }
+          ]
+        },
+        {
+          id: "ct_prepa",
+          name: "PREPA法",
+          desc: "PREP法に「行動(Action)」を追加。視聴者に今すぐ実践してもらいたい回向け。",
+          target: "動画を見て「いい話を聞いた」で終わってしまう早起き挫折経験者",
+          goal: "視聴直後に1分以内でできる最初のアクションを実行してもらう",
+          punchline: "知識は行動して初めて自分の習慣に変わる。",
+          blocks: [
+            {
+              title: "結論 (Point)",
+              role: "結論",
+              seconds: 40,
+              talks: [
+                { title: "最初に言い切る", items: ["4時起きは『起きる時間』じゃなく『寝る時間』で決まる", "まずは22時台に布団に入ることだけ目標にする"] }
+              ]
+            },
+            {
+              title: "理由 (Reason)",
+              role: "理由",
+              seconds: 80,
+              talks: [
+                { title: "睡眠不足の早起きは続かない", items: ["睡眠時間を削る早起きは3日で反動が来る", "日中のパフォーマンスが落ちて自己嫌悪になる"] }
+              ]
+            },
+            {
+              title: "具体例 (Example)",
+              role: "具体例",
+              seconds: 140,
+              talks: [
+                { title: "うまくいった人の共通点", items: ["夜のダラダラ動画タイムを1時間だけ手放した", "入浴時間を30分前倒ししただけで入眠が変わった"] }
+              ]
+            },
+            {
+              title: "結論の再提示 (Point)",
+              role: "結論",
+              seconds: 50,
+              talks: [
+                { title: "大事なポイントの回収", items: ["朝を変えたいなら、まず夜の終わり方を決める"] }
+              ]
+            },
+            {
+              title: "行動 (Action)",
+              role: "行動",
+              seconds: 60,
+              talks: [
+                { title: "今夜やるたった1つのこと", items: ["スマホに『22:30 寝る準備』のアラームをセットする", "できたらコメント欄で宣言してみて"] }
+              ]
+            }
+          ]
+        },
+        {
+          id: "ct_aidma",
+          name: "AIDMA",
+          desc: "注意→関心→欲求→記憶→行動。価値観の転換やコーチング・コミュニティ導線回に。",
+          target: "毎日が仕事と疲労で終わり、自分の時間がゼロになっている30代",
+          goal: "「このまま1年過ぎるのは嫌だ」と気づき、朝活コミュニティや次の動画へ進んでもらう",
+          punchline: "朝4時の静寂は、人生を自分の手に取り戻す時間。",
+          blocks: [
+            {
+              title: "注意・フック (Attention)",
+              role: "フック",
+              seconds: 30,
+              talks: [
+                { title: "ドキッとさせる問いかけ", items: ["昨日、自分のためだけに使った時間は何分ありましたか？", "気づいたら今年も残り少なくなっていませんか？"] }
+              ]
+            },
+            {
+              title: "関心 (Interest)",
+              role: "関心",
+              seconds: 90,
+              talks: [
+                { title: "朝4時にしか存在しない世界", items: ["誰からも通知が来ない1時間", "夜と違って頭がクリアで余計な不安が湧かない"] }
+              ]
+            },
+            {
+              title: "欲求 (Desire)",
+              role: "欲求",
+              seconds: 120,
+              talks: [
+                { title: "早起きで手に入ったリアルな変化", items: ["朝の時点で『今日の大事なこと』が終わっている安心感", "仕事後にイライラせず家族や自分と向き合える"] }
+              ]
+            },
+            {
+              title: "記憶・核心 (Memory)",
+              role: "核心",
+              seconds: 80,
+              talks: [
+                { title: "一番覚えて帰ってほしい本音", items: ["1日2時間×365日で年間730時間が生まれる", "特別な才能じゃなく、ただ静かな朝を選んだだけ"] }
+              ]
+            },
+            {
+              title: "行動 (Action)",
+              role: "行動",
+              seconds: 60,
+              talks: [
+                { title: "次の一歩の提案", items: ["まずは明日、いつもより30分だけ早く起きてみる", "仲間と続けたい人は概要欄も覗いてみて"] }
+              ]
+            }
+          ]
+        },
+        {
+          id: "ct_pasona",
+          name: "新PASONA法",
+          desc: "問題→親近感→解決策→提案→絞り込み→行動。悩み解決や本音の相談回に最適。",
+          target: "何度も早起きに挑戦しては三日坊主で落ち込んでいる人",
+          goal: "「自分だけじゃなかった」と安心し、小さな成功体験から再スタートしてもらう",
+          punchline: "三日坊主は才能がない証拠じゃない、やり方が合っていないだけ。",
+          blocks: [
+            {
+              title: "問題 (Problem)",
+              role: "問題",
+              seconds: 45,
+              talks: [
+                { title: "よくある悩みを言語化する", items: ["アラームを止めて二度寝、朝起きて自己嫌悪", "『自分は意志が弱いんだ』と思い込んでしまう"] }
+              ]
+            },
+            {
+              title: "親近感・共感 (Affinity)",
+              role: "共感",
+              seconds: 80,
+              talks: [
+                { title: "自分も同じ失敗を繰り返していた", items: ["正直、4時起きを始めた頃は何度も布団に戻った", "完璧にやろうとして1日崩れただけで全部やめてた"] }
+              ]
+            },
+            {
+              title: "解決策 (Solution)",
+              role: "解決策",
+              seconds: 120,
+              talks: [
+                { title: "挫折しないためのシンプルな原則", items: ["いきなり4時を狙わず15分刻みで前倒し", "朝やることは『白湯を飲んで机に座る』くらい小さくする"] }
+              ]
+            },
+            {
+              title: "提案 (Offer)",
+              role: "提案",
+              seconds: 90,
+              talks: [
+                { title: "具体的な7日間プラン", items: ["まずは平日3日だけ試してみる", "起きたらSNSかノートに1行だけ記録する"] }
+              ]
+            },
+            {
+              title: "絞り込み (Narrow down)",
+              role: "絞り込み",
+              seconds: 50,
+              talks: [
+                { title: "特にやってほしい人", items: ["忙しいけど自分の人生を少しでも前に進めたい人", "完璧主義で止まりがちな人こそ試してほしい"] }
+              ]
+            },
+            {
+              title: "行動 (Action)",
+              role: "行動",
+              seconds: 50,
+              talks: [
+                { title: "コメントで小さな宣言", items: ["明日の起床時刻をコメント欄に書いてみて", "一緒に少しずつ習慣にしていこう"] }
+              ]
+            }
+          ]
+        },
+        {
+          id: "ct_pas",
+          name: "PAS法",
+          desc: "問題提起→深掘り・損失→解決策。短尺（ショート・3分動画）でグサッと刺す構成。",
+          target: "夜のスマホいじりがやめられず、毎朝ギリギリまで寝ている人",
+          goal: "損失に気づいて、今夜の行動を変える決意をしてもらう",
+          punchline: "夜の1時間は消費で終わるが、朝の1時間は投資になる。",
+          blocks: [
+            {
+              title: "問題提起 (Problem)",
+              role: "問題",
+              seconds: 25,
+              talks: [
+                { title: "現状をズバリ指摘", items: ["寝る前に『あと10分だけ』とスマホを見て1時間溶かしてませんか？"] }
+              ]
+            },
+            {
+              title: "深掘り・損失 (Agitation)",
+              role: "損失",
+              seconds: 65,
+              talks: [
+                { title: "放置すると失うもの", items: ["毎日1時間なら年間365時間、丸15日分が消える", "しかも翌朝の集中力と自己肯定感まで一緒に失う"] }
+              ]
+            },
+            {
+              title: "解決策 (Solution)",
+              role: "解決策",
+              seconds: 60,
+              talks: [
+                { title: "今夜からできる対処法", items: ["21:30にスマホを別室に置くだけ", "浮いた時間をそのまま朝の静かな1時間に変えよう"] }
+              ]
+            }
+          ]
+        },
+        {
+          id: "ct_hj",
+          name: "ヒーローズ・ジャーニー（簡易版）",
+          desc: "日常と停滞→転機→葛藤と失敗→覚醒・変化→メッセージ。リアルな実体験回に。",
+          target: "現状を変えたいが、自分に自信が持てず一歩踏み出せない人",
+          goal: "「トシキさんにもそんな時期があったんだ」と共感し、自分の可能性を信じてもらう",
+          punchline: "変われる人は特別な人じゃない、今日ひとつ習慣を変えた人。",
+          blocks: [
+            {
+              title: "日常と停滞",
+              role: "日常",
+              seconds: 70,
+              talks: [
+                { title: "昔のダメだった自分", items: ["仕事とスマホの往復だけで1日が終わっていた", "口では『変わりたい』と言いながら何もしていなかった"] }
+              ]
+            },
+            {
+              title: "きっかけ・転機",
+              role: "転機",
+              seconds: 60,
+              talks: [
+                { title: "4時起きを始めた理由", items: ["このまま30代を終わらせたくないと思った瞬間", "まずは1週間だけ早起きを試すと決めた"] }
+              ]
+            },
+            {
+              title: "葛藤と失敗",
+              role: "葛藤",
+              seconds: 90,
+              talks: [
+                { title: "正直きつかった時期", items: ["冬場の布団から出られず何度も挫折した", "睡眠時間を削って昼に爆睡した失敗談"] }
+              ]
+            },
+            {
+              title: "覚醒・変化",
+              role: "変化",
+              seconds: 90,
+              talks: [
+                { title: "続けて見えた景色", items: ["朝の時間が積み上がって少しずつ自信がついた", "自分の人生を自分で運転している感覚が戻ってきた"] }
+              ]
+            },
+            {
+              title: "あなたへのメッセージ",
+              role: "メッセージ",
+              seconds: 60,
+              talks: [
+                { title: "画面の向こうのあなたへ", items: ["いきなり完璧じゃなくていい", "まずは明日の朝、15分だけ自分の時間を作ってみて"] }
+              ]
+            }
+          ]
+        }
+      ];
+
+      /* REQUIRED UPDATE #1: All blocks from the 6 Content Templates + useful custom blocks */
+      const DEFAULT_BLOCK_TEMPLATES = [
+        // PREP / PREPA
+        { id: "bt_prep_p", group: "PREP / PREPA", title: "[PREP] 結論 (Point)", role: "結論", seconds: 40, talks: [{ title: "今日の結論を先に言う", items: ["一番伝えたい結論を1文で言い切る", "視聴者が『なるほど』と思える言い回しにする"] }] },
+        { id: "bt_prep_r", group: "PREP / PREPA", title: "[PREP] 理由 (Reason)", role: "理由", seconds: 90, talks: [{ title: "なぜそう言えるのか", items: ["脳の仕組み・時間・心理など理由を1〜2個", "やりがちな勘違いと対比する"] }] },
+        { id: "bt_prep_e", group: "PREP / PREPA", title: "[PREP] 具体例 (Example)", role: "具体例", seconds: 150, talks: [{ title: "リアルな実体験・手順", items: ["自分が実際にやっているルーティン", "数字や時間帯を入れてイメージしやすくする"] }] },
+        { id: "bt_prep_p2", group: "PREP / PREPA", title: "[PREP] 結論の再提示 (Point)", role: "まとめ", seconds: 50, talks: [{ title: "結論をもう一度回収", items: ["最初と同じ結論を少し違う角度で言い切る", "今日覚えて帰ってほしい1行で締める"] }] },
+        { id: "bt_prepa_a", group: "PREP / PREPA", title: "[PREPA] 行動 (Action)", role: "行動", seconds: 60, talks: [{ title: "今すぐできる1ステップ", items: ["動画を見終わって1分でできること", "コメント欄での宣言などを促す"] }] },
+
+        // AIDMA
+        { id: "bt_aidma_a", group: "AIDMA", title: "[AIDMA] 注意・フック (Attention)", role: "フック", seconds: 30, talks: [{ title: "冒頭で目を引く問いかけ", items: ["視聴者がドキッとする質問", "放置するとまずい現状をさらっと突く"] }] },
+        { id: "bt_aidma_i", group: "AIDMA", title: "[AIDMA] 関心 (Interest)", role: "関心", seconds: 90, talks: [{ title: "興味を深める視点", items: ["普段気づいていない朝時間の価値", "夜時間との圧倒的な違い"] }] },
+        { id: "bt_aidma_d", group: "AIDMA", title: "[AIDMA] 欲求 (Desire)", role: "欲求", seconds: 120, talks: [{ title: "手に入る未来を見せる", items: ["朝4時起きで変わる1日の流れ", "心が軽くなる・自信がつくリアルな変化"] }] },
+        { id: "bt_aidma_m", group: "AIDMA", title: "[AIDMA] 記憶・核心 (Memory)", role: "核心", seconds: 80, talks: [{ title: "記憶に残る核心メッセージ", items: ["数字や比喩でズドンと伝える", "動画のテーマを象徴する本音"] }] },
+        { id: "bt_aidma_act", group: "AIDMA", title: "[AIDMA] 行動 (Action)", role: "行動", seconds: 60, talks: [{ title: "次の一歩への案内", items: ["まずは明日15〜30分だけ早起きする", "コミュニティや関連動画への自然な案内"] }] },
+
+        // 新PASONA法
+        { id: "bt_pasona_p", group: "新PASONA", title: "[PASONA] 問題 (Problem)", role: "問題", seconds: 45, talks: [{ title: "視聴者の悩みを言語化", items: ["本人がモヤッと思っていることをズバリ言う", "『あ、自分のことだ』と思わせる"] }] },
+        { id: "bt_pasona_a", group: "新PASONA", title: "[PASONA] 親近感・共感 (Affinity)", role: "共感", seconds: 80, talks: [{ title: "同じ失敗をしていた自分", items: ["上から目線にせず横に並んで話す", "自分も何度もつまずいたことを正直に伝える"] }] },
+        { id: "bt_pasona_s", group: "新PASONA", title: "[PASONA] 解決策 (Solution)", role: "解決策", seconds: 120, talks: [{ title: "シンプルな解決策を提示", items: ["ハードルを極限まで下げた方法", "なぜそれでうまくいくのか一言添える"] }] },
+        { id: "bt_pasona_o", group: "新PASONA", title: "[PASONA] 提案 (Offer)", role: "提案", seconds: 90, talks: [{ title: "具体的な実践プラン", items: ["今日から3日〜7日で試せる流れ", "続けるための小さな工夫"] }] },
+        { id: "bt_pasona_n", group: "新PASONA", title: "[PASONA] 絞り込み (Narrow down)", role: "絞り込み", seconds: 50, talks: [{ title: "特に試してほしい人", items: ["どんな状況の人に向いているか明確にする", "対象外の人も優しく線引きする"] }] },
+        { id: "bt_pasona_act", group: "新PASONA", title: "[PASONA] 行動 (Action)", role: "行動", seconds: 50, talks: [{ title: "最初の小さな宣言", items: ["明日の起床時刻や目標をコメントで書いてもらう"] }] },
+
+        // PAS法
+        { id: "bt_pas_p", group: "PAS", title: "[PAS] 問題提起 (Problem)", role: "問題", seconds: 25, talks: [{ title: "短く刺す問題提起", items: ["やりがちな習慣の落とし穴を1文で指摘"] }] },
+        { id: "bt_pas_a", group: "PAS", title: "[PAS] 深掘り・損失 (Agitation)", role: "損失", seconds: 65, talks: [{ title: "不可逆な損失を言語化", items: ["1年単位で失っている時間を数字にする", "失うのは時間だけでなく自信や余裕"] }] },
+        { id: "bt_pas_s", group: "PAS", title: "[PAS] 解決策 (Solution)", role: "解決策", seconds: 60, talks: [{ title: "シンプルに抜け出す一手", items: ["今夜から変えられる1つのルール"] }] },
+
+        // ヒーローズ・ジャーニー（簡易版）
+        { id: "bt_hj_1", group: "HJ", title: "[HJ] 日常と停滞", role: "日常", seconds: 70, talks: [{ title: "昔の停滞していた頃", items: ["毎日が同じ繰り返しだったリアルな日常", "心の中で抱えていた焦りや違和感"] }] },
+        { id: "bt_hj_2", group: "HJ] ", role: "転機", title: "[HJ] きっかけ・転機", seconds: 60, talks: [{ title: "動き出した瞬間", items: ["このままじゃマズいと思った出来事", "小さく始めた最初の一歩"] }] },
+        { id: "bt_hj_3", group: "HJ", title: "[HJ] 葛藤と失敗", role: "葛藤", seconds: 90, talks: [{ title: "リアルなつまずき", items: ["うまくいかなかった時期の本音", "どうやってそこから立て直したか"] }] },
+        { id: "bt_hj_4", group: "HJ", title: "[HJ] 覚醒・変化", role: "変化", seconds: 90, talks: [{ title: "続けて変わった景色", items: ["早起きが習慣になって起きた内面の変化", "日常の小さな幸せや余裕が増えた"] }] },
+        { id: "bt_hj_5", group: "HJ", title: "[HJ] あなたへのメッセージ", role: "メッセージ", seconds: 60, talks: [{ title: "視聴者へのエール", items: ["完璧じゃなくていいから一歩踏み出してみて", "いつでもここから始められる"] }] },
+
+        // Useful custom blocks
+        { id: "bt_custom_objection", group: "カスタム", title: "反論先回り", role: "反論処理", seconds: 70, talks: [{ title: "『どうせ無理でしょ』への返答", items: ["仕事が忙しい・夜型だから無理という声に触れる", "完璧に毎日4時じゃなくてもいい理由を伝える"] }] },
+        { id: "bt_custom_failure", group: "カスタム", title: "失敗談と本音", role: "本音", seconds: 90, talks: [{ title: "かっこつけないリアルな失敗", items: ["最近二度寝した・リズムが崩れた話", "崩れたときにどうやって戻しているか"] }] },
+        { id: "bt_custom_cta", group: "カスタム", title: "自然な案内（導線）", role: "導線", seconds: 50, talks: [{ title: "売り込まずにさらっと案内", items: ["1人で続けるのがしんどい人への選択肢", "概要欄のリンクやコミュニティを軽く紹介"] }] }
+      ];
+
+      // Normalize any stray whitespace in group name
+      DEFAULT_BLOCK_TEMPLATES.forEach((b) => { b.group = b.group.trim(); });
+
+      const DEFAULT_TALK_TEMPLATES = [
+        {
+          id: "tt_1",
+          title: "冒頭フック（問いかけ）",
+          items: [
+            "最近、自分のための時間って取れてますか？",
+            "気づいたら今日もスマホを見て終わっていませんか？"
+          ]
+        },
+        {
+          id: "tt_2",
+          title: "不可逆な損失（時間換算）",
+          items: [
+            "毎日1時間ダラダラすると、年間で365時間＝丸15日分が消える",
+            "お金は取り戻せるけど、過ぎた時間は二度と戻ってこない"
+          ]
+        },
+        {
+          id: "tt_3",
+          title: "夜21時のルーティン",
+          items: [
+            "スマホを寝室の外（リビング）で充電する",
+            "明日やることを1〜2個だけメモに書く",
+            "照明を少し落として脳に『夜モード』を伝える"
+          ]
+        },
+        {
+          id: "tt_4",
+          title: "反論先回り（忙しい人向け）",
+          items: [
+            "『残業があるから無理』って思う気持ち、すごくわかる",
+            "まずは平日毎日じゃなく、週2日・15分早起きからでOK"
+          ]
+        },
+        {
+          id: "tt_5",
+          title: "リアルな失敗談と立て直し",
+          items: [
+            "正直、自分も寝坊して自己嫌悪になる朝は今でもある",
+            "大事なのは『崩れないこと』じゃなく『翌日に戻ってこれること』"
+          ]
+        },
+        {
+          id: "tt_6",
+          title: "朝4時の静寂の魅力",
+          items: [
+            "誰からも連絡が来ない、1日の中で一番静かな時間",
+            "余計なノイズがないから、自分が本当にやりたいことが見える"
+          ]
+        },
+        {
+          id: "tt_7",
+          title: "今日からできる1ステップ",
+          items: [
+            "まずは今夜、寝る時間を30分だけ前倒ししてみる",
+            "できたら明日の朝、コーヒーか白湯をゆっくり飲む"
+          ]
+        },
+        {
+          id: "tt_8",
+          title: "自然な案内（コミュニティ・概要欄）",
+          items: [
+            "1人で早起きを続けるのがしんどいときは環境を借りるのが早い",
+            "興味がある人は概要欄にまとめているので、気が向いたときに覗いてみて"
+          ]
+        }
+      ];
+
+      function createSampleContent() {
+        return {
+          id: uid(),
+          title: "4時起きを辞めたら失うもの（不可逆な損失）",
+          target: "毎日が仕事と疲労で終わり、早起きをサボりがちな過去の自分のような30代",
+          goal: "「やめることの方が怖い」と気づき、明日また朝4時に起きる理由を取り戻してもらう",
+          punchline: "早起きを辞めることは、自分の人生の主導権を手放すこと。",
+          blocks: [
+            {
+              id: uid(),
+              title: "注意・フック（辞めたらどうなるか）",
+              role: "フック",
+              seconds: 40,
+              talks: [
+                {
+                  id: uid(),
+                  title: "冒頭フック（問いかけ）",
+                  items: [
+                    "正直、毎日4時起きってきつい日もある",
+                    "もし明日、4時起きを完全に辞めたら何が起きるか考えてみた"
+                  ]
+                }
+              ]
+            },
+            {
+              id: uid(),
+              title: "深掘り・不可逆な損失",
+              role: "損失",
+              seconds: 120,
+              talks: [
+                {
+                  id: uid(),
+                  title: "失うのは時間だけじゃない",
+                  items: [
+                    "朝2時間×365日＝年間730時間が丸ごと消える",
+                    "誰にも邪魔されずに自分と向き合う『静かな自信』が薄れていく",
+                    "夜にスマホを眺めて終わる『受け身の毎日』に逆戻りする"
+                  ]
+                }
+              ]
+            },
+            {
+              id: uid(),
+              title: "本音・葛藤と反論先回り",
+              role: "本音",
+              seconds: 100,
+              talks: [
+                {
+                  id: uid(),
+                  title: "もちろん完璧じゃなくていい",
+                  items: [
+                    "寝坊する日もあるし、疲れてる日はちゃんと寝た方がいい",
+                    "でも『辞める』と決めるのと『今日は休む』は全然違う"
+                  ]
+                }
+              ]
+            },
+            {
+              id: uid(),
+              title: "結論と最初の一歩",
+              role: "行動",
+              seconds: 70,
+              talks: [
+                {
+                  id: uid(),
+                  title: "明日また4時（または15分前）に戻る",
+                  items: [
+                    "今夜はスマホを別室に置いて、22時台に布団に入る",
+                    "また明日の朝、静かな時間を取り戻そう"
+                  ]
+                }
+              ]
+            }
+          ]
+        };
+      }
+
+      /* =====================================================================
+         App State & Persistence
+      ===================================================================== */
+      let state = loadState();
+      let blockFilterGroup = "すべて";
+      let targetBlockIdForTalkTpl = null;
+      let manageActiveTab = "content";
+
+      // Teleprompter runtime state
+      let tpFlatTalks = [];
+      let tpActiveIdx = 0;
+      let tpFontSize = 20;
+      let tpSeconds = 0;
+      let tpInterval = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.contents)) {
+              return {
+                contents: parsed.contents,
+                activeContentId: parsed.activeContentId || (parsed.contents[0] ? parsed.contents[0].id : null),
+                contentTemplates: Array.isArray(parsed.contentTemplates) && parsed.contentTemplates.length ? parsed.contentTemplates : clone(DEFAULT_CONTENT_TEMPLATES),
+                blockTemplates: Array.isArray(parsed.blockTemplates) && parsed.blockTemplates.length ? parsed.blockTemplates : clone(DEFAULT_BLOCK_TEMPLATES),
+                talkTemplates: Array.isArray(parsed.talkTemplates) && parsed.talkTemplates.length ? parsed.talkTemplates : clone(DEFAULT_TALK_TEMPLATES)
+              };
+            }
+          }
+        } catch (e) {
+          console.warn("Failed to load state:", e);
+        }
+        const sample = createSampleContent();
+        return {
+          contents: [sample],
+          activeContentId: sample.id,
+          contentTemplates: clone(DEFAULT_CONTENT_TEMPLATES),
+          blockTemplates: clone(DEFAULT_BLOCK_TEMPLATES),
+          talkTemplates: clone(DEFAULT_TALK_TEMPLATES)
+        };
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.warn("Failed to save state:", e);
+        }
+      }
+
+      function getActiveContent() {
+        return state.contents.find((c) => c.id === state.activeContentId) || null;
+      }
+
+      function isTalkTitleNew(title) {
+        const t = (title || "").trim();
+        if (!t) return false;
+        return !state.talkTemplates.some((tpl) => (tpl.title || "").trim() === t);
+      }
+
+      /* =====================================================================
+         Theme Handling
+      ===================================================================== */
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const btn = document.getElementById("btnToggleTheme");
+        if (btn) btn.textContent = theme === "dark" ? "ライト切替" : "ダーク切替";
+        try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
+      }
+
+      const savedTheme = (() => {
+        try { return localStorage.getItem(THEME_KEY) || "dark"; } catch (_) { return "dark"; }
+      })();
+      applyTheme(savedTheme);
+
+      /* =====================================================================
+         Rendering: Sidebar & Top Summary
+      ===================================================================== */
+      function renderSidebar() {
+        const list = document.getElementById("contentList");
+        if (!state.contents.length) {
+          list.innerHTML = `<div class="empty-state">企画がありません。「＋ 新規企画」または「＋ テンプレ作成」から始めましょう。</div>`;
+          return;
+        }
+        list.innerHTML = state.contents.map((c) => {
+          const isActive = c.id === state.activeContentId;
+          const totalBlocks = (c.blocks || []).length;
+          const totalSec = (c.blocks || []).reduce((sum, b) => sum + (Number(b.seconds) || 0), 0);
+          return `
+            <div class="content-item ${isActive ? "active" : ""}" data-select-content="${escapeHtml(c.id)}">
+              <div class="content-item-info">
+                <div class="content-item-title">${escapeHtml(c.title || "無題の企画")}</div>
+                <div class="content-item-meta">${totalBlocks}ブロック ・ 約${formatTime(totalSec)}</div>
+              </div>
+              <button class="btn-icon btn-danger" title="削除" data-delete-content="${escapeHtml(c.id)}">✕</button>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderSummary() {
+        const pills = document.getElementById("summaryPills");
+        const content = getActiveContent();
+        if (!content) {
+          pills.innerHTML = "";
+          return;
+        }
+        const blockCount = (content.blocks || []).length;
+        const talkCount = (content.blocks || []).reduce((sum, b) => sum + (b.talks || []).length, 0);
+        const totalSec = (content.blocks || []).reduce((sum, b) => sum + (Number(b.seconds) || 0), 0);
+        pills.innerHTML = `
+          <span class="pill">ブロック <strong>${blockCount}</strong></span>
+          <span class="pill">トーク <strong>${talkCount}</strong></span>
+          <span class="pill">目安 <strong>${formatTime(totalSec)}</strong></span>
+        `;
+      }
+
+      /* =====================================================================
+         Rendering: Main Editor
+      ===================================================================== */
+      function renderEditor() {
+        const editor = document.getElementById("editor");
+        const content = getActiveContent();
+        if (!content) {
+          editor.innerHTML = `
+            <div class="content-header-card empty-state">
+              <p>企画が選択されていません。</p>
+              <button class="btn btn-primary" id="btnEmptyCreate">＋ テンプレから企画を作成</button>
+            </div>
+          `;
+          const b = document.getElementById("btnEmptyCreate");
+          if (b) b.addEventListener("click", openContentTplModal);
+          return;
+        }
+
+        const blocksHtml = (content.blocks || []).map((b, bIdx) => {
+          const talksHtml = (b.talks || []).map((t, tIdx) => {
+            const isNew = isTalkTitleNew(t.title);
+            const bulletsHtml = (t.items || []).map((item, iIdx) => `
+              <div class="bullet-row">
+                <span class="bullet-dot">・</span>
+                <input
+                  type="text"
+                  class="bullet-input"
+                  value="${escapeHtml(item)}"
+                  placeholder="話す要点（Enterで次の行を追加）"
+                  data-bullet-b="${escapeHtml(b.id)}"
+                  data-bullet-t="${escapeHtml(t.id)}"
+                  data-bullet-i="${iIdx}"
+                />
+                <div class="bullet-actions">
+                  <button class="btn-icon" title="上へ" data-move-bullet="up" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}" data-i="${iIdx}">↑</button>
+                  <button class="btn-icon" title="下へ" data-move-bullet="down" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}" data-i="${iIdx}">↓</button>
+                  <button class="btn-icon btn-danger" title="削除" data-del-bullet="${iIdx}" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">×</button>
+                </div>
+              </div>
+            `).join("");
+
+            return `
+              <div class="talk-card" data-talk-card="${escapeHtml(t.id)}">
+                <div class="talk-header">
+                  <span class="talk-badge">トーク ${tIdx + 1}</span>
+                  <input
+                    type="text"
+                    class="talk-title-input"
+                    value="${escapeHtml(t.title)}"
+                    placeholder="トークの見出しを入力"
+                    data-talk-title="${escapeHtml(t.id)}"
+                    data-block-id="${escapeHtml(b.id)}"
+                  />
+                  <button
+                    class="btn-save-tpl ${isNew ? "is-new" : ""}"
+                    data-save-talk-tpl="${escapeHtml(t.id)}"
+                    data-block-id="${escapeHtml(b.id)}"
+                    title="このトークの見出しと箇条書きをテンプレとして保存"
+                  >★ テンプレ保存</button>
+                  <div class="talk-controls">
+                    <button class="btn-icon" title="トークを上へ" data-move-talk="up" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↑</button>
+                    <button class="btn-icon" title="トークを下へ" data-move-talk="down" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↓</button>
+                    <button class="btn-icon btn-danger" title="トークを削除" data-del-talk="${escapeHtml(t.id)}" data-b="${escapeHtml(b.id)}">✕</button>
+                  </div>
+                </div>
+                <div class="bullet-list">${bulletsHtml}</div>
+                <div class="talk-footer">
+                  <button class="btn btn-xs" data-add-bullet="${escapeHtml(t.id)}" data-b="${escapeHtml(b.id)}">＋ 箇条書きを追加</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+          return `
+            <section class="block-card" data-block-card="${escapeHtml(b.id)}">
+              <div class="block-header">
+                <span class="block-index">${bIdx + 1}</span>
+                <input
+                  type="text"
+                  class="block-title-input"
+                  value="${escapeHtml(b.title)}"
+                  placeholder="ブロック名"
+                  data-block-field="title"
+                  data-block-id="${escapeHtml(b.id)}"
+                />
+                <input
+                  type="text"
+                  class="block-role-input"
+                  value="${escapeHtml(b.role || "")}"
+                  placeholder="役割（例：結論）"
+                  data-block-field="role"
+                  data-block-id="${escapeHtml(b.id)}"
+                />
+                <div class="seconds-wrap">
+                  <input
+                    type="number"
+                    min="0"
+                    step="10"
+                    class="block-seconds-input"
+                    value="${Number(b.seconds) || 0}"
+                    data-block-field="seconds"
+                    data-block-id="${escapeHtml(b.id)}"
+                  />
+                  <span>秒</span>
+                </div>
+                <div class="block-controls">
+                  <button class="btn-icon" title="上へ" data-move-block="up" data-b="${escapeHtml(b.id)}">↑</button>
+                  <button class="btn-icon" title="下へ" data-move-block="down" data-b="${escapeHtml(b.id)}">↓</button>
+                  <button class="btn-icon" title="複製" data-dup-block="${escapeHtml(b.id)}">複製</button>
+                  <button class="btn-icon btn-danger" title="削除" data-del-block="${escapeHtml(b.id)}">✕</button>
+                </div>
+              </div>
+              <div class="block-body">
+                ${talksHtml || `<div class="empty-state" style="padding:14px;">まだトークがありません</div>`}
+                <div class="block-footer">
+                  <button class="btn btn-sm" data-add-talk="${escapeHtml(b.id)}">＋ トークを追加</button>
+                  <button class="btn btn-sm btn-blue" data-open-talk-tpl="${escapeHtml(b.id)}">＋ トークテンプレから追加</button>
+                </div>
+              </div>
+            </section>
+          `;
+        }).join("");
+
+        editor.innerHTML = `
+          <div class="content-header-card">
+            <label class="field-label" for="contentTitleInput">動画タイトル案</label>
+            <input id="contentTitleInput" class="title-input" type="text" value="${escapeHtml(content.title)}" placeholder="例：4時起きを辞めたら失うもの" />
+            <div class="meta-grid">
+              <div>
+                <label class="field-label" for="contentTargetInput">ターゲット</label>
+                <textarea id="contentTargetInput" class="textarea" placeholder="誰に向けて話すか">${escapeHtml(content.target || "")}</textarea>
+              </div>
+              <div>
+                <label class="field-label" for="contentGoalInput">ゴール</label>
+                <textarea id="contentGoalInput" class="textarea" placeholder="見終わった後にどうなってほしいか">${escapeHtml(content.goal || "")}</textarea>
+              </div>
+              <div>
+                <label class="field-label" for="contentPunchlineInput">パンチライン</label>
+                <textarea id="contentPunchlineInput" class="textarea" placeholder="この動画で一番伝えたい核の一言">${escapeHtml(content.punchline || "")}</textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="blocks-container">${blocksHtml}</div>
+
+          <div class="editor-bottom-actions">
+            <button class="btn" id="btnAddBlankBlock">＋ ブロックを追加</button>
+            <button class="btn btn-primary" id="btnOpenBlockTpl">＋ ブロックテンプレから追加</button>
+          </div>
+        `;
+
+        // Wire content header inputs
+        document.getElementById("contentTitleInput").addEventListener("input", (e) => {
+          content.title = e.target.value;
+          saveState();
+          renderSidebar();
+        });
+        document.getElementById("contentTargetInput").addEventListener("input", (e) => {
+          content.target = e.target.value;
+          saveState();
+        });
+        document.getElementById("contentGoalInput").addEventListener("input", (e) => {
+          content.goal = e.target.value;
+          saveState();
+        });
+        document.getElementById("contentPunchlineInput").addEventListener("input", (e) => {
+          content.punchline = e.target.value;
+          saveState();
+        });
+
+        document.getElementById("btnAddBlankBlock").addEventListener("click", () => {
+          content.blocks.push({
+            id: uid(),
+            title: "新しいブロック",
+            role: "展開",
+            seconds: 60,
+            talks: [{ id: uid(), title: "新しいトーク", items: [""] }]
+          });
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById("btnOpenBlockTpl").addEventListener("click", openBlockTplModal);
+      }
+
+      function renderAll() {
+        renderSidebar();
+        renderSummary();
+        renderEditor();
+      }
+
+      /* =====================================================================
+         Delegated Events: Sidebar & Editor
+      ===================================================================== */
+      document.getElementById("contentList").addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-delete-content]");
+        if (delBtn) {
+          e.stopPropagation();
+          const id = delBtn.getAttribute("data-delete-content");
+          state.contents = state.contents.filter((c) => c.id !== id);
+          if (state.activeContentId === id) {
+            state.activeContentId = state.contents[0] ? state.contents[0].id : null;
+          }
+          saveState();
+          renderAll();
+          showToast("企画を削除しました");
+          return;
+        }
+        const item = e.target.closest("[data-select-content]");
+        if (item) {
+          state.activeContentId = item.getAttribute("data-select-content");
+          saveState();
+          renderAll();
+          document.getElementById("sidebar").classList.remove("open");
+        }
+      });
+
+      const editorEl = document.getElementById("editor");
+
+      editorEl.addEventListener("input", (e) => {
+        const content = getActiveContent();
+        if (!content) return;
+
+        // Block fields
+        const bField = e.target.getAttribute("data-block-field");
+        if (bField) {
+          const bId = e.target.getAttribute("data-block-id");
+          const block = content.blocks.find((x) => x.id === bId);
+          if (block) {
+            block[bField] = bField === "seconds" ? (Number(e.target.value) || 0) : e.target.value;
+            saveState();
+            renderSummary();
+            if (bField === "seconds") renderSidebar();
+          }
+          return;
+        }
+
+        // Talk title (dynamically update ★ テンプレ保存 button state!)
+        const tId = e.target.getAttribute("data-talk-title");
+        if (tId) {
+          const bId = e.target.getAttribute("data-block-id");
+          const block = content.blocks.find((x) => x.id === bId);
+          const talk = block && block.talks.find((x) => x.id === tId);
+          if (talk) {
+            talk.title = e.target.value;
+            saveState();
+            const card = e.target.closest(".talk-card");
+            const saveBtn = card && card.querySelector("[data-save-talk-tpl]");
+            if (saveBtn) {
+              saveBtn.classList.toggle("is-new", isTalkTitleNew(talk.title));
+            }
+          }
+          return;
+        }
+
+        // Bullet input
+        const bb = e.target.getAttribute("data-bullet-b");
+        if (bb) {
+          const bt = e.target.getAttribute("data-bullet-t");
+          const bi = Number(e.target.getAttribute("data-bullet-i"));
+          const block = content.blocks.find((x) => x.id === bb);
+          const talk = block && block.talks.find((x) => x.id === bt);
+          if (talk && talk.items) {
+            talk.items[bi] = e.target.value;
+            saveState();
+          }
+        }
+      });
+
+      // Enter key on bullet item adds a new bullet item below and focuses it
+      editorEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && e.target.classList.contains("bullet-input") && !e.isComposing) {
+          e.preventDefault();
+          const content = getActiveContent();
+          if (!content) return;
+          const bb = e.target.getAttribute("data-bullet-b");
+          const bt = e.target.getAttribute("data-bullet-t");
+          const bi = Number(e.target.getAttribute("data-bullet-i"));
+          const block = content.blocks.find((x) => x.id === bb);
+          const talk = block && block.talks.find((x) => x.id === bt);
+          if (!talk) return;
+          talk.items.splice(bi + 1, 0, "");
+          saveState();
+          renderEditor();
+          const next = editorEl.querySelector(`.bullet-input[data-bullet-b="${bb}"][data-bullet-t="${bt}"][data-bullet-i="${bi + 1}"]`);
+          if (next) next.focus();
+        }
+      });
+
+      editorEl.addEventListener("click", (e) => {
+        const content = getActiveContent();
+        if (!content) return;
+
+        // Save Talk as Template (REQUIRED UPDATE #2)
+        const saveTplBtn = e.target.closest("[data-save-talk-tpl]");
+        if (saveTplBtn) {
+          const bId = saveTplBtn.getAttribute("data-block-id");
+          const tId = saveTplBtn.getAttribute("data-save-talk-tpl");
+          const block = content.blocks.find((x) => x.id === bId);
+          const talk = block && block.talks.find((x) => x.id === tId);
+          if (!talk) return;
+          const cleanTitle = (talk.title || "").trim();
+          if (!cleanTitle) {
+            showToast("トークの見出しを入力してください");
+            return;
+          }
+          const cleanItems = (talk.items || []).map((s) => String(s)).filter((s) => s.trim() !== "");
+          const existing = state.talkTemplates.find((tpl) => (tpl.title || "").trim() === cleanTitle);
+          if (existing) {
+            existing.items = cleanItems.length ? cleanItems : [""];
+            showToast(`「${cleanTitle}」のトークテンプレを更新しました`);
+          } else {
+            state.talkTemplates.unshift({
+              id: uid(),
+              title: cleanTitle,
+              items: cleanItems.length ? cleanItems : [""]
+            });
+            showToast(`「${cleanTitle}」をトークテンプレに保存しました`);
+          }
+          saveState();
+          saveTplBtn.classList.remove("is-new");
+          return;
+        }
+
+        // Move block
+        const moveBlockBtn = e.target.closest("[data-move-block]");
+        if (moveBlockBtn) {
+          const bId = moveBlockBtn.getAttribute("data-b");
+          const dir = moveBlockBtn.getAttribute("data-move-block");
+          const idx = content.blocks.findIndex((x) => x.id === bId);
+          const to = dir === "up" ? idx - 1 : idx + 1;
+          if (idx >= 0 && to >= 0 && to < content.blocks.length) {
+            const [item] = content.blocks.splice(idx, 1);
+            content.blocks.splice(to, 0, item);
+            saveState();
+            renderEditor();
+          }
+          return;
+        }
+
+        // Duplicate block
+        const dupBlockBtn = e.target.closest("[data-dup-block]");
+        if (dupBlockBtn) {
+          const bId = dupBlockBtn.getAttribute("data-dup-block");
+          const idx = content.blocks.findIndex((x) => x.id === bId);
+          if (idx >= 0) {
+            const copy = clone(content.blocks[idx]);
+            copy.id = uid();
+            copy.title = copy.title + "（コピー）";
+            copy.talks = (copy.talks || []).map((t) => ({ ...t, id: uid() }));
+            content.blocks.splice(idx + 1, 0, copy);
+            saveState();
+            renderAll();
+            showToast("ブロックを複製しました");
+          }
+          return;
+        }
+
+        // Delete block
+        const delBlockBtn = e.target.closest("[data-del-block]");
+        if (delBlockBtn) {
+          const bId = delBlockBtn.getAttribute("data-del-block");
+          content.blocks = content.blocks.filter((x) => x.id !== bId);
+          saveState();
+          renderAll();
+          return;
+        }
+
+        // Add blank talk
+        const addTalkBtn = e.target.closest("[data-add-talk]");
+        if (addTalkBtn) {
+          const bId = addTalkBtn.getAttribute("data-add-talk");
+          const block = content.blocks.find((x) => x.id === bId);
+          if (block) {
+            block.talks.push({ id: uid(), title: "", items: [""] });
+            saveState();
+            renderAll();
+          }
+          return;
+        }
+
+        // Open Talk Template modal
+        const openTalkTplBtn = e.target.closest("[data-open-talk-tpl]");
+        if (openTalkTplBtn) {
+          targetBlockIdForTalkTpl = openTalkTplBtn.getAttribute("data-open-talk-tpl");
+          openTalkTplModal();
+          return;
+        }
+
+        // Move talk
+        const moveTalkBtn = e.target.closest("[data-move-talk]");
+        if (moveTalkBtn) {
+          const bId = moveTalkBtn.getAttribute("data-b");
+          const tId = moveTalkBtn.getAttribute("data-t");
+          const dir = moveTalkBtn.getAttribute("data-move-talk");
+          const block = content.blocks.find((x) => x.id === bId);
+          if (!block) return;
+          const idx = block.talks.findIndex((x) => x.id === tId);
+          const to = dir === "up" ? idx - 1 : idx + 1;
+          if (idx >= 0 && to >= 0 && to < block.talks.length) {
+            const [item] = block.talks.splice(idx, 1);
+            block.talks.splice(to, 0, item);
+            saveState();
+            renderEditor();
+          }
+          return;
+        }
+
+        // Delete talk
+        const delTalkBtn = e.target.closest("[data-del-talk]");
+        if (delTalkBtn) {
+          const bId = delTalkBtn.getAttribute("data-b");
+          const tId = delTalkBtn.getAttribute("data-del-talk");
+          const block = content.blocks.find((x) => x.id === bId);
+          if (block) {
+            block.talks = block.talks.filter((x) => x.id !== tId);
+            saveState();
+            renderAll();
+          }
+          return;
+        }
+
+        // Add bullet
+        const addBulletBtn = e.target.closest("[data-add-bullet]");
+        if (addBulletBtn) {
+          const bId = addBulletBtn.getAttribute("data-b");
+          const tId = addBulletBtn.getAttribute("data-add-bullet");
+          const block = content.blocks.find((x) => x.id === bId);
+          const talk = block && block.talks.find((x) => x.id === tId);
+          if (talk) {
+            talk.items.push("");
+            saveState();
+            renderEditor();
+            const lastIdx = talk.items.length - 1;
+            const input = editorEl.querySelector(`.bullet-input[data-bullet-b="${bId}"][data-bullet-t="${tId}"][data-bullet-i="${lastIdx}"]`);
+            if (input) input.focus();
+          }
+          return;
+        }
+
+        // Move bullet
+        const moveBulletBtn = e.target.closest("[data-move-bullet]");
+        if (moveBulletBtn) {
+          const bId = moveBulletBtn.getAttribute("data-b");
+          const tId = moveBulletBtn.getAttribute("data-t");
+          const iIdx = Number(moveBulletBtn.getAttribute("data-i"));
+          const dir = moveBulletBtn.getAttribute("data-move-bullet");
+          const block = content.blocks.find((x) => x.id === bId);
+          const talk = block && block.talks.find((x) => x.id === tId);
+          if (!talk) return;
+          const to = dir === "up" ? iIdx - 1 : iIdx + 1;
+          if (to >= 0 && to < talk.items.length) {
+            const [item] = talk.items.splice(iIdx, 1);
+            talk.items.splice(to, 0, item);
+            saveState();
+            renderEditor();
+          }
+          return;
+        }
+
+        // Delete bullet
+        const delBulletBtn = e.target.closest("[data-del-bullet]");
+        if (delBulletBtn) {
+          const bId = delBulletBtn.getAttribute("data-b");
+          const tId = delBulletBtn.getAttribute("data-t");
+          const iIdx = Number(delBulletBtn.getAttribute("data-del-bullet"));
+          const block = content.blocks.find((x) => x.id === bId);
+          const talk = block && block.talks.find((x) => x.id === tId);
+          if (talk) {
+            talk.items.splice(iIdx, 1);
+            if (talk.items.length === 0) talk.items.push("");
+            saveState();
+            renderEditor();
+          }
+        }
+      });
+
+      /* =====================================================================
+         Modals Utility
+      ===================================================================== */
+      function openModal(id) {
+        document.getElementById(id).classList.add("open");
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+      }
+
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close")));
+      });
+      document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+        bd.addEventListener("click", (e) => {
+          if (e.target === bd) bd.classList.remove("open");
+        });
+      });
+
+      /* Content Template Modal */
+      function openContentTplModal() {
+        const grid = document.getElementById("contentTplGrid");
+        grid.innerHTML = state.contentTemplates.map((tpl) => `
+          <div class="tpl-card">
+            <div class="tpl-card-head">
+              <div class="tpl-card-title">${escapeHtml(tpl.name)}</div>
+              <span class="tpl-tag amber">${(tpl.blocks || []).length}ブロック</span>
+            </div>
+            <div class="tpl-desc">${escapeHtml(tpl.desc || "")}</div>
+            <div class="tpl-desc"><strong>パンチライン：</strong>${escapeHtml(tpl.punchline || "-")}</div>
+            <button class="btn btn-sm btn-primary" style="margin-top:auto;" data-use-content-tpl="${escapeHtml(tpl.id)}">この型で作成</button>
+          </div>
+        `).join("");
+        openModal("modalContentTpl");
+      }
+
+      document.getElementById("contentTplGrid").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-use-content-tpl]");
+        if (!btn) return;
+        const tpl = state.contentTemplates.find((x) => x.id === btn.getAttribute("data-use-content-tpl"));
+        if (!tpl) return;
+        const newContent = {
+          id: uid(),
+          title: `【${tpl.name}】新しい企画`,
+          target: tpl.target || "",
+          goal: tpl.goal || "",
+          punchline: tpl.punchline || "",
+          blocks: (tpl.blocks || []).map((b) => ({
+            id: uid(),
+            title: b.title || "ブロック",
+            role: b.role || "",
+            seconds: Number(b.seconds) || 60,
+            talks: (b.talks || []).map((t) => ({
+              id: uid(),
+              title: t.title || "トーク",
+              items: Array.isArray(t.items) && t.items.length ? [...t.items] : [""]
+            }))
+          }))
+        };
+        state.contents.unshift(newContent);
+        state.activeContentId = newContent.id;
+        saveState();
+        renderAll();
+        closeModal("modalContentTpl");
+        showToast(`「${tpl.name}」から企画を作成しました`);
+      });
+
+      /* Block Template Modal (with filter & search) */
+      function renderBlockTplModalList() {
+        const filtersEl = document.getElementById("blockTplFilters");
+        const groups = ["すべて", ...Array.from(new Set(state.blockTemplates.map((b) => b.group || "カスタム")))];
+        filtersEl.innerHTML = groups.map((g) => `
+          <button class="filter-chip ${blockFilterGroup === g ? "active" : ""}" data-block-filter="${escapeHtml(g)}">${escapeHtml(g)}</button>
+        `).join("");
+
+        const q = (document.getElementById("blockTplSearch").value || "").trim().toLowerCase();
+        const filtered = state.blockTemplates.filter((b) => {
+          const matchGroup = blockFilterGroup === "すべて" || (b.group || "カスタム") === blockFilterGroup;
+          const matchQ = !q ||
+            (b.title || "").toLowerCase().includes(q) ||
+            (b.role || "").toLowerCase().includes(q) ||
+            (b.group || "").toLowerCase().includes(q);
+          return matchGroup && matchQ;
+        });
+
+        const grid = document.getElementById("blockTplGrid");
+        if (!filtered.length) {
+          grid.innerHTML = `<div class="empty-state">該当するブロックテンプレがありません</div>`;
+          return;
+        }
+        grid.innerHTML = filtered.map((b) => `
+          <div class="tpl-card">
+            <div class="tpl-card-head">
+              <div class="tpl-card-title">${escapeHtml(b.title)}</div>
+              <span class="tpl-tag">${escapeHtml(b.group || "カスタム")}</span>
+            </div>
+            <div class="tpl-desc">役割：${escapeHtml(b.role || "-")} ・ 目安 ${Number(b.seconds) || 60}秒</div>
+            <button class="btn btn-sm btn-primary" style="margin-top:auto;" data-use-block-tpl="${escapeHtml(b.id)}">＋ 末尾に追加</button>
+          </div>
+        `).join("");
+      }
+
+      function openBlockTplModal() {
+        blockFilterGroup = "すべて";
+        document.getElementById("blockTplSearch").value = "";
+        renderBlockTplModalList();
+        openModal("modalBlockTpl");
+      }
+
+      document.getElementById("blockTplFilters").addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-block-filter]");
+        if (!chip) return;
+        blockFilterGroup = chip.getAttribute("data-block-filter");
+        renderBlockTplModalList();
+      });
+
+      document.getElementById("blockTplSearch").addEventListener("input", renderBlockTplModalList);
+
+      document.getElementById("blockTplGrid").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-use-block-tpl]");
+        if (!btn) return;
+        const content = getActiveContent();
+        if (!content) return;
+        const tpl = state.blockTemplates.find((x) => x.id === btn.getAttribute("data-use-block-tpl"));
+        if (!tpl) return;
+        content.blocks.push({
+          id: uid(),
+          title: tpl.title,
+          role: tpl.role || "",
+          seconds: Number(tpl.seconds) || 60,
+          talks: (tpl.talks && tpl.talks.length ? tpl.talks : [{ title: tpl.title, items: [""] }]).map((t) => ({
+            id: uid(),
+            title: t.title || "",
+            items: Array.isArray(t.items) && t.items.length ? [...t.items] : [""]
+          }))
+        });
+        saveState();
+        renderAll();
+        closeModal("modalBlockTpl");
+        showToast(`「${tpl.title}」を追加しました`);
+      });
+
+      /* Talk Template Modal */
+      function openTalkTplModal() {
+        const grid = document.getElementById("talkTplGrid");
+        if (!state.talkTemplates.length) {
+          grid.innerHTML = `<div class="empty-state">トークテンプレがありません</div>`;
+        } else {
+          grid.innerHTML = state.talkTemplates.map((t) => `
+            <div class="tpl-card">
+              <div class="tpl-card-title">${escapeHtml(t.title)}</div>
+              <ul class="tpl-bullets">
+                ${(t.items || []).slice(0, 4).map((i) => `<li>${escapeHtml(i)}</li>`).join("")}
+              </ul>
+              <button class="btn btn-sm btn-primary" style="margin-top:auto;" data-use-talk-tpl="${escapeHtml(t.id)}">＋ 差し込む</button>
+            </div>
+          `).join("");
+        }
+        openModal("modalTalkTpl");
+      }
+
+      document.getElementById("talkTplGrid").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-use-talk-tpl]");
+        if (!btn) return;
+        const content = getActiveContent();
+        const block = content && content.blocks.find((x) => x.id === targetBlockIdForTalkTpl);
+        const tpl = state.talkTemplates.find((x) => x.id === btn.getAttribute("data-use-talk-tpl"));
+        if (!block || !tpl) return;
+        block.talks.push({
+          id: uid(),
+          title: tpl.title,
+          items: Array.isArray(tpl.items) && tpl.items.length ? [...tpl.items] : [""]
+        });
+        saveState();
+        renderAll();
+        closeModal("modalTalkTpl");
+        showToast(`「${tpl.title}」をトークに追加しました`);
+      });
+
+      /* Template Management Modal (3 Tabs: Content / Block / Talk) */
+      function renderManageModal() {
+        const body = document.getElementById("manageModalBody");
+        if (manageActiveTab === "content") {
+          body.innerHTML = `
+            <div class="tpl-form">
+              <div style="font-size:13px; font-weight:700;">新しいコンテンツテンプレを追加</div>
+              <input id="mcName" class="input" placeholder="テンプレ名（例：朝活Q&A型）" />
+              <input id="mcDesc" class="input" placeholder="簡単な説明" />
+              <div class="form-row-2">
+                <input id="mcTarget" class="input" placeholder="ターゲット（任意）" />
+                <input id="mcGoal" class="input" placeholder="ゴール（任意）" />
+              </div>
+              <input id="mcPunch" class="input" placeholder="パンチライン（任意）" />
+              <textarea id="mcBlocks" class="textarea" placeholder="構成するブロック名を改行区切りで入力（例：結論&#10;理由&#10;具体例&#10;行動）"></textarea>
+              <div><button class="btn btn-sm btn-primary" id="btnAddContentTpl">＋ コンテンツテンプレを追加</button></div>
+            </div>
+            <div class="manage-list">
+              ${state.contentTemplates.map((tpl) => `
+                <div class="manage-item">
+                  <div>
+                    <div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.name)}</div>
+                    <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(tpl.desc || "")}（${(tpl.blocks || []).length}ブロック）</div>
+                  </div>
+                  <button class="btn btn-xs btn-danger" data-del-ctpl="${escapeHtml(tpl.id)}">削除</button>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        } else if (manageActiveTab === "block") {
+          body.innerHTML = `
+            <div class="tpl-form">
+              <div style="font-size:13px; font-weight:700;">新しいブロックテンプレを追加</div>
+              <div class="form-row-2">
+                <input id="mbTitle" class="input" placeholder="ブロック名（例：Q&A回答）" />
+                <input id="mbGroup" class="input" placeholder="グループ名（例：カスタム）" value="カスタム" />
+              </div>
+              <div class="form-row-2">
+                <input id="mbRole" class="input" placeholder="役割タグ（例：回答）" />
+                <input id="mbSec" type="number" class="input" placeholder="目安秒数" value="60" />
+              </div>
+              <textarea id="mbItems" class="textarea" placeholder="初期トークの箇条書き（改行区切り・任意）"></textarea>
+              <div><button class="btn btn-sm btn-primary" id="btnAddBlockTpl">＋ ブロックテンプレを追加</button></div>
+            </div>
+            <div class="manage-list">
+              ${state.blockTemplates.map((b) => `
+                <div class="manage-item">
+                  <div>
+                    <div style="font-weight:700; font-size:13px;">${escapeHtml(b.title)} <span class="tpl-tag">${escapeHtml(b.group || "カスタム")}</span></div>
+                    <div style="font-size:12px; color:var(--text-muted);">役割：${escapeHtml(b.role || "-")} ・ ${Number(b.seconds) || 60}秒</div>
+                  </div>
+                  <button class="btn btn-xs btn-danger" data-del-btpl="${escapeHtml(b.id)}">削除</button>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        } else {
+          body.innerHTML = `
+            <div class="tpl-form">
+              <div style="font-size:13px; font-weight:700;">新しいトークテンプレを追加</div>
+              <input id="mtTitle" class="input" placeholder="トークの見出し（例：コメント返信コーナー）" />
+              <textarea id="mtItems" class="textarea" placeholder="箇条書きの初期項目（改行区切り）"></textarea>
+              <div><button class="btn btn-sm btn-primary" id="btnAddTalkTpl">＋ トークテンプレを追加</button></div>
+            </div>
+            <div class="manage-list">
+              ${state.talkTemplates.map((t) => `
+                <div class="manage-item">
+                  <div>
+                    <div style="font-weight:700; font-size:13px;">${escapeHtml(t.title)}</div>
+                    <div style="font-size:12px; color:var(--text-muted);">${(t.items || []).map((i) => "・" + escapeHtml(i)).join(" / ")}</div>
+                  </div>
+                  <button class="btn btn-xs btn-danger" data-del-ttpl="${escapeHtml(t.id)}">削除</button>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          manageActiveTab = btn.getAttribute("data-tab");
+          renderManageModal();
+        });
+      });
+
+      document.getElementById("manageModalBody").addEventListener("click", (e) => {
+        if (e.target.id === "btnAddContentTpl") {
+          const name = (document.getElementById("mcName").value || "").trim();
+          if (!name) return showToast("テンプレ名を入力してください");
+          const blockNames = (document.getElementById("mcBlocks").value || "")
+            .split("\n").map((s) => s.trim()).filter(Boolean);
+          state.contentTemplates.unshift({
+            id: uid(),
+            name,
+            desc: document.getElementById("mcDesc").value.trim(),
+            target: document.getElementById("mcTarget").value.trim(),
+            goal: document.getElementById("mcGoal").value.trim(),
+            punchline: document.getElementById("mcPunch").value.trim(),
+            blocks: (blockNames.length ? blockNames : ["導入", "本論", "まとめ"]).map((bn) => ({
+              title: bn,
+              role: "",
+              seconds: 60,
+              talks: [{ title: bn + "の要点", items: [""] }]
+            }))
+          });
+          saveState();
+          renderManageModal();
+          showToast("コンテンツテンプレを追加しました");
+          return;
+        }
+        if (e.target.id === "btnAddBlockTpl") {
+          const title = (document.getElementById("mbTitle").value || "").trim();
+          if (!title) return showToast("ブロック名を入力してください");
+          const items = (document.getElementById("mbItems").value || "")
+            .split("\n").map((s) => s.trim()).filter(Boolean);
+          state.blockTemplates.unshift({
+            id: uid(),
+            title,
+            group: (document.getElementById("mbGroup").value || "カスタム").trim(),
+            role: (document.getElementById("mbRole").value || "").trim(),
+            seconds: Number(document.getElementById("mbSec").value) || 60,
+            talks: [{ title, items: items.length ? items : [""] }]
+          });
+          saveState();
+          renderManageModal();
+          showToast("ブロックテンプレを追加しました");
+          return;
+        }
+        if (e.target.id === "btnAddTalkTpl") {
+          const title = (document.getElementById("mtTitle").value || "").trim();
+          if (!title) return showToast("トークの見出しを入力してください");
+          const items = (document.getElementById("mtItems").value || "")
+            .split("\n").map((s) => s.trim()).filter(Boolean);
+          state.talkTemplates.unshift({
+            id: uid(),
+            title,
+            items: items.length ? items : [""]
+          });
+          saveState();
+          renderManageModal();
+          renderEditor();
+          showToast("トークテンプレを追加しました");
+          return;
+        }
+
+        const delC = e.target.closest("[data-del-ctpl]");
+        if (delC) {
+          state.contentTemplates = state.contentTemplates.filter((x) => x.id !== delC.getAttribute("data-del-ctpl"));
+          saveState();
+          renderManageModal();
+          return;
+        }
+        const delB = e.target.closest("[data-del-btpl]");
+        if (delB) {
+          state.blockTemplates = state.blockTemplates.filter((x) => x.id !== delB.getAttribute("data-del-btpl"));
+          saveState();
+          renderManageModal();
+          return;
+        }
+        const delT = e.target.closest("[data-del-ttpl]");
+        if (delT) {
+          state.talkTemplates = state.talkTemplates.filter((x) => x.id !== delT.getAttribute("data-del-ttpl"));
+          saveState();
+          renderManageModal();
+          renderEditor();
+        }
+      });
+
+      /* =====================================================================
+         Topbar & Sidebar Buttons
+      ===================================================================== */
+      document.getElementById("btnToggleTheme").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme") || "dark";
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      document.getElementById("btnToggleSidebar").addEventListener("click", () => {
+        document.getElementById("sidebar").classList.toggle("open");
+      });
+
+      document.getElementById("btnNewBlank").addEventListener("click", () => {
+        const c = {
+          id: uid(),
+          title: "新しい企画",
+          target: "",
+          goal: "",
+          punchline: "",
+          blocks: [
+            { id: uid(), title: "オープニング", role: "フック", seconds: 40, talks: [{ id: uid(), title: "", items: [""] }] }
+          ]
+        };
+        state.contents.unshift(c);
+        state.activeContentId = c.id;
+        saveState();
+        renderAll();
+        document.getElementById("sidebar").classList.remove("open");
+      });
+
+      document.getElementById("btnOpenContentTpl").addEventListener("click", () => {
+        openContentTplModal();
+        document.getElementById("sidebar").classList.remove("open");
+      });
+
+      document.getElementById("btnOpenManage").addEventListener("click", () => {
+        renderManageModal();
+        openModal("modalManage");
+      });
+
+      /* Copy Plain Text Outline (No tone, no killer phrase) */
+      document.getElementById("btnCopyText").addEventListener("click", () => {
+        const content = getActiveContent();
+        if (!content) return;
+        const lines = [];
+        lines.push(`【${content.title || "無題"}】`);
+        if (content.target) lines.push(`ターゲット：${content.target}`);
+        if (content.goal) lines.push(`ゴール：${content.goal}`);
+        if (content.punchline) lines.push(`パンチライン：${content.punchline}`);
+        lines.push("");
+        (content.blocks || []).forEach((b, idx) => {
+          lines.push(`■ ${idx + 1}. ${b.title} [${b.role || "-"} / ${Number(b.seconds) || 0}秒]`);
+          (b.talks || []).forEach((t) => {
+            lines.push(`  ▼ ${t.title || "無題のトーク"}`);
+            (t.items || []).filter((s) => s.trim() !== "").forEach((item) => {
+              lines.push(`    ・${item}`);
+            });
+          });
+          lines.push("");
+        });
+        const text = lines.join("\n");
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("構成テキストをコピーしました");
+        } catch (_) {
+          showToast("コピーに失敗しました");
+        }
+        ta.remove();
+      });
+
+      /* Export / Import JSON */
+      document.getElementById("btnExportJson").addEventListener("click", () => {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `4jioki_talk_backup_${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast("JSONバックアップを出力しました");
+        } catch (_) {
+          showToast("出力に失敗しました");
+        }
+      });
+
+      document.getElementById("btnImportJson").addEventListener("click", () => {
+        document.getElementById("importFileInput").click();
+      });
+
+      document.getElementById("importFileInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || !Array.isArray(parsed.contents)) throw new Error("Invalid format");
+            state = {
+              contents: parsed.contents,
+              activeContentId: parsed.activeContentId || (parsed.contents[0] ? parsed.contents[0].id : null),
+              contentTemplates: Array.isArray(parsed.contentTemplates) ? parsed.contentTemplates : state.contentTemplates,
+              blockTemplates: Array.isArray(parsed.blockTemplates) ? parsed.blockTemplates : state.blockTemplates,
+              talkTemplates: Array.isArray(parsed.talkTemplates) ? parsed.talkTemplates : state.talkTemplates
+            };
+            saveState();
+            renderAll();
+            showToast("JSONバックアップを読み込みました");
+          } catch (_) {
+            showToast("JSONの形式が正しくありません");
+          }
+          e.target.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      /* =====================================================================
+         Teleprompter Mode (カンペモード)
+      ===================================================================== */
+      function renderTeleprompter() {
+        const content = getActiveContent();
+        if (!content) return;
+
+        document.getElementById("tpMetaBar").innerHTML = `
+          <div class="tp-meta-item"><strong>ターゲット</strong>${escapeHtml(content.target || "-")}</div>
+          <div class="tp-meta-item"><strong>ゴール</strong>${escapeHtml(content.goal || "-")}</div>
+          <div class="tp-meta-item"><strong>パンチライン</strong>${escapeHtml(content.punchline || "-")}</div>
+        `;
+
+        tpFlatTalks = [];
+        let html = "";
+        (content.blocks || []).forEach((b, bIdx) => {
+          html += `
+            <div class="tp-block-heading">
+              <span class="block-index">${bIdx + 1}</span>
+              <span>${escapeHtml(b.title)}</span>
+              ${b.role ? `<span class="tpl-tag">${escapeHtml(b.role)}</span>` : ""}
+              <span style="margin-left:auto; font-size:12px;">目安 ${Number(b.seconds) || 0}秒</span>
+            </div>
+          `;
+          (b.talks || []).forEach((t) => {
+            const flatIdx = tpFlatTalks.length;
+            tpFlatTalks.push({ block: b, talk: t });
+            const items = (t.items || []).filter((s) => s.trim() !== "");
+            html += `
+              <div class="tp-talk-card ${flatIdx === tpActiveIdx ? "active" : ""}" data-tp-idx="${flatIdx}">
+                <div class="tp-talk-title" style="font-size:${Math.round(tpFontSize * 1.15)}px;">${escapeHtml(t.title || "（見出しなし）")}</div>
+                <ul class="tp-talk-list" style="font-size:${tpFontSize}px;">
+                  ${items.map((i) => `<li>${escapeHtml(i)}</li>`).join("")}
+                </ul>
+              </div>
+            `;
+          });
+        });
+
+        document.getElementById("tpInner").innerHTML = html || `<div class="empty-state">表示できるトークがありません</div>`;
+        document.getElementById("tpFontLabel").textContent = tpFontSize + "px";
+      }
+
+      function focusTpTalk(idx) {
+        if (!tpFlatTalks.length) return;
+        tpActiveIdx = Math.max(0, Math.min(tpFlatTalks.length - 1, idx));
+        document.querySelectorAll(".tp-talk-card").forEach((el) => {
+          const isAct = Number(el.getAttribute("data-tp-idx")) === tpActiveIdx;
+          el.classList.toggle("active", isAct);
+          if (isAct) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      }
+
+      function openTeleprompter() {
+        if (!getActiveContent()) return;
+        tpActiveIdx = 0;
+        renderTeleprompter();
+        document.getElementById("teleprompter").classList.add("open");
+      }
+
+      function closeTeleprompter() {
+        document.getElementById("teleprompter").classList.remove("open");
+        if (tpInterval) {
+          clearInterval(tpInterval);
+          tpInterval = null;
+          document.getElementById("tpTimerToggle").textContent = "スタート";
+        }
+      }
+
+      document.getElementById("btnStartTeleprompter").addEventListener("click", openTeleprompter);
+      document.getElementById("tpClose").addEventListener("click", closeTeleprompter);
+
+      document.getElementById("tpInner").addEventListener("click", (e) => {
+        const card = e.target.closest("[data-tp-idx]");
+        if (card) focusTpTalk(Number(card.getAttribute("data-tp-idx")));
+      });
+
+      document.getElementById("tpTimerToggle").addEventListener("click", () => {
+        if (tpInterval) {
+          clearInterval(tpInterval);
+          tpInterval = null;
+          document.getElementById("tpTimerToggle").textContent = "スタート";
+        } else {
+          tpInterval = setInterval(() => {
+            tpSeconds++;
+            document.getElementById("tpTimer").textContent = formatTime(tpSeconds);
+          }, 1000);
+          document.getElementById("tpTimerToggle").textContent = "一時停止";
+        }
+      });
+
+      document.getElementById("tpTimerReset").addEventListener("click", () => {
+        tpSeconds = 0;
+        document.getElementById("tpTimer").textContent = "00:00";
+      });
+
+      document.getElementById("tpFontMinus").addEventListener("click", () => {
+        tpFontSize = Math.max(14, tpFontSize - 2);
+        renderTeleprompter();
+      });
+
+      document.getElementById("tpFontPlus").addEventListener("click", () => {
+        tpFontSize = Math.min(36, tpFontSize + 2);
+        renderTeleprompter();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        const tpOpen = document.getElementById("teleprompter").classList.contains("open");
+        if (!tpOpen) return;
+        if (e.key === "Escape") {
+          closeTeleprompter();
+        } else if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+          e.preventDefault();
+          focusTpTalk(tpActiveIdx + 1);
+        } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          focusTpTalk(tpActiveIdx - 1);
+        }
+      });
+
+      /* Initial Render */
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
