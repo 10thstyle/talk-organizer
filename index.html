@@ -1544,9 +1544,15 @@
       const GEMINI_MODEL_STORAGE = "toshiki_talk_organizer_gemini_model_v1";
       const GEMINI_MODELS = [
         { id: "gemini-2.5-flash", label: "gemini-2.5-flash（おすすめ・高速＆バランス）" },
-        { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite（超高速・軽量）" },
-        { id: "gemini-2.5-pro", label: "gemini-2.5-pro（高品質・じっくり構成）" }
+        { id: "gemini-2.5-pro", label: "gemini-2.5-pro（高品質・じっくり構成）" },
+        { id: "gemini-2.0-flash", label: "gemini-2.0-flash（軽量・高速）" }
       ];
+      let liveGeminiModels = [];
+      let liveGeminiModelsKey = "";
+
+      function getEffectiveGeminiModels() {
+        return liveGeminiModels.length ? liveGeminiModels : GEMINI_MODELS;
+      }
 
       function loadGeminiApiKey() {
         try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch (_) { return ""; }
@@ -1556,17 +1562,88 @@
           const clean = String(key || "").trim();
           if (clean) localStorage.setItem(GEMINI_KEY_STORAGE, clean);
           else localStorage.removeItem(GEMINI_KEY_STORAGE);
+          if (clean !== liveGeminiModelsKey) {
+            liveGeminiModels = [];
+            liveGeminiModelsKey = "";
+          }
         } catch (_) {}
       }
       function loadGeminiModel() {
+        const models = getEffectiveGeminiModels();
         try {
           const saved = localStorage.getItem(GEMINI_MODEL_STORAGE);
-          if (saved && GEMINI_MODELS.some((m) => m.id === saved)) return saved;
+          if (saved) {
+            if (!liveGeminiModels.length || liveGeminiModels.some((m) => m.id === saved)) {
+              return saved;
+            }
+          }
         } catch (_) {}
-        return GEMINI_MODELS[0].id;
+        return models[0].id;
       }
       function saveGeminiModel(model) {
-        try { localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (_) {}
+        try { if (model) localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (_) {}
+      }
+
+      async function fetchAvailableGeminiModels(apiKey) {
+        const cleanKey = String(apiKey || "").trim();
+        if (!cleanKey) return [];
+        const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", {
+          method: "GET",
+          headers: { "x-goog-api-key": cleanKey }
+        });
+        if (!res.ok) {
+          let detail = "";
+          try {
+            const errJson = await res.json();
+            detail = (errJson && errJson.error && errJson.error.message) || "";
+          } catch (_) {}
+          const err = new Error(`利用可能モデルの取得に失敗しました（HTTP ${res.status}）${detail ? ": " + detail : ""}`);
+          err.status = res.status;
+          throw err;
+        }
+        const data = await res.json();
+        const rawModels = Array.isArray(data && data.models) ? data.models : [];
+        const excludeRe = /(embedding|imagen|veo|tts|audio|live|aqa|robotics|computer-use|vision|image-generation|image-preview|nano-banana|gemma)/i;
+
+        const usable = rawModels
+          .filter((m) => {
+            const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+            if (!methods.includes("generateContent")) return false;
+            const id = String(m.name || "").replace(/^models\//, "");
+            if (!id.toLowerCase().startsWith("gemini")) return false;
+            if (excludeRe.test(id)) return false;
+            return true;
+          })
+          .map((m) => {
+            const id = String(m.name || "").replace(/^models\//, "");
+            return {
+              id,
+              label: m.displayName ? `${m.displayName} (${id})` : id
+            };
+          });
+
+        const score = (id) => {
+          let s = 0;
+          const low = id.toLowerCase();
+          if (low.includes("flash") && !low.includes("lite")) s += 40;
+          else if (low.includes("flash")) s += 30;
+          else if (low.includes("pro")) s += 20;
+          if (!low.includes("exp") && !low.includes("preview") && !/-\d{3}$/.test(low) && !/-\d{4}/.test(low)) s += 15;
+          const verMatch = low.match(/gemini-(\d+(?:\.\d+)?)/);
+          if (verMatch) s += parseFloat(verMatch[1]) * 10;
+          return s;
+        };
+        usable.sort((a, b) => score(b.id) - score(a.id));
+
+        if (usable.length) {
+          liveGeminiModels = usable;
+          liveGeminiModelsKey = cleanKey;
+          const curSaved = (() => { try { return localStorage.getItem(GEMINI_MODEL_STORAGE) || ""; } catch (_) { return ""; } })();
+          if (!curSaved || !usable.some((m) => m.id === curSaved)) {
+            saveGeminiModel(usable[0].id);
+          }
+        }
+        return usable;
       }
 
       async function callGeminiApi(promptText, apiKey, model) {
@@ -1601,16 +1678,19 @@
             const errJson = await res.json();
             detail = (errJson && errJson.error && errJson.error.message) || "";
           } catch (_) {}
+          let msg;
           if (res.status === 400 || res.status === 401 || res.status === 403) {
-            throw new Error(`APIキーが無効、または権限がありません（HTTP ${res.status}）。キーを確認してください。${detail ? " / " + detail : ""}`);
+            msg = `APIキーが無効、または権限がありません（HTTP ${res.status}）。キーを確認してください。${detail ? " / " + detail : ""}`;
+          } else if (res.status === 404) {
+            msg = `選択したモデル（${model}）が見つかりません。「モデル一覧を取得」を押して利用可能なモデルを選んでください。${detail ? " / " + detail : ""}`;
+          } else if (res.status === 429) {
+            msg = "リクエスト上限（レート制限）に達しました。少し待ってから再試行するか、別のモデルをお試しください。";
+          } else {
+            msg = `Gemini API エラー（HTTP ${res.status}）${detail ? ": " + detail : ""}`;
           }
-          if (res.status === 404) {
-            throw new Error(`選択したモデル（${model}）が見つかりません。別のモデルを選んでお試しください。`);
-          }
-          if (res.status === 429) {
-            throw new Error("リクエスト上限（レート制限）に達しました。少し待ってから再試行するか、軽量モデルをお試しください。");
-          }
-          throw new Error(`Gemini API エラー（HTTP ${res.status}）${detail ? ": " + detail : ""}`);
+          const err = new Error(msg);
+          err.status = res.status;
+          throw err;
         }
 
         const data = await res.json();
@@ -3197,8 +3277,12 @@
             wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo);
           }
           const savedKey = loadGeminiApiKey();
+          const modelList = getEffectiveGeminiModels();
           const selectedModel = loadGeminiModel();
-          const modelOptionsHtml = GEMINI_MODELS.map((m) =>
+          const effectiveModelOptions = modelList.some((m) => m.id === selectedModel)
+            ? modelList
+            : [{ id: selectedModel, label: selectedModel }, ...modelList];
+          const modelOptionsHtml = effectiveModelOptions.map((m) =>
             `<option value="${escapeHtml(m.id)}" ${m.id === selectedModel ? "selected" : ""}>${escapeHtml(m.label)}</option>`
           ).join("");
           const genBtnLabel = wizState.mode === "update"
@@ -3230,10 +3314,13 @@
                       <button type="button" class="btn btn-sm btn-primary" id="btnWizSaveKey">保存</button>
                       ${savedKey ? `<button type="button" class="btn btn-sm btn-danger" id="btnWizClearKey">削除</button>` : ""}
                     </div>
-                    <label class="field-label" for="wizGeminiModelSelect" style="margin-bottom:0;">使用モデル</label>
-                    <select id="wizGeminiModelSelect" class="select">${modelOptionsHtml}</select>
+                    <label class="field-label" for="wizGeminiModelSelect" style="margin-bottom:0;">使用モデル${liveGeminiModels.length ? "（APIキーから取得済み）" : ""}</label>
+                    <div class="wiz-key-row">
+                      <select id="wizGeminiModelSelect" class="select" style="flex:1; min-width:180px;">${modelOptionsHtml}</select>
+                      <button type="button" class="btn btn-sm" id="btnWizRefreshModels">モデル一覧を取得</button>
+                    </div>
                     <div class="wiz-note">
-                      キーをお持ちでない場合は <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio（無料枠あり）↗</a> から発行できます。<br />
+                      キーをお持ちでない場合は <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">Google AI Studio（無料枠あり）↗</a> から発行できます。<br />
                       ※APIキーはこのブラウザ内（localStorage）にのみ保存され、GitHub や JSON バックアップには含まれません。
                     </div>
                   </div>
@@ -3302,7 +3389,51 @@
             e.target.textContent = isHidden ? "隠す" : "表示";
           });
 
-          document.getElementById("btnWizSaveKey").addEventListener("click", () => {
+          const refreshModels = async (keyToUse, silent) => {
+            const refreshBtn = document.getElementById("btnWizRefreshModels");
+            if (refreshBtn) {
+              refreshBtn.disabled = true;
+              refreshBtn.textContent = "取得中...";
+            }
+            try {
+              const found = await fetchAvailableGeminiModels(keyToUse);
+              if (found.length) {
+                if (!silent) showToast(`利用可能なモデルを ${found.length} 件取得しました`);
+                if (wizState.step === 3 && !wizState.isGenerating) renderWizard();
+              } else if (!silent) {
+                showToast("利用可能な Gemini モデルが見つかりませんでした");
+              }
+            } catch (err) {
+              if (!silent) {
+                geminiError.textContent = (err && err.message) || "モデル一覧の取得に失敗しました。";
+                geminiError.style.display = "block";
+              }
+            } finally {
+              const btnNow = document.getElementById("btnWizRefreshModels");
+              if (btnNow) {
+                btnNow.disabled = false;
+                btnNow.textContent = "モデル一覧を取得";
+              }
+            }
+          };
+
+          if (savedKey && liveGeminiModelsKey !== savedKey) {
+            refreshModels(savedKey, true);
+          }
+
+          document.getElementById("btnWizRefreshModels").addEventListener("click", () => {
+            const activeKey = keyInput.value.trim() || loadGeminiApiKey();
+            if (!activeKey) {
+              showToast("先に API キーを入力してください");
+              keyInput.focus();
+              return;
+            }
+            if (keyInput.value.trim()) saveGeminiApiKey(keyInput.value.trim());
+            geminiError.style.display = "none";
+            refreshModels(activeKey, false);
+          });
+
+          document.getElementById("btnWizSaveKey").addEventListener("click", async () => {
             const val = keyInput.value.trim();
             if (!val) {
               showToast("APIキーを入力してください");
@@ -3312,7 +3443,8 @@
             saveGeminiApiKey(val);
             keyStatus.textContent = "APIキー設定済み";
             keyStatus.classList.add("ready");
-            showToast("Gemini APIキーをブラウザに保存しました");
+            showToast("Gemini APIキーを保存しました。利用可能モデルを取得します...");
+            await refreshModels(val, true);
             renderWizard();
           });
 
@@ -3340,7 +3472,7 @@
             if (inputKey && inputKey !== loadGeminiApiKey()) {
               saveGeminiApiKey(inputKey);
             }
-            const activeModel = modelSelect.value || loadGeminiModel();
+            let activeModel = modelSelect.value || loadGeminiModel();
             saveGeminiModel(activeModel);
 
             wizState.isGenerating = true;
@@ -3349,7 +3481,24 @@
             genBtn.innerHTML = `<span class="wiz-spinner"></span><span>Geminiがトーク構成を作成中...</span>`;
 
             try {
-              const rawText = await callGeminiApi(wizState.promptText, activeKey, activeModel);
+              let rawText;
+              try {
+                rawText = await callGeminiApi(wizState.promptText, activeKey, activeModel);
+              } catch (firstErr) {
+                if (firstErr && firstErr.status === 404) {
+                  genBtn.innerHTML = `<span class="wiz-spinner"></span><span>利用可能なモデルを確認して再試行中...</span>`;
+                  const available = await fetchAvailableGeminiModels(activeKey);
+                  const fallback = available.find((m) => m.id !== activeModel);
+                  if (!fallback) throw firstErr;
+                  activeModel = fallback.id;
+                  saveGeminiModel(activeModel);
+                  showToast(`モデルを「${activeModel}」に自動切替しました`);
+                  rawText = await callGeminiApi(wizState.promptText, activeKey, activeModel);
+                } else {
+                  throw firstErr;
+                }
+              }
+
               const parsed = parseAiTalkJson(rawText);
               if (!parsed.ok) {
                 wizState.aiRaw = rawText;
