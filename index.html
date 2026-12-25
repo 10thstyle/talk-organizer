@@ -630,6 +630,111 @@
       margin-left: auto;
     }
 
+    .wiz-ai-hero {
+      border-color: rgba(245, 158, 11, 0.42);
+      background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface-elevated) 44%);
+    }
+
+    .wiz-key-status {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .wiz-key-status.ready {
+      background: var(--success-soft);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: var(--success);
+    }
+
+    .wiz-key-panel {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .wiz-key-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .wiz-key-row .input {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .wiz-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .wiz-note a {
+      color: var(--blue);
+      text-decoration: underline;
+    }
+
+    .wiz-gen-btn {
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .wiz-gen-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
+
+    .wiz-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(12, 15, 22, 0.25);
+      border-top-color: #0c0f16;
+      border-radius: 50%;
+      animation: wizSpin 0.7s linear infinite;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    @keyframes wizSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .wiz-manual-details {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+    }
+
+    .wiz-manual-details > summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .wiz-manual-inner {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
     .field-label {
       display: block;
       font-size: 11px;
@@ -1435,6 +1540,92 @@
       ===================================================================== */
       const STORAGE_KEY = "toshiki_talk_organizer_v3";
       const THEME_KEY = "toshiki_talk_organizer_theme_v3";
+      const GEMINI_KEY_STORAGE = "toshiki_talk_organizer_gemini_key_v1";
+      const GEMINI_MODEL_STORAGE = "toshiki_talk_organizer_gemini_model_v1";
+      const GEMINI_MODELS = [
+        { id: "gemini-2.5-flash", label: "gemini-2.5-flash（おすすめ・高速＆バランス）" },
+        { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite（超高速・軽量）" },
+        { id: "gemini-2.5-pro", label: "gemini-2.5-pro（高品質・じっくり構成）" }
+      ];
+
+      function loadGeminiApiKey() {
+        try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ""; } catch (_) { return ""; }
+      }
+      function saveGeminiApiKey(key) {
+        try {
+          const clean = String(key || "").trim();
+          if (clean) localStorage.setItem(GEMINI_KEY_STORAGE, clean);
+          else localStorage.removeItem(GEMINI_KEY_STORAGE);
+        } catch (_) {}
+      }
+      function loadGeminiModel() {
+        try {
+          const saved = localStorage.getItem(GEMINI_MODEL_STORAGE);
+          if (saved && GEMINI_MODELS.some((m) => m.id === saved)) return saved;
+        } catch (_) {}
+        return GEMINI_MODELS[0].id;
+      }
+      function saveGeminiModel(model) {
+        try { localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (_) {}
+      }
+
+      async function callGeminiApi(promptText, apiKey, model) {
+        const cleanKey = String(apiKey || "").trim();
+        if (!cleanKey) {
+          throw new Error("Gemini APIキーを入力してください。");
+        }
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        let res;
+        try {
+          res = await fetch(url, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": cleanKey
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }] }],
+              generationConfig: {
+                responseMimeType: "application/json",
+                temperature: 0.7
+              }
+            })
+          });
+        } catch (err) {
+          throw new Error("Gemini API への通信に失敗しました。インターネット接続を確認してください。");
+        }
+
+        if (!res.ok) {
+          let detail = "";
+          try {
+            const errJson = await res.json();
+            detail = (errJson && errJson.error && errJson.error.message) || "";
+          } catch (_) {}
+          if (res.status === 400 || res.status === 401 || res.status === 403) {
+            throw new Error(`APIキーが無効、または権限がありません（HTTP ${res.status}）。キーを確認してください。${detail ? " / " + detail : ""}`);
+          }
+          if (res.status === 404) {
+            throw new Error(`選択したモデル（${model}）が見つかりません。別のモデルを選んでお試しください。`);
+          }
+          if (res.status === 429) {
+            throw new Error("リクエスト上限（レート制限）に達しました。少し待ってから再試行するか、軽量モデルをお試しください。");
+          }
+          throw new Error(`Gemini API エラー（HTTP ${res.status}）${detail ? ": " + detail : ""}`);
+        }
+
+        const data = await res.json();
+        const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+        if (!Array.isArray(parts) || !parts.length) {
+          const reason = data && data.promptFeedback && data.promptFeedback.blockReason;
+          throw new Error(reason ? `応答がブロックされました（理由: ${reason}）` : "Gemini から有効な応答が返りませんでした。");
+        }
+        const visibleParts = parts.filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text);
+        const text = (visibleParts.length ? visibleParts : parts.map((p) => p.text || "")).join("\n").trim();
+        if (!text) {
+          throw new Error("Gemini の応答テキストが空でした。もう一度お試しください。");
+        }
+        return text;
+      }
 
       const uid = () => "id_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
       const clone = (obj) => JSON.parse(JSON.stringify(obj));
@@ -2658,7 +2849,8 @@
         selectedTplId: "",
         aiRaw: "",
         promptText: "",
-        targetContentId: null
+        targetContentId: null,
+        isGenerating: false
       };
 
       function getSelectedWizardTemplate() {
@@ -3004,6 +3196,14 @@
           if (!wizState.promptText) {
             wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo);
           }
+          const savedKey = loadGeminiApiKey();
+          const selectedModel = loadGeminiModel();
+          const modelOptionsHtml = GEMINI_MODELS.map((m) =>
+            `<option value="${escapeHtml(m.id)}" ${m.id === selectedModel ? "selected" : ""}>${escapeHtml(m.label)}</option>`
+          ).join("");
+          const genBtnLabel = wizState.mode === "update"
+            ? "✨ Geminiでトークを再生成して反映"
+            : "✨ Geminiでトークを自動生成して作成";
 
           body.innerHTML = `
             <div class="wiz-section">
@@ -3013,30 +3213,58 @@
                 <span class="tpl-tag amber">${escapeHtml(tplLabel)}</span>
               </div>
 
-              <div class="wiz-ai-box">
+              <div class="wiz-ai-box wiz-ai-hero">
                 <div class="wiz-ai-box-title">
-                  <span class="block-index">1</span>
-                  <span>AI用プロンプトをコピーして ChatGPT / Gemini に送信</span>
+                  <span class="block-index">AI</span>
+                  <span>Gemini API で自動生成</span>
+                  <span id="wizKeyStatus" class="wiz-key-status ${savedKey ? "ready" : ""}">${savedKey ? "APIキー設定済み" : "APIキー未設定"}</span>
                 </div>
-                <div class="wiz-ai-actions">
-                  <button class="btn btn-primary" id="btnWizCopyPrompt">AI用プロンプトをコピー</button>
-                  <a class="btn btn-sm" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Gemini を開く ↗</a>
-                  <a class="btn btn-sm" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">ChatGPT を開く ↗</a>
-                </div>
+
+                <details class="wiz-prompt-details" id="wizGeminiSettingsDetails" ${savedKey ? "" : "open"}>
+                  <summary>Gemini API キー・モデル設定</summary>
+                  <div class="wiz-key-panel">
+                    <label class="field-label" for="wizGeminiKeyInput" style="margin-bottom:0;">Gemini API キー</label>
+                    <div class="wiz-key-row">
+                      <input id="wizGeminiKeyInput" class="input" type="password" value="${escapeHtml(savedKey)}" placeholder="AIza... で始まる API キーを貼り付け" autocomplete="off" />
+                      <button type="button" class="btn btn-sm" id="btnWizToggleKey">表示</button>
+                      <button type="button" class="btn btn-sm btn-primary" id="btnWizSaveKey">保存</button>
+                      ${savedKey ? `<button type="button" class="btn btn-sm btn-danger" id="btnWizClearKey">削除</button>` : ""}
+                    </div>
+                    <label class="field-label" for="wizGeminiModelSelect" style="margin-bottom:0;">使用モデル</label>
+                    <select id="wizGeminiModelSelect" class="select">${modelOptionsHtml}</select>
+                    <div class="wiz-note">
+                      キーをお持ちでない場合は <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio（無料枠あり）↗</a> から発行できます。<br />
+                      ※APIキーはこのブラウザ内（localStorage）にのみ保存され、GitHub や JSON バックアップには含まれません。
+                    </div>
+                  </div>
+                </details>
+
+                <button type="button" class="btn btn-primary wiz-gen-btn" id="btnWizGeminiGenerate" ${wizState.isGenerating ? "disabled" : ""}>
+                  ${wizState.isGenerating ? `<span class="wiz-spinner"></span><span>Geminiがトーク構成を作成中...</span>` : genBtnLabel}
+                </button>
+                <div id="wizGeminiError" class="wiz-error" style="display:none;"></div>
+
                 <details class="wiz-prompt-details">
-                  <summary>生成されたプロンプトを確認・微調整する</summary>
+                  <summary>送信するプロンプトを確認・微調整する</summary>
                   <textarea id="wizPromptPreview" class="textarea wiz-prompt-area">${escapeHtml(wizState.promptText)}</textarea>
                 </details>
               </div>
 
-              <div class="wiz-ai-box">
-                <div class="wiz-ai-box-title">
-                  <span class="block-index">2</span>
-                  <span>AIから返ってきたJSONを貼り付けて反映</span>
+              <details class="wiz-manual-details" id="wizManualDetails">
+                <summary>APIキーを使わず手動コピペで作る（ChatGPT / Gemini 画面）</summary>
+                <div class="wiz-manual-inner">
+                  <div class="wiz-ai-actions">
+                    <button type="button" class="btn btn-sm" id="btnWizCopyPrompt">AI用プロンプトをコピー</button>
+                    <a class="btn btn-sm" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">Gemini を開く ↗</a>
+                    <a class="btn btn-sm" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">ChatGPT を開く ↗</a>
+                  </div>
+                  <textarea id="wizAiInput" class="textarea wiz-ai-area" placeholder="ChatGPT や Gemini の返答をそのまま貼り付けてください（コードブロックごと貼り付けてもOK）">${escapeHtml(wizState.aiRaw)}</textarea>
+                  <div id="wizAiError" class="wiz-error" style="display:none;"></div>
+                  <div>
+                    <button type="button" class="btn btn-sm btn-blue" id="btnWizApplyAi">${wizState.mode === "update" ? "貼り付けたJSONをこの企画に反映" : "貼り付けたJSONで企画を作成"}</button>
+                  </div>
                 </div>
-                <textarea id="wizAiInput" class="textarea wiz-ai-area" placeholder="ChatGPT や Gemini の返答をそのまま貼り付けてください（コードブロックごと貼り付けてもOK）">${escapeHtml(wizState.aiRaw)}</textarea>
-                <div id="wizAiError" class="wiz-error" style="display:none;"></div>
-              </div>
+              </details>
 
               <div class="wiz-footer">
                 ${wizState.mode === "update"
@@ -3044,12 +3272,16 @@
                   : `<button class="btn" id="btnWizBackTo2">← テンプレに戻る</button>`}
                 <div class="wiz-footer-right">
                   ${wizState.mode === "create" ? `<button class="btn" id="btnWizCreateDirectFrom3">AIなしで作成</button>` : ""}
-                  <button class="btn btn-primary" id="btnWizApplyAi">${wizState.mode === "update" ? "AIの結果をこの企画に反映" : "AIの結果で企画を作成"}</button>
                 </div>
               </div>
             </div>
           `;
 
+          const keyInput = document.getElementById("wizGeminiKeyInput");
+          const modelSelect = document.getElementById("wizGeminiModelSelect");
+          const keyStatus = document.getElementById("wizKeyStatus");
+          const geminiError = document.getElementById("wizGeminiError");
+          const genBtn = document.getElementById("btnWizGeminiGenerate");
           const promptArea = document.getElementById("wizPromptPreview");
           const aiInput = document.getElementById("wizAiInput");
           const aiError = document.getElementById("wizAiError");
@@ -3058,6 +3290,83 @@
           aiInput.addEventListener("input", (e) => {
             wizState.aiRaw = e.target.value;
             aiError.style.display = "none";
+          });
+
+          modelSelect.addEventListener("change", (e) => {
+            saveGeminiModel(e.target.value);
+          });
+
+          document.getElementById("btnWizToggleKey").addEventListener("click", (e) => {
+            const isHidden = keyInput.type === "password";
+            keyInput.type = isHidden ? "text" : "password";
+            e.target.textContent = isHidden ? "隠す" : "表示";
+          });
+
+          document.getElementById("btnWizSaveKey").addEventListener("click", () => {
+            const val = keyInput.value.trim();
+            if (!val) {
+              showToast("APIキーを入力してください");
+              keyInput.focus();
+              return;
+            }
+            saveGeminiApiKey(val);
+            keyStatus.textContent = "APIキー設定済み";
+            keyStatus.classList.add("ready");
+            showToast("Gemini APIキーをブラウザに保存しました");
+            renderWizard();
+          });
+
+          const clearKeyBtn = document.getElementById("btnWizClearKey");
+          if (clearKeyBtn) {
+            clearKeyBtn.addEventListener("click", () => {
+              saveGeminiApiKey("");
+              showToast("保存していたAPIキーを削除しました");
+              renderWizard();
+            });
+          }
+
+          genBtn.addEventListener("click", async () => {
+            if (wizState.isGenerating) return;
+            const inputKey = keyInput.value.trim();
+            const activeKey = inputKey || loadGeminiApiKey();
+            if (!activeKey) {
+              geminiError.textContent = "まず上の設定欄に Gemini API キーを入力してください。";
+              geminiError.style.display = "block";
+              const details = document.getElementById("wizGeminiSettingsDetails");
+              if (details) details.open = true;
+              keyInput.focus();
+              return;
+            }
+            if (inputKey && inputKey !== loadGeminiApiKey()) {
+              saveGeminiApiKey(inputKey);
+            }
+            const activeModel = modelSelect.value || loadGeminiModel();
+            saveGeminiModel(activeModel);
+
+            wizState.isGenerating = true;
+            geminiError.style.display = "none";
+            genBtn.disabled = true;
+            genBtn.innerHTML = `<span class="wiz-spinner"></span><span>Geminiがトーク構成を作成中...</span>`;
+
+            try {
+              const rawText = await callGeminiApi(wizState.promptText, activeKey, activeModel);
+              const parsed = parseAiTalkJson(rawText);
+              if (!parsed.ok) {
+                wizState.aiRaw = rawText;
+                aiInput.value = rawText;
+                const manualDetails = document.getElementById("wizManualDetails");
+                if (manualDetails) manualDetails.open = true;
+                throw new Error("Gemini の出力を解析できませんでした（下の欄に原文を表示しました）: " + parsed.error);
+              }
+              wizState.isGenerating = false;
+              createContentFromWizard(parsed);
+            } catch (err) {
+              wizState.isGenerating = false;
+              genBtn.disabled = false;
+              genBtn.innerHTML = genBtnLabel;
+              geminiError.textContent = (err && err.message) || "生成中にエラーが発生しました。";
+              geminiError.style.display = "block";
+            }
           });
 
           document.getElementById("btnWizCopyPrompt").addEventListener("click", () => {
@@ -3115,7 +3424,8 @@
             selectedTplId: matchedTpl ? matchedTpl.id : "__none__",
             aiRaw: "",
             promptText: "",
-            targetContentId: existingContent.id
+            targetContentId: existingContent.id,
+            isGenerating: false
           };
           wizState.promptText = buildAiPrompt(wizState.title, matchedTpl || null, "");
         } else {
@@ -3127,7 +3437,8 @@
             selectedTplId: state.contentTemplates[0] ? state.contentTemplates[0].id : "__none__",
             aiRaw: "",
             promptText: "",
-            targetContentId: null
+            targetContentId: null,
+            isGenerating: false
           };
         }
         renderWizard();
