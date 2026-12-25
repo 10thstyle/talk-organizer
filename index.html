@@ -215,6 +215,34 @@
       gap: 14px;
     }
 
+    .profile-basic-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .profile-basic-grid .input,
+    .profile-basic-grid .select {
+      background: var(--surface);
+    }
+
+    .profile-age-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
     .profile-fields-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1555,7 +1583,7 @@
 
     /* Responsive */
     @media (max-width: 900px) {
-      .meta-grid, .tp-meta-bar, .form-row-2, .wiz-stepper, .profile-fields-2 {
+      .meta-grid, .tp-meta-bar, .form-row-2, .wiz-stepper, .profile-fields-2, .profile-basic-grid {
         grid-template-columns: 1fr;
       }
 
@@ -2522,11 +2550,35 @@
 
       function createDefaultProfile() {
         return {
+          name: "",
+          birthDate: "",
+          gender: "",
+          location: "",
+          occupation: "",
+          family: "",
+          wakeUpSince: "",
+          hobbies: "",
           bio: "",
           values: "",
           ngRules: "",
           episodes: []
         };
+      }
+
+      function calcAgeFromBirthDate(birthDateStr) {
+        const s = String(birthDateStr || "").trim();
+        const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return null;
+        const y = Number(m[1]);
+        const mo = Number(m[2]);
+        const d = Number(m[3]);
+        if (y < 1900 || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+        const now = new Date();
+        let age = now.getFullYear() - y;
+        const curMo = now.getMonth() + 1;
+        const curD = now.getDate();
+        if (curMo < mo || (curMo === mo && curD < d)) age--;
+        return age >= 0 && age <= 130 ? age : null;
       }
 
       function normalizeProfile(raw) {
@@ -2543,6 +2595,14 @@
             }))
           : [];
         return {
+          name: String(raw.name || ""),
+          birthDate: String(raw.birthDate || ""),
+          gender: String(raw.gender || ""),
+          location: String(raw.location || ""),
+          occupation: String(raw.occupation || ""),
+          family: String(raw.family || ""),
+          wakeUpSince: String(raw.wakeUpSince || ""),
+          hobbies: String(raw.hobbies || ""),
           bio: String(raw.bio || ""),
           values: String(raw.values || ""),
           ngRules: String(raw.ngRules || ""),
@@ -2554,7 +2614,8 @@
         const p = state.profile || createDefaultProfile();
         const episodes = Array.isArray(p.episodes) ? p.episodes : [];
         const aiEpisodes = episodes.filter((ep) => ep.useForAi !== false && ((ep.title || "").trim() || (ep.detail || "").trim()));
-        const hasCore = Boolean((p.bio || "").trim() || (p.values || "").trim() || (p.ngRules || "").trim());
+        const coreFields = [p.name, p.birthDate, p.gender, p.location, p.occupation, p.family, p.wakeUpSince, p.hobbies, p.bio, p.values, p.ngRules];
+        const hasCore = coreFields.some((v) => String(v || "").trim() !== "");
         return {
           totalEpisodes: episodes.length,
           aiEpisodeCount: aiEpisodes.length,
@@ -2565,8 +2626,23 @@
       function buildProfileContextText() {
         const p = state.profile || createDefaultProfile();
         const sections = [];
+        const basicLines = [];
+        if ((p.name || "").trim()) basicLines.push(`- 名前・活動名：${p.name.trim()}`);
+        if ((p.birthDate || "").trim()) {
+          const age = calcAgeFromBirthDate(p.birthDate);
+          basicLines.push(`- 生年月日：${p.birthDate.trim()}${age !== null ? `（現在 ${age}歳）` : ""}`);
+        }
+        if ((p.gender || "").trim()) basicLines.push(`- 性別：${p.gender.trim()}`);
+        if ((p.location || "").trim()) basicLines.push(`- 住まい：${p.location.trim()}`);
+        if ((p.occupation || "").trim()) basicLines.push(`- 職業・仕事：${p.occupation.trim()}`);
+        if ((p.family || "").trim()) basicLines.push(`- 家族構成：${p.family.trim()}`);
+        if ((p.wakeUpSince || "").trim()) basicLines.push(`- 朝活・4時起き歴：${p.wakeUpSince.trim()}`);
+        if ((p.hobbies || "").trim()) basicLines.push(`- 趣味・好きなこと：${p.hobbies.trim()}`);
+        if (basicLines.length) {
+          sections.push(`■ 基本プロフィール\n${basicLines.join("\n")}`);
+        }
         if ((p.bio || "").trim()) {
-          sections.push(`■ 基本プロフィール・経歴\n${p.bio.trim()}`);
+          sections.push(`■ 経歴・補足メモ\n${p.bio.trim()}`);
         }
         if ((p.values || "").trim()) {
           sections.push(`■ 一貫したスタンス・価値観（ブレない軸）\n${p.values.trim()}`);
@@ -2810,9 +2886,51 @@
               自分の経歴・価値観・過去の出来事をここに書き溜めておくと、動画ごとの発言の矛盾を防げるほか、AI でトーク構成を作成する際の前提情報としても自動で参照されます。
             </p>
             <div class="profile-fields">
+              <div class="profile-basic-grid">
+                <div>
+                  <label class="field-label" for="profNameInput">名前・活動名</label>
+                  <input id="profNameInput" class="input" type="text" value="${escapeHtml(p.name)}" placeholder="例：トシキ（4時起きトシキ）" />
+                </div>
+                <div>
+                  <label class="field-label" for="profBirthDateInput">
+                    生年月日<span id="profAgeBadge" class="profile-age-badge" style="${calcAgeFromBirthDate(p.birthDate) !== null ? "" : "display:none;"}">${calcAgeFromBirthDate(p.birthDate) !== null ? `現在 ${calcAgeFromBirthDate(p.birthDate)}歳` : ""}</span>
+                  </label>
+                  <input id="profBirthDateInput" class="input" type="date" value="${escapeHtml(p.birthDate)}" />
+                </div>
+                <div>
+                  <label class="field-label" for="profGenderSelect">性別</label>
+                  <select id="profGenderSelect" class="select">
+                    <option value="" ${!p.gender ? "selected" : ""}>未設定</option>
+                    <option value="男性" ${p.gender === "男性" ? "selected" : ""}>男性</option>
+                    <option value="女性" ${p.gender === "女性" ? "selected" : ""}>女性</option>
+                    <option value="その他" ${p.gender === "その他" ? "selected" : ""}>その他</option>
+                    <option value="非公開" ${p.gender === "非公開" ? "selected" : ""}>非公開</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="profLocationInput">住まい</label>
+                  <input id="profLocationInput" class="input" type="text" value="${escapeHtml(p.location)}" placeholder="例：東京都（出身：大阪）" />
+                </div>
+                <div>
+                  <label class="field-label" for="profOccupationInput">職業・仕事</label>
+                  <input id="profOccupationInput" class="input" type="text" value="${escapeHtml(p.occupation)}" placeholder="例：会社員（IT系）／フリーランス" />
+                </div>
+                <div>
+                  <label class="field-label" for="profFamilyInput">家族構成</label>
+                  <input id="profFamilyInput" class="input" type="text" value="${escapeHtml(p.family)}" placeholder="例：妻・子ども1人／一人暮らし" />
+                </div>
+                <div>
+                  <label class="field-label" for="profWakeUpSinceInput">朝活・4時起き歴</label>
+                  <input id="profWakeUpSinceInput" class="input" type="text" value="${escapeHtml(p.wakeUpSince)}" placeholder="例：2023年春から4時起き継続中" />
+                </div>
+                <div>
+                  <label class="field-label" for="profHobbiesInput">趣味・好きなこと</label>
+                  <input id="profHobbiesInput" class="input" type="text" value="${escapeHtml(p.hobbies)}" placeholder="例：コーヒー、読書、筋トレ、散歩" />
+                </div>
+              </div>
               <div>
-                <label class="field-label" for="profBioInput">基本プロフィール・経歴・朝活歴</label>
-                <textarea id="profBioInput" class="textarea" rows="4" placeholder="例：30代会社員。2023年春から朝4時起きを継続中。妻と子ども1人。以前は残業と夜のSNSで毎日疲弊していた。">${escapeHtml(p.bio)}</textarea>
+                <label class="field-label" for="profBioInput">経歴・補足メモ（自由記述）</label>
+                <textarea id="profBioInput" class="textarea" rows="3" placeholder="例：以前は残業と夜のSNSで毎日疲弊していたが、朝時間を作って生活が一変した。">${escapeHtml(p.bio)}</textarea>
               </div>
               <div class="profile-fields-2">
                 <div>
@@ -2851,24 +2969,38 @@
           activeView = "content";
           renderAll();
         });
-        document.getElementById("profBioInput").addEventListener("input", (e) => {
-          p.bio = e.target.value;
-          saveState();
-          renderSidebar();
-          renderSummary();
+        const bindProfileField = (elId, key, evtName = "input", onAfter = null) => {
+          const el = document.getElementById(elId);
+          if (!el) return;
+          el.addEventListener(evtName, (e) => {
+            p[key] = e.target.value;
+            saveState();
+            renderSidebar();
+            renderSummary();
+            if (onAfter) onAfter(e.target.value);
+          });
+        };
+        bindProfileField("profNameInput", "name");
+        bindProfileField("profBirthDateInput", "birthDate", "input", (val) => {
+          const badge = document.getElementById("profAgeBadge");
+          if (!badge) return;
+          const age = calcAgeFromBirthDate(val);
+          if (age !== null) {
+            badge.textContent = `現在 ${age}歳`;
+            badge.style.display = "inline-block";
+          } else {
+            badge.style.display = "none";
+          }
         });
-        document.getElementById("profValuesInput").addEventListener("input", (e) => {
-          p.values = e.target.value;
-          saveState();
-          renderSidebar();
-          renderSummary();
-        });
-        document.getElementById("profNgInput").addEventListener("input", (e) => {
-          p.ngRules = e.target.value;
-          saveState();
-          renderSidebar();
-          renderSummary();
-        });
+        bindProfileField("profGenderSelect", "gender", "change");
+        bindProfileField("profLocationInput", "location");
+        bindProfileField("profOccupationInput", "occupation");
+        bindProfileField("profFamilyInput", "family");
+        bindProfileField("profWakeUpSinceInput", "wakeUpSince");
+        bindProfileField("profHobbiesInput", "hobbies");
+        bindProfileField("profBioInput", "bio");
+        bindProfileField("profValuesInput", "values");
+        bindProfileField("profNgInput", "ngRules");
         document.getElementById("btnAddEpisode").addEventListener("click", () => {
           const newEp = {
             id: uid(),
