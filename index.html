@@ -1424,6 +1424,16 @@
       min-width: 72px;
     }
 
+    .tp-content-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      max-width: 420px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .tp-meta-bar {
       padding: 10px 22px;
       background: var(--surface);
@@ -1692,6 +1702,7 @@
         <button class="btn btn-sm btn-primary" id="tpTimerToggle">スタート</button>
         <button class="btn btn-sm" id="tpTimerReset">リセット</button>
         <span id="tpTplBadge"></span>
+        <span id="tpContentTitle" class="tp-content-title"></span>
       </div>
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-sm" id="tpFontMinus">A-</button>
@@ -3786,16 +3797,26 @@
           `;
           const titleInput = document.getElementById("wizTitleInput");
           const memoInput = document.getElementById("wizMemoInput");
+          const syncStep1Values = () => {
+            wizState.title = titleInput.value;
+            wizState.memo = memoInput.value;
+          };
           titleInput.focus();
-          titleInput.addEventListener("input", (e) => { wizState.title = e.target.value; });
-          memoInput.addEventListener("input", (e) => { wizState.memo = e.target.value; });
+          titleInput.addEventListener("input", syncStep1Values);
+          titleInput.addEventListener("change", syncStep1Values);
+          titleInput.addEventListener("compositionend", syncStep1Values);
+          memoInput.addEventListener("input", syncStep1Values);
+          memoInput.addEventListener("change", syncStep1Values);
+          memoInput.addEventListener("compositionend", syncStep1Values);
           titleInput.addEventListener("keydown", (e) => {
             if (e.key === "Enter" && !e.isComposing) {
               e.preventDefault();
+              syncStep1Values();
               document.getElementById("btnWizToStep2").click();
             }
           });
           document.getElementById("btnWizToStep2").addEventListener("click", () => {
+            syncStep1Values();
             if (!wizState.title.trim()) {
               showToast("まず企画タイトルを入力してください");
               titleInput.focus();
@@ -4674,6 +4695,11 @@
           tpTplBadge.innerHTML = content.templateName
             ? `<span class="tpl-tag amber content-tpl-badge">${escapeHtml(content.templateName)}</span>`
             : "";
+        }
+        const tpContentTitle = document.getElementById("tpContentTitle");
+        if (tpContentTitle) {
+          tpContentTitle.textContent = content.title || "無題の企画";
+          tpContentTitle.title = content.title || "無題の企画";
         }
 
         document.getElementById("tpMetaBar").innerHTML = `
