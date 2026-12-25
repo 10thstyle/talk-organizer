@@ -153,6 +153,171 @@
       border-bottom: 1px solid var(--border);
     }
 
+    .sidebar-nav {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      background: transparent;
+      text-align: left;
+    }
+
+    .sidebar-nav-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .sidebar-nav-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: var(--accent);
+    }
+
+    /* Profile Page */
+    .profile-page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .profile-page-title {
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .profile-page-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0 0 16px;
+      line-height: 1.55;
+    }
+
+    .profile-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .profile-fields-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .episode-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .episode-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .episode-when-input {
+      width: 130px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      outline: none;
+    }
+
+    .episode-cat-input {
+      width: 124px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--blue);
+      outline: none;
+    }
+
+    .episode-title-input {
+      flex: 1;
+      min-width: 180px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .episode-when-input:focus,
+    .episode-cat-input:focus,
+    .episode-title-input:focus {
+      border-color: var(--accent);
+    }
+
+    .episode-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .inline-check input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .wiz-profile-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
     .content-list {
       flex: 1;
       overflow-y: auto;
@@ -1380,7 +1545,7 @@
 
     /* Responsive */
     @media (max-width: 900px) {
-      .meta-grid, .tp-meta-bar, .form-row-2, .wiz-stepper {
+      .meta-grid, .tp-meta-bar, .form-row-2, .wiz-stepper, .profile-fields-2 {
         grid-template-columns: 1fr;
       }
 
@@ -1427,6 +1592,13 @@
         <button class="btn btn-sm btn-primary" id="btnNewContent">＋ 新規企画を作成</button>
       </div>
 
+      <div class="sidebar-nav">
+        <button class="sidebar-nav-btn" id="btnOpenProfile">
+          <span>プロフィール・過去ログ</span>
+          <span class="tpl-tag" id="sidebarProfileBadge">未記入</span>
+        </button>
+      </div>
+
       <div class="content-list" id="contentList"></div>
 
       <div class="sidebar-footer">
@@ -1444,6 +1616,7 @@
           <div class="summary-pills" id="summaryPills"></div>
         </div>
         <div class="topbar-actions">
+          <button class="btn btn-sm" id="btnTopProfile">プロフィール</button>
           <button class="btn btn-sm" id="btnToggleTheme">ライト切替</button>
           <button class="btn btn-sm" id="btnOpenManage">⚙ テンプレ管理</button>
           <button class="btn btn-sm" id="btnCopyText">テキストコピー</button>
@@ -2332,6 +2505,79 @@
       let tpSeconds = 0;
       let tpInterval = null;
 
+      let activeView = "content"; // "content" | "profile"
+      let profileFilterCat = "すべて";
+      let profileSearchQuery = "";
+
+      function createDefaultProfile() {
+        return {
+          bio: "",
+          values: "",
+          ngRules: "",
+          episodes: []
+        };
+      }
+
+      function normalizeProfile(raw) {
+        const base = createDefaultProfile();
+        if (!raw || typeof raw !== "object") return base;
+        const episodes = Array.isArray(raw.episodes)
+          ? raw.episodes.map((ep) => ({
+              id: (ep && ep.id) || uid(),
+              when: String((ep && ep.when) || ""),
+              category: String((ep && ep.category) || ""),
+              title: String((ep && ep.title) || ""),
+              detail: String((ep && ep.detail) || ""),
+              useForAi: ep && ep.useForAi === false ? false : true
+            }))
+          : [];
+        return {
+          bio: String(raw.bio || ""),
+          values: String(raw.values || ""),
+          ngRules: String(raw.ngRules || ""),
+          episodes
+        };
+      }
+
+      function getProfileStats() {
+        const p = state.profile || createDefaultProfile();
+        const episodes = Array.isArray(p.episodes) ? p.episodes : [];
+        const aiEpisodes = episodes.filter((ep) => ep.useForAi !== false && ((ep.title || "").trim() || (ep.detail || "").trim()));
+        const hasCore = Boolean((p.bio || "").trim() || (p.values || "").trim() || (p.ngRules || "").trim());
+        return {
+          totalEpisodes: episodes.length,
+          aiEpisodeCount: aiEpisodes.length,
+          hasAny: hasCore || aiEpisodes.length > 0
+        };
+      }
+
+      function buildProfileContextText() {
+        const p = state.profile || createDefaultProfile();
+        const sections = [];
+        if ((p.bio || "").trim()) {
+          sections.push(`■ 基本プロフィール・経歴\n${p.bio.trim()}`);
+        }
+        if ((p.values || "").trim()) {
+          sections.push(`■ 一貫したスタンス・価値観（ブレない軸）\n${p.values.trim()}`);
+        }
+        if ((p.ngRules || "").trim()) {
+          sections.push(`■ 言わないこと・NGライン（厳守）\n${p.ngRules.trim()}`);
+        }
+        const aiEpisodes = (p.episodes || []).filter((ep) => ep.useForAi !== false && ((ep.title || "").trim() || (ep.detail || "").trim()));
+        if (aiEpisodes.length) {
+          const epLines = aiEpisodes.map((ep) => {
+            const meta = [ep.when.trim(), ep.category.trim()].filter(Boolean).join(" / ");
+            const head = meta ? `[${meta}] ` : "";
+            const title = (ep.title || "").trim();
+            const detail = (ep.detail || "").trim();
+            if (title && detail) return `- ${head}${title}：${detail}`;
+            return `- ${head}${title || detail}`;
+          });
+          sections.push(`■ 過去の出来事・実体験エピソード（事実ベース）\n${epLines.join("\n")}`);
+        }
+        return sections.join("\n\n");
+      }
+
       function normalizeContents(contents, contentTemplates) {
         const tplNames = (contentTemplates || []).map((t) => t.name).filter(Boolean);
         return (contents || []).map((c) => {
@@ -2357,6 +2603,7 @@
               return {
                 contents,
                 activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
+                profile: normalizeProfile(parsed.profile),
                 contentTemplates,
                 blockTemplates: Array.isArray(parsed.blockTemplates) && parsed.blockTemplates.length ? parsed.blockTemplates : clone(DEFAULT_BLOCK_TEMPLATES),
                 talkTemplates: Array.isArray(parsed.talkTemplates) && parsed.talkTemplates.length ? parsed.talkTemplates : clone(DEFAULT_TALK_TEMPLATES)
@@ -2370,6 +2617,7 @@
         return {
           contents: [sample],
           activeContentId: sample.id,
+          profile: createDefaultProfile(),
           contentTemplates: clone(DEFAULT_CONTENT_TEMPLATES),
           blockTemplates: clone(DEFAULT_BLOCK_TEMPLATES),
           talkTemplates: clone(DEFAULT_TALK_TEMPLATES)
@@ -2413,13 +2661,36 @@
          Rendering: Sidebar & Top Summary
       ===================================================================== */
       function renderSidebar() {
+        const profileBtn = document.getElementById("btnOpenProfile");
+        const profileBadge = document.getElementById("sidebarProfileBadge");
+        const topProfileBtn = document.getElementById("btnTopProfile");
+        const pStats = getProfileStats();
+        if (profileBtn) {
+          profileBtn.classList.toggle("active", activeView === "profile");
+        }
+        if (profileBadge) {
+          if (pStats.totalEpisodes > 0) {
+            profileBadge.textContent = `${pStats.totalEpisodes}件`;
+            profileBadge.classList.add("amber");
+          } else if (pStats.hasAny) {
+            profileBadge.textContent = "記入済";
+            profileBadge.classList.add("amber");
+          } else {
+            profileBadge.textContent = "未記入";
+            profileBadge.classList.remove("amber");
+          }
+        }
+        if (topProfileBtn) {
+          topProfileBtn.textContent = activeView === "profile" ? "← 企画へ戻る" : "プロフィール";
+        }
+
         const list = document.getElementById("contentList");
         if (!state.contents.length) {
           list.innerHTML = `<div class="empty-state">企画がありません。「＋ 新規企画を作成」から始めましょう。</div>`;
           return;
         }
         list.innerHTML = state.contents.map((c) => {
-          const isActive = c.id === state.activeContentId;
+          const isActive = activeView === "content" && c.id === state.activeContentId;
           const totalBlocks = (c.blocks || []).length;
           const totalSec = (c.blocks || []).reduce((sum, b) => sum + (Number(b.seconds) || 0), 0);
           const tplTagHtml = c.templateName
@@ -2439,6 +2710,15 @@
 
       function renderSummary() {
         const pills = document.getElementById("summaryPills");
+        if (activeView === "profile") {
+          const pStats = getProfileStats();
+          pills.innerHTML = `
+            <span class="pill pill-tpl"><strong>プロフィール・過去ログ</strong></span>
+            <span class="pill">エピソード <strong>${pStats.totalEpisodes}</strong></span>
+            <span class="pill">AI参照対象 <strong>${pStats.hasAny ? "有効" : "未記入"}</strong></span>
+          `;
+          return;
+        }
         const content = getActiveContent();
         if (!content) {
           pills.innerHTML = "";
@@ -2458,10 +2738,162 @@
         `;
       }
 
+      function renderProfilePage() {
+        const editor = document.getElementById("editor");
+        const p = state.profile || (state.profile = createDefaultProfile());
+        const episodes = Array.isArray(p.episodes) ? p.episodes : (p.episodes = []);
+        const presetCats = ["転機", "失敗談", "成功体験", "日常・ルーティン", "仕事", "家族・人間関係"];
+        const usedCats = Array.from(new Set(episodes.map((ep) => (ep.category || "").trim()).filter(Boolean)));
+        const filterCats = ["すべて", ...usedCats];
+        if (!filterCats.includes(profileFilterCat)) profileFilterCat = "すべて";
+
+        const q = (profileSearchQuery || "").trim().toLowerCase();
+        const filteredEpisodes = episodes.filter((ep) => {
+          const matchCat = profileFilterCat === "すべて" || (ep.category || "").trim() === profileFilterCat;
+          const matchQ = !q ||
+            (ep.when || "").toLowerCase().includes(q) ||
+            (ep.category || "").toLowerCase().includes(q) ||
+            (ep.title || "").toLowerCase().includes(q) ||
+            (ep.detail || "").toLowerCase().includes(q);
+          return matchCat && matchQ;
+        });
+
+        const epCardsHtml = filteredEpisodes.map((ep) => `
+          <div class="episode-card" data-ep-card="${escapeHtml(ep.id)}">
+            <div class="episode-header">
+              <input type="text" class="episode-when-input" value="${escapeHtml(ep.when)}" placeholder="時期（例：2023年春）" data-ep-field="when" data-ep-id="${escapeHtml(ep.id)}" />
+              <input type="text" class="episode-cat-input" list="episodeCatPresets" value="${escapeHtml(ep.category)}" placeholder="カテゴリ（例：失敗談）" data-ep-field="category" data-ep-id="${escapeHtml(ep.id)}" />
+              <input type="text" class="episode-title-input" value="${escapeHtml(ep.title)}" placeholder="エピソードの見出し（例：冬に3日連続で二度寝した話）" data-ep-field="title" data-ep-id="${escapeHtml(ep.id)}" />
+              <div class="talk-controls">
+                <button type="button" class="btn-icon" title="上へ" data-move-ep="up" data-ep-id="${escapeHtml(ep.id)}">↑</button>
+                <button type="button" class="btn-icon" title="下へ" data-move-ep="down" data-ep-id="${escapeHtml(ep.id)}">↓</button>
+                <button type="button" class="btn-icon btn-danger" title="削除" data-del-ep="${escapeHtml(ep.id)}">✕</button>
+              </div>
+            </div>
+            <textarea class="textarea" rows="3" placeholder="事実・具体的な数字・当時の気持ち（例：1月の寒い週に3日連続で6時まで寝て落ち込んだが、15分前倒しに戻して立て直した）" data-ep-field="detail" data-ep-id="${escapeHtml(ep.id)}">${escapeHtml(ep.detail)}</textarea>
+            <div class="episode-footer">
+              <label class="inline-check">
+                <input type="checkbox" ${ep.useForAi !== false ? "checked" : ""} data-ep-ai="${escapeHtml(ep.id)}" />
+                <span>AI トーク作成の参考情報に含める</span>
+              </label>
+            </div>
+          </div>
+        `).join("");
+
+        editor.innerHTML = `
+          <datalist id="episodeCatPresets">
+            ${presetCats.map((c) => `<option value="${escapeHtml(c)}"></option>`).join("")}
+          </datalist>
+
+          <div class="content-header-card">
+            <div class="profile-page-head">
+              <div class="profile-page-title">
+                <span>プロフィール・過去ログ</span>
+                <span class="tpl-tag amber">自動保存</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="btnBackToContent">← 企画エディタに戻る</button>
+              </div>
+            </div>
+            <p class="profile-page-desc">
+              自分の経歴・価値観・過去の出来事をここに書き溜めておくと、動画ごとの発言の矛盾を防げるほか、AI でトーク構成を作成する際の前提情報としても自動で参照されます。
+            </p>
+            <div class="profile-fields">
+              <div>
+                <label class="field-label" for="profBioInput">基本プロフィール・経歴・朝活歴</label>
+                <textarea id="profBioInput" class="textarea" rows="4" placeholder="例：30代会社員。2023年春から朝4時起きを継続中。妻と子ども1人。以前は残業と夜のSNSで毎日疲弊していた。">${escapeHtml(p.bio)}</textarea>
+              </div>
+              <div class="profile-fields-2">
+                <div>
+                  <label class="field-label" for="profValuesInput">一貫したスタンス・価値観（ブレない軸）</label>
+                  <textarea id="profValuesInput" class="textarea" rows="4" placeholder="例：早起きは気合ではなく前夜の設計で9割決まる／睡眠時間を削る早起きはNG／完璧主義を捨てて翌日に戻れればOK">${escapeHtml(p.values)}</textarea>
+                </div>
+                <div>
+                  <label class="field-label" for="profNgInput">言わないこと・NGライン（矛盾・キャラブレ防止）</label>
+                  <textarea id="profNgInput" class="textarea" rows="4" placeholder="例：「毎日100%4時に起きている」と盛らない／上から目線で説教しない／医学的・科学的な断定をしない">${escapeHtml(p.ngRules)}</textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <section class="block-card">
+            <div class="block-header" style="justify-content:space-between;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="block-index">記録</span>
+                <strong style="font-size:14px;">過去の出来事・エピソード帳（${episodes.length}件）</strong>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" id="btnAddEpisode">＋ エピソードを追加</button>
+            </div>
+            <div class="block-body">
+              ${usedCats.length ? `
+                <div class="filter-bar" style="margin-bottom:0;">
+                  ${filterCats.map((cat) => `<button type="button" class="filter-chip ${profileFilterCat === cat ? "active" : ""}" data-prof-filter="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`).join("")}
+                </div>
+              ` : ""}
+              <input type="text" id="profSearchInput" class="input" value="${escapeHtml(profileSearchQuery)}" placeholder="過去の出来事をキーワード検索（例：二度寝、冬、転職、数字）" />
+              ${epCardsHtml || `<div class="empty-state" style="padding:24px 12px;">${episodes.length ? "条件に一致するエピソードがありません。" : "まだエピソードがありません。「＋ エピソードを追加」から過去の出来事や失敗談を記録してみましょう。"}</div>`}
+            </div>
+          </section>
+        `;
+
+        document.getElementById("btnBackToContent").addEventListener("click", () => {
+          activeView = "content";
+          renderAll();
+        });
+        document.getElementById("profBioInput").addEventListener("input", (e) => {
+          p.bio = e.target.value;
+          saveState();
+          renderSidebar();
+          renderSummary();
+        });
+        document.getElementById("profValuesInput").addEventListener("input", (e) => {
+          p.values = e.target.value;
+          saveState();
+          renderSidebar();
+          renderSummary();
+        });
+        document.getElementById("profNgInput").addEventListener("input", (e) => {
+          p.ngRules = e.target.value;
+          saveState();
+          renderSidebar();
+          renderSummary();
+        });
+        document.getElementById("btnAddEpisode").addEventListener("click", () => {
+          const newEp = {
+            id: uid(),
+            when: "",
+            category: profileFilterCat !== "すべて" ? profileFilterCat : "",
+            title: "",
+            detail: "",
+            useForAi: true
+          };
+          p.episodes.unshift(newEp);
+          profileSearchQuery = "";
+          saveState();
+          renderAll();
+          const titleEl = editor.querySelector(`.episode-title-input[data-ep-id="${newEp.id}"]`);
+          if (titleEl) titleEl.focus();
+        });
+        const searchEl = document.getElementById("profSearchInput");
+        searchEl.addEventListener("input", (e) => {
+          profileSearchQuery = e.target.value;
+          renderProfilePage();
+          const nextSearch = document.getElementById("profSearchInput");
+          if (nextSearch) {
+            nextSearch.focus();
+            nextSearch.setSelectionRange(nextSearch.value.length, nextSearch.value.length);
+          }
+        });
+      }
+
       /* =====================================================================
          Rendering: Main Editor
       ===================================================================== */
       function renderEditor() {
+        if (activeView === "profile") {
+          renderProfilePage();
+          return;
+        }
         const editor = document.getElementById("editor");
         const content = getActiveContent();
         if (!content) {
@@ -2706,6 +3138,7 @@
         const item = e.target.closest("[data-select-content]");
         if (item) {
           state.activeContentId = item.getAttribute("data-select-content");
+          activeView = "content";
           saveState();
           renderAll();
           document.getElementById("sidebar").classList.remove("open");
@@ -2714,7 +3147,34 @@
 
       const editorEl = document.getElementById("editor");
 
+      editorEl.addEventListener("change", (e) => {
+        if (activeView !== "profile") return;
+        const aiEpId = e.target.getAttribute("data-ep-ai");
+        if (aiEpId) {
+          const ep = (state.profile.episodes || []).find((x) => x.id === aiEpId);
+          if (ep) {
+            ep.useForAi = !!e.target.checked;
+            saveState();
+            renderSummary();
+          }
+        }
+      });
+
       editorEl.addEventListener("input", (e) => {
+        if (activeView === "profile") {
+          const epField = e.target.getAttribute("data-ep-field");
+          if (epField) {
+            const epId = e.target.getAttribute("data-ep-id");
+            const ep = (state.profile.episodes || []).find((x) => x.id === epId);
+            if (ep) {
+              ep[epField] = e.target.value;
+              saveState();
+              renderSidebar();
+              renderSummary();
+            }
+          }
+          return;
+        }
         const content = getActiveContent();
         if (!content) return;
 
@@ -2785,6 +3245,39 @@
       });
 
       editorEl.addEventListener("click", (e) => {
+        if (activeView === "profile") {
+          const filterBtn = e.target.closest("[data-prof-filter]");
+          if (filterBtn) {
+            profileFilterCat = filterBtn.getAttribute("data-prof-filter");
+            renderProfilePage();
+            return;
+          }
+          const moveEpBtn = e.target.closest("[data-move-ep]");
+          if (moveEpBtn) {
+            const epId = moveEpBtn.getAttribute("data-ep-id");
+            const dir = moveEpBtn.getAttribute("data-move-ep");
+            const eps = state.profile.episodes || [];
+            const idx = eps.findIndex((x) => x.id === epId);
+            const to = dir === "up" ? idx - 1 : idx + 1;
+            if (idx >= 0 && to >= 0 && to < eps.length) {
+              const [item] = eps.splice(idx, 1);
+              eps.splice(to, 0, item);
+              saveState();
+              renderProfilePage();
+            }
+            return;
+          }
+          const delEpBtn = e.target.closest("[data-del-ep]");
+          if (delEpBtn) {
+            const epId = delEpBtn.getAttribute("data-del-ep");
+            state.profile.episodes = (state.profile.episodes || []).filter((x) => x.id !== epId);
+            saveState();
+            renderAll();
+            showToast("エピソードを削除しました");
+            return;
+          }
+          return;
+        }
         const content = getActiveContent();
         if (!content) return;
 
@@ -3016,6 +3509,7 @@
         title: "",
         memo: "",
         selectedTplId: "",
+        useProfile: true,
         aiRaw: "",
         promptText: "",
         targetContentId: null,
@@ -3027,7 +3521,7 @@
         return state.contentTemplates.find((t) => t.id === wizState.selectedTplId) || null;
       }
 
-      function buildAiPrompt(title, tpl, memo) {
+      function buildAiPrompt(title, tpl, memo, useProfile = true) {
         const templateLabel = tpl ? tpl.name : "テンプレなし（自由構成）";
         const blockSpec = tpl && Array.isArray(tpl.blocks) && tpl.blocks.length
           ? tpl.blocks.map((b, i) => `${i + 1}. ${b.title}（役割: ${b.role || "展開"} / 目安: ${Number(b.seconds) || 60}秒）`).join("\n")
@@ -3035,6 +3529,17 @@
         const memoBlock = memo && memo.trim()
           ? `\n【補足・盛り込みたい内容】\n${memo.trim()}\n`
           : "";
+        const profileText = useProfile ? buildProfileContextText() : "";
+        const profileBlock = profileText
+          ? `\n【話し手のプロフィール・過去の事実（発言の矛盾を防ぐための前提）】\n${profileText}\n`
+          : "";
+        const profileRules = profileText
+          ? [
+              "- 上記のプロフィール・過去の事実・一貫したスタンスと矛盾しない内容にしてください",
+              "- 実体験や具体例は提供された事実の範囲で自然に取り入れ、書かれていない経歴や数字を勝手に捏造しないでください",
+              "- 「言わないこと・NGライン」に記載がある場合は必ず守ってください"
+            ]
+          : [];
 
         return [
           "あなたはYouTubeトーク構成ライターです。以下の条件に従って、カメラの前でそのまま話せる「撮影用カンペ構成」をJSON形式で作成してください。",
@@ -3045,12 +3550,14 @@
           "【採用する構成テンプレート】",
           templateLabel,
           memoBlock,
+          profileBlock,
           "【ブロック構成の指定】",
           blockSpec,
           "",
           "【作成ルール】",
           "- 話し言葉ベースで、カンペを見てそのまま自然に話せる簡潔な箇条書きにしてください",
           "- 各ブロックに1〜2個のトーク（見出し＋箇条書き2〜4個）を作成してください",
+          ...profileRules,
           "- target（ターゲット）、goal（視聴後のゴール）、punchline（一番伝えたい核の一言）も企画タイトルに合わせて具体的に埋めてください",
           "- 出力は必ず以下のJSON形式のみ（前置きや解説なし、```json コードブロック可）で返してください",
           "",
@@ -3217,6 +3724,7 @@
         };
         state.contents.unshift(newContent);
         state.activeContentId = newContent.id;
+        activeView = "content";
         saveState();
         renderAll();
         closeModal("modalCreateWizard");
@@ -3355,7 +3863,7 @@
           });
           document.getElementById("btnWizToStep3").addEventListener("click", () => {
             const tpl = getSelectedWizardTemplate();
-            wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo);
+            wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo, wizState.useProfile);
             wizState.step = 3;
             renderWizard();
           });
@@ -3363,8 +3871,9 @@
           const tpl = getSelectedWizardTemplate();
           const tplLabel = tpl ? tpl.name : "テンプレなし（自由構成）";
           if (!wizState.promptText) {
-            wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo);
+            wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo, wizState.useProfile);
           }
+          const pStats = getProfileStats();
           const savedKey = loadGeminiApiKey();
           const modelList = getEffectiveGeminiModels();
           const selectedModel = loadGeminiModel();
@@ -3384,6 +3893,19 @@
                 <span style="color:var(--text-muted); font-size:12px;">企画</span>
                 <strong>${escapeHtml(wizState.title)}</strong>
                 <span class="tpl-tag amber">${escapeHtml(tplLabel)}</span>
+              </div>
+
+              <div class="wiz-profile-bar">
+                ${pStats.hasAny ? `
+                  <label class="inline-check" style="color:var(--text);">
+                    <input type="checkbox" id="wizUseProfileCheck" ${wizState.useProfile ? "checked" : ""} />
+                    <span>プロフィール・過去ログをAIに参照させる（エピソード ${pStats.aiEpisodeCount}件）</span>
+                  </label>
+                  <button type="button" class="btn btn-xs" id="btnWizEditProfile">プロフィール編集</button>
+                ` : `
+                  <span style="color:var(--text-muted);">プロフィール・過去ログは未記入です（記入すると矛盾防止＆実体験反映ができます）</span>
+                  <button type="button" class="btn btn-xs" id="btnWizEditProfile">プロフィールを記入</button>
+                `}
               </div>
 
               <div class="wiz-ai-box wiz-ai-hero">
@@ -3464,6 +3986,23 @@
           const promptArea = document.getElementById("wizPromptPreview");
           const aiInput = document.getElementById("wizAiInput");
           const aiError = document.getElementById("wizAiError");
+
+          const useProfileCheck = document.getElementById("wizUseProfileCheck");
+          if (useProfileCheck) {
+            useProfileCheck.addEventListener("change", (e) => {
+              wizState.useProfile = !!e.target.checked;
+              wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo, wizState.useProfile);
+              promptArea.value = wizState.promptText;
+            });
+          }
+          const editProfileBtn = document.getElementById("btnWizEditProfile");
+          if (editProfileBtn) {
+            editProfileBtn.addEventListener("click", () => {
+              closeModal("modalCreateWizard");
+              activeView = "profile";
+              renderAll();
+            });
+          }
 
           promptArea.addEventListener("input", (e) => { wizState.promptText = e.target.value; });
           aiInput.addEventListener("input", (e) => {
@@ -3696,12 +4235,13 @@
             title: existingContent.title || "無題の企画",
             memo: "",
             selectedTplId: matchedTpl ? matchedTpl.id : "__none__",
+            useProfile: true,
             aiRaw: "",
             promptText: "",
             targetContentId: existingContent.id,
             isGenerating: false
           };
-          wizState.promptText = buildAiPrompt(wizState.title, matchedTpl || null, "");
+          wizState.promptText = buildAiPrompt(wizState.title, matchedTpl || null, "", true);
         } else {
           wizState = {
             mode: "create",
@@ -3709,6 +4249,7 @@
             title: "",
             memo: "",
             selectedTplId: state.contentTemplates[0] ? state.contentTemplates[0].id : "__none__",
+            useProfile: true,
             aiRaw: "",
             promptText: "",
             targetContentId: null,
@@ -4021,13 +4562,33 @@
         document.getElementById("sidebar").classList.remove("open");
       });
 
+      document.getElementById("btnOpenProfile").addEventListener("click", () => {
+        activeView = "profile";
+        renderAll();
+        document.getElementById("sidebar").classList.remove("open");
+      });
+
+      document.getElementById("btnTopProfile").addEventListener("click", () => {
+        activeView = activeView === "profile" ? "content" : "profile";
+        renderAll();
+      });
+
       document.getElementById("btnOpenManage").addEventListener("click", () => {
         renderManageModal();
         openModal("modalManage");
       });
 
-      /* Copy Plain Text Outline (No tone, no killer phrase) */
+      /* Copy Plain Text Outline (or Profile text when viewing Profile page) */
       document.getElementById("btnCopyText").addEventListener("click", () => {
+        if (activeView === "profile") {
+          const text = buildProfileContextText();
+          if (!text) {
+            showToast("コピーするプロフィール情報がまだ記入されていません");
+            return;
+          }
+          copyTextToClipboard(text, "プロフィール・過去ログをコピーしました");
+          return;
+        }
         const content = getActiveContent();
         if (!content) return;
         const lines = [];
@@ -4085,6 +4646,7 @@
             state = {
               contents,
               activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
+              profile: parsed.profile ? normalizeProfile(parsed.profile) : state.profile,
               contentTemplates,
               blockTemplates: Array.isArray(parsed.blockTemplates) ? parsed.blockTemplates : state.blockTemplates,
               talkTemplates: Array.isArray(parsed.talkTemplates) ? parsed.talkTemplates : state.talkTemplates
