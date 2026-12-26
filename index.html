@@ -3886,14 +3886,6 @@
             `;
           }).join("");
 
-          const blockRoles = getBlockRoles(b);
-          const blockRolesHtml = blockRoles.map((role) => `
-            <span class="talk-tag-chip">
-              <span>${escapeHtml(role)}</span>
-              <button type="button" class="talk-tag-remove" title="タグを削除" data-remove-block-role="${escapeHtml(role)}" data-b="${escapeHtml(b.id)}">×</button>
-            </span>
-          `).join("");
-
           return `
             <section class="block-card" data-block-card="${escapeHtml(b.id)}">
               <div class="block-header">
@@ -3924,18 +3916,6 @@
                   <button class="btn-icon" title="複製" data-dup-block="${escapeHtml(b.id)}">複製</button>
                   <button class="btn-icon btn-danger" title="削除" data-del-block="${escapeHtml(b.id)}">✕</button>
                 </div>
-              </div>
-              <div class="block-tags-bar">
-                <span class="block-tags-label">役割タグ</span>
-                ${blockRolesHtml}
-                <input
-                  type="text"
-                  class="talk-tag-add-input"
-                  list="blockTagPresets"
-                  placeholder="＋ 役割タグ追加 (Enter)"
-                  title="Enterで役割タグを追加（複数追加可）"
-                  data-add-block-role-input="${escapeHtml(b.id)}"
-                />
               </div>
               <div class="block-body">
                 ${talksHtml || `<div class="empty-state" style="padding:14px;">まだトークがありません</div>`}
@@ -4093,24 +4073,6 @@
 
       const editorEl = document.getElementById("editor");
 
-      function addRolesToBlock(blockId, rawValue, refocus) {
-        const content = getActiveContent();
-        if (!content) return;
-        const block = content.blocks.find((x) => x.id === blockId);
-        if (!block) return;
-        const added = normalizeBlockTags(rawValue);
-        if (!added.length) return;
-        const existing = getBlockRoles(block);
-        block.roles = Array.from(new Set([...existing, ...added]));
-        block.role = block.roles.join(" / ");
-        saveState();
-        renderEditor();
-        if (refocus) {
-          const nextInput = editorEl.querySelector(`.talk-tag-add-input[data-add-block-role-input="${blockId}"]`);
-          if (nextInput) nextInput.focus();
-        }
-      }
-
       function addTagIdToTalk(blockId, talkId, blockTemplateId, refocus) {
         const content = getActiveContent();
         if (!content) return;
@@ -4144,11 +4106,6 @@
           if (e.target.getAttribute("data-ep-field") === "category") {
             renderProfilePage();
           }
-          return;
-        }
-        const addBlockRoleId = e.target.getAttribute("data-add-block-role-input");
-        if (addBlockRoleId && e.target.value.trim()) {
-          addRolesToBlock(addBlockRoleId, e.target.value, false);
           return;
         }
         const addTagSelectTalkId = e.target.getAttribute("data-add-talk-tag-select");
@@ -4247,16 +4204,8 @@
         }
       });
 
-      // Enter key on bullet item, block role input, or talk tag input
+      // Enter key on bullet item
       editorEl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && e.target.hasAttribute("data-add-block-role-input") && !e.isComposing) {
-          e.preventDefault();
-          const bId = e.target.getAttribute("data-add-block-role-input");
-          if (e.target.value.trim()) {
-            addRolesToBlock(bId, e.target.value, true);
-          }
-          return;
-        }
         if (e.key === "Enter" && e.target.classList.contains("bullet-input") && !e.isComposing) {
           e.preventDefault();
           if (activeView === "profile") {
@@ -4370,21 +4319,6 @@
         }
         const content = getActiveContent();
         if (!content) return;
-
-        // Remove a single role tag from Block
-        const rmBlockRoleBtn = e.target.closest("[data-remove-block-role]");
-        if (rmBlockRoleBtn) {
-          const roleToRemove = rmBlockRoleBtn.getAttribute("data-remove-block-role");
-          const bId = rmBlockRoleBtn.getAttribute("data-b");
-          const block = content.blocks.find((x) => x.id === bId);
-          if (block) {
-            block.roles = getBlockRoles(block).filter((x) => x !== roleToRemove);
-            block.role = block.roles.join(" / ");
-            saveState();
-            renderEditor();
-          }
-          return;
-        }
 
         // Remove a single block template tag ID from Talk
         const rmTalkTagBtn = e.target.closest("[data-remove-talk-tag]");
@@ -4660,7 +4594,7 @@
       function buildAiPrompt(title, tpl, memo, useProfile = true) {
         const templateLabel = tpl ? tpl.name : "テンプレなし（自由構成）";
         const blockSpec = tpl && Array.isArray(tpl.blocks) && tpl.blocks.length
-          ? tpl.blocks.map((b, i) => `${i + 1}. ${b.title}（役割: ${b.role || "展開"} / 目安: ${Number(b.seconds) || 60}秒）`).join("\n")
+          ? tpl.blocks.map((b, i) => `${i + 1}. ${b.title}（目安: ${Number(b.seconds) || 60}秒）`).join("\n")
           : "企画タイトルに最適な3〜5ブロック構成を自由に設計してください。";
         const memoBlock = memo && memo.trim()
           ? `\n【補足・盛り込みたい内容】\n${memo.trim()}\n`
@@ -4705,7 +4639,6 @@
           '  "blocks": [',
           "    {",
           '      "title": "ブロック名",',
-          '      "role": "役割（例：結論、理由、具体例）",',
           '      "seconds": 60,',
           '      "talks": [',
           "        {",
@@ -4965,7 +4898,7 @@
         } else if (wizState.step === 2) {
           const cardsHtml = state.contentTemplates.map((tpl) => {
             const isSel = wizState.selectedTplId === tpl.id;
-            const flow = (tpl.blocks || []).map((b) => b.role || b.title).join(" → ");
+            const flow = (tpl.blocks || []).map((b) => b.title).join(" → ");
             return `
               <div class="tpl-card wiz-tpl-card ${isSel ? "selected" : ""}" data-wiz-select-tpl="${escapeHtml(tpl.id)}">
                 <div class="tpl-card-head">
@@ -5467,7 +5400,7 @@
                   ${bGroups.map((g) => `<span class="tpl-tag">${escapeHtml(g)}</span>`).join("")}
                 </div>
               </div>
-              <div class="tpl-desc">役割：${escapeHtml(bRoles.length ? bRoles.join(" / ") : "-")} ・ 目安 ${Number(b.seconds) || 60}秒</div>
+              <div class="tpl-desc">目安 ${Number(b.seconds) || 60}秒</div>
               <button class="btn btn-sm btn-primary" style="margin-top:auto;" data-use-block-tpl="${escapeHtml(b.id)}">＋ 末尾に追加</button>
             </div>
           `;
@@ -5739,7 +5672,6 @@
             <div class="ctpl-block-row">
               <span class="block-index">${idx + 1}</span>
               <input type="text" class="input input-name" value="${escapeHtml(b.title || "")}" placeholder="ブロック名（例：結論）" data-ctpl-b-field="title" data-ctpl-b-idx="${idx}" />
-              <input type="text" class="input input-role" list="manageBlockTagPresets" value="${escapeHtml(b.role || "")}" placeholder="役割" data-ctpl-b-field="role" data-ctpl-b-idx="${idx}" />
               <input type="number" min="0" step="10" class="input input-sec" value="${Number(b.seconds) || 60}" title="目安秒数" data-ctpl-b-field="seconds" data-ctpl-b-idx="${idx}" />
               <span style="font-size:11px; color:var(--text-muted);">秒</span>
               <button type="button" class="btn-icon" title="上へ" data-move-ctpl-b="up" data-ctpl-b-idx="${idx}">↑</button>
@@ -5760,7 +5692,7 @@
               </div>
               <input id="mcPunch" class="input" value="${escapeHtml(manageContentDraft.punchline)}" placeholder="パンチライン（任意）" />
               <div>
-                <div class="field-label">構成ブロック（名前・役割・目安秒数）</div>
+                <div class="field-label">構成ブロック（名前・目安秒数）</div>
                 <div class="ctpl-blocks-editor">${blockRowsHtml}</div>
                 <div style="margin-top:6px;">
                   <button type="button" class="btn btn-xs" id="btnAddCtplBlockRow">＋ ブロック行を追加</button>
@@ -5799,15 +5731,8 @@
               <button type="button" class="talk-tag-remove" title="グループタグを削除" data-rm-mb-group="${escapeHtml(g)}">×</button>
             </span>
           `).join("");
-          const draftRolesHtml = (manageBlockDraft.roles || []).map((r) => `
-            <span class="talk-tag-chip">
-              <span>${escapeHtml(r)}</span>
-              <button type="button" class="talk-tag-remove" title="役割タグを削除" data-rm-mb-role="${escapeHtml(r)}">×</button>
-            </span>
-          `).join("");
 
           body.innerHTML = `
-            ${presetsDatalist}
             ${groupDatalist}
             <div class="tpl-form ${isEditing ? "is-editing" : ""}">
               <div style="font-size:13px; font-weight:700;">${isEditing ? `ブロックテンプレを編集：${escapeHtml(manageBlockDraft.title)}` : "新しいブロックテンプレを追加"}</div>
@@ -5823,14 +5748,6 @@
                   <button type="button" class="btn btn-xs" id="btnAddMbGroup">＋ 追加</button>
                 </div>
               </div>
-              <div>
-                <div class="field-label">役割タグ（複数追加可・Enterで追加）</div>
-                <div class="talk-tags-bar" style="margin-bottom:0;">
-                  ${draftRolesHtml}
-                  <input id="mbRoleInput" type="text" class="talk-tag-add-input" list="manageBlockTagPresets" placeholder="＋ 役割タグ追加 (Enter)" />
-                  <button type="button" class="btn btn-xs" id="btnAddMbRole">＋ 追加</button>
-                </div>
-              </div>
               <input id="mbTalkTitle" class="input" value="${escapeHtml(manageBlockDraft.talkTitle)}" placeholder="初期トークの見出し（省略時はブロック名と同じ）" />
               <textarea id="mbItems" class="textarea" rows="3" placeholder="初期トークの箇条書き（改行区切り・任意）">${escapeHtml(manageBlockDraft.itemsText)}</textarea>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -5841,7 +5758,6 @@
             <div class="manage-list">
               ${state.blockTemplates.map((b) => {
                 const bGroups = getBlockTemplateGroups(b);
-                const bRoles = getBlockRoles(b);
                 return `
                   <div class="manage-item">
                     <div>
@@ -5849,7 +5765,7 @@
                         <span>${escapeHtml(b.title)}</span>
                         ${bGroups.map((g) => `<span class="tpl-tag">${escapeHtml(g)}</span>`).join("")}
                       </div>
-                      <div style="font-size:12px; color:var(--text-muted);">役割：${escapeHtml(bRoles.length ? bRoles.join(" / ") : "-")} ・ ${Number(b.seconds) || 60}秒</div>
+                      <div style="font-size:12px; color:var(--text-muted);">目安 ${Number(b.seconds) || 60}秒</div>
                     </div>
                     <div class="manage-item-actions">
                       <button type="button" class="btn btn-xs btn-blue" data-edit-btpl="${escapeHtml(b.id)}">編集</button>
@@ -5960,17 +5876,6 @@
           renderManageModal();
           const nextIn = document.getElementById("mbGroupInput");
           if (nextIn) nextIn.focus();
-          return;
-        }
-        if (e.key === "Enter" && e.target.id === "mbRoleInput" && !e.isComposing) {
-          e.preventDefault();
-          const val = e.target.value.trim();
-          if (!val || !manageBlockDraft) return;
-          syncBlockDraftFromDom();
-          manageBlockDraft.roles = Array.from(new Set([...manageBlockDraft.roles, ...normalizeBlockTags(val)]));
-          renderManageModal();
-          const nextIn = document.getElementById("mbRoleInput");
-          if (nextIn) nextIn.focus();
         }
       });
 
@@ -5993,25 +5898,6 @@
           syncBlockDraftFromDom();
           const g = rmMbGroup.getAttribute("data-rm-mb-group");
           manageBlockDraft.groups = (manageBlockDraft.groups || []).filter((x) => x !== g);
-          renderManageModal();
-          return;
-        }
-        if (e.target.id === "btnAddMbRole" && manageBlockDraft) {
-          syncBlockDraftFromDom();
-          const rIn = document.getElementById("mbRoleInput");
-          const val = rIn ? rIn.value.trim() : "";
-          if (!val) return;
-          manageBlockDraft.roles = Array.from(new Set([...manageBlockDraft.roles, ...normalizeBlockTags(val)]));
-          renderManageModal();
-          const nextIn = document.getElementById("mbRoleInput");
-          if (nextIn) nextIn.focus();
-          return;
-        }
-        const rmMbRole = e.target.closest("[data-rm-mb-role]");
-        if (rmMbRole && manageBlockDraft) {
-          syncBlockDraftFromDom();
-          const r = rmMbRole.getAttribute("data-rm-mb-role");
-          manageBlockDraft.roles = (manageBlockDraft.roles || []).filter((x) => x !== r);
           renderManageModal();
           return;
         }
@@ -6118,16 +6004,11 @@
           const title = (manageBlockDraft ? manageBlockDraft.title : "").trim();
           if (!title) return showToast("ブロック名を入力してください");
           const pendingGroupEl = document.getElementById("mbGroupInput");
-          const pendingRoleEl = document.getElementById("mbRoleInput");
           const groupsRaw = Array.from(new Set([
             ...(manageBlockDraft ? manageBlockDraft.groups : []),
             ...(pendingGroupEl ? normalizeBlockTags(pendingGroupEl.value) : [])
           ]));
           const groups = groupsRaw.length ? groupsRaw : ["カスタム"];
-          const roles = Array.from(new Set([
-            ...(manageBlockDraft ? manageBlockDraft.roles : []),
-            ...(pendingRoleEl ? normalizeBlockTags(pendingRoleEl.value) : [])
-          ]));
           const seconds = Number(manageBlockDraft ? manageBlockDraft.seconds : 60) || 60;
           const talkTitle = (manageBlockDraft ? manageBlockDraft.talkTitle : "").trim() || title;
           const items = (manageBlockDraft ? manageBlockDraft.itemsText : "")
@@ -6140,8 +6021,6 @@
               target.title = title;
               target.groups = groups;
               target.group = groups[0];
-              target.roles = roles;
-              target.role = roles.join(" / ");
               target.seconds = seconds;
               if (Array.isArray(target.talks) && target.talks.length) {
                 target.talks[0] = { ...target.talks[0], title: talkTitle, items: cleanItems };
@@ -6156,8 +6035,8 @@
               title,
               groups,
               group: groups[0],
-              roles,
-              role: roles.join(" / "),
+              roles: [],
+              role: "",
               seconds,
               talks: [{ title: talkTitle, items: cleanItems }]
             });
@@ -6364,9 +6243,8 @@
             subHtml = `${escapeHtml(item.desc || "")}（${(item.blocks || []).length}ブロック）`;
           } else if (trashActiveTab === "blockTemplates") {
             const bGroups = getBlockTemplateGroups(item);
-            const bRoles = getBlockRoles(item);
             titleHtml = `${escapeHtml(item.title || "無題のブロック")} ${bGroups.map((g) => `<span class="tpl-tag">${escapeHtml(g)}</span>`).join(" ")}`;
-            subHtml = `役割：${escapeHtml(bRoles.length ? bRoles.join(" / ") : "-")} ・ ${Number(item.seconds) || 60}秒`;
+            subHtml = `目安 ${Number(item.seconds) || 60}秒`;
           } else {
             titleHtml = escapeHtml(item.title || "無題のトーク");
             subHtml = (item.items || []).map((i) => "・" + escapeHtml(i)).join(" / ");
@@ -6548,7 +6426,7 @@
         if (content.punchline) lines.push(`パンチライン：${content.punchline}`);
         lines.push("");
         (content.blocks || []).forEach((b, idx) => {
-          lines.push(`■ ${idx + 1}. ${b.title} [${b.role || "-"} / ${Number(b.seconds) || 0}秒]`);
+          lines.push(`■ ${idx + 1}. ${b.title} [${Number(b.seconds) || 0}秒]`);
           (b.talks || []).forEach((t) => {
             lines.push(`  ▼ ${t.title || "無題のトーク"}`);
             (t.items || []).filter((s) => s.trim() !== "").forEach((item) => {
@@ -6641,12 +6519,10 @@
         tpFlatTalks = [];
         let html = "";
         (content.blocks || []).forEach((b, bIdx) => {
-          const bRoles = getBlockRoles(b);
           html += `
             <div class="tp-block-heading">
               <span class="block-index">${bIdx + 1}</span>
               <span>${escapeHtml(b.title)}</span>
-              ${bRoles.map((r) => `<span class="tpl-tag">${escapeHtml(r)}</span>`).join("")}
               <span style="margin-left:auto; font-size:12px;">目安 ${Number(b.seconds) || 0}秒</span>
             </div>
           `;
