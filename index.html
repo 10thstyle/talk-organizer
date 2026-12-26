@@ -1730,7 +1730,7 @@
 
       <div class="sidebar-nav">
         <button class="sidebar-nav-btn" id="btnOpenProfile">
-          <span>プロフィール・過去ログ</span>
+          <span>プロフィール</span>
           <span class="tpl-tag" id="sidebarProfileBadge">未記入</span>
         </button>
       </div>
@@ -2690,8 +2690,6 @@
           location: "",
           occupation: "",
           family: "",
-          wakeUpSince: "",
-          hobbies: "",
           bio: [""],
           values: [""],
           ngRules: [""],
@@ -2735,8 +2733,6 @@
           location: String(raw.location || ""),
           occupation: String(raw.occupation || ""),
           family: String(raw.family || ""),
-          wakeUpSince: String(raw.wakeUpSince || ""),
-          hobbies: String(raw.hobbies || ""),
           bio: toBulletArray(raw.bio),
           values: toBulletArray(raw.values),
           ngRules: toBulletArray(raw.ngRules),
@@ -2748,7 +2744,7 @@
         const p = state.profile || createDefaultProfile();
         const episodes = Array.isArray(p.episodes) ? p.episodes : [];
         const aiEpisodes = episodes.filter((ep) => ep.useForAi !== false && ((ep.title || "").trim() || (ep.detail || "").trim()));
-        const basicStrings = [p.name, p.birthDate, p.gender, p.location, p.occupation, p.family, p.wakeUpSince, p.hobbies];
+        const basicStrings = [p.name, p.birthDate, p.gender, p.location, p.occupation, p.family];
         const hasBasic = basicStrings.some((v) => String(v || "").trim() !== "");
         const hasBullets = [p.bio, p.values, p.ngRules].some((arr) =>
           toBulletArray(arr).some((s) => s.trim() !== "")
@@ -2773,14 +2769,8 @@
         if ((p.location || "").trim()) basicLines.push(`- 住まい：${p.location.trim()}`);
         if ((p.occupation || "").trim()) basicLines.push(`- 職業・仕事：${p.occupation.trim()}`);
         if ((p.family || "").trim()) basicLines.push(`- 家族構成：${p.family.trim()}`);
-        if ((p.wakeUpSince || "").trim()) basicLines.push(`- 朝活・4時起き歴：${p.wakeUpSince.trim()}`);
-        if ((p.hobbies || "").trim()) basicLines.push(`- 趣味・好きなこと：${p.hobbies.trim()}`);
         if (basicLines.length) {
           sections.push(`■ 基本プロフィール\n${basicLines.join("\n")}`);
-        }
-        const bioItems = toBulletArray(p.bio).map((s) => s.trim()).filter(Boolean);
-        if (bioItems.length) {
-          sections.push(`■ 経歴・補足メモ\n${bioItems.map((s) => `- ${s}`).join("\n")}`);
         }
         const valueItems = toBulletArray(p.values).map((s) => s.trim()).filter(Boolean);
         if (valueItems.length) {
@@ -2789,6 +2779,10 @@
         const ngItems = toBulletArray(p.ngRules).map((s) => s.trim()).filter(Boolean);
         if (ngItems.length) {
           sections.push(`■ 言わないこと・NGライン（厳守）\n${ngItems.map((s) => `- ${s}`).join("\n")}`);
+        }
+        const bioItems = toBulletArray(p.bio).map((s) => s.trim()).filter(Boolean);
+        if (bioItems.length) {
+          sections.push(`■ 経歴・補足メモ\n${bioItems.map((s) => `- ${s}`).join("\n")}`);
         }
         const aiEpisodes = (p.episodes || []).filter((ep) => ep.useForAi !== false && ((ep.title || "").trim() || (ep.detail || "").trim()));
         if (aiEpisodes.length) {
@@ -2800,7 +2794,7 @@
             if (title && detail) return `- ${head}${title}：${detail}`;
             return `- ${head}${title || detail}`;
           });
-          sections.push(`■ 過去の出来事・タイムライン（事実ベース）\n${epLines.join("\n")}`);
+          sections.push(`■ 過去ログ（事実ベース）\n${epLines.join("\n")}`);
         }
         return sections.join("\n\n");
       }
@@ -2940,8 +2934,8 @@
         if (activeView === "profile") {
           const pStats = getProfileStats();
           pills.innerHTML = `
-            <span class="pill pill-tpl"><strong>プロフィール・過去ログ</strong></span>
-            <span class="pill">エピソード <strong>${pStats.totalEpisodes}</strong></span>
+            <span class="pill pill-tpl"><strong>プロフィール</strong></span>
+            <span class="pill">過去ログ <strong>${pStats.totalEpisodes}</strong></span>
             <span class="pill">AI参照対象 <strong>${pStats.hasAny ? "有効" : "未記入"}</strong></span>
           `;
           return;
@@ -2971,15 +2965,25 @@
         const episodes = Array.isArray(p.episodes) ? p.episodes : (p.episodes = []);
         const presetCats = ["転機", "失敗談", "成功体験", "日常・ルーティン", "仕事", "家族・人間関係"];
         const usedCats = Array.from(new Set(episodes.map((ep) => (ep.category || "").trim()).filter(Boolean)));
-        const filterCats = ["すべて", ...usedCats];
+        const hasUncategorized = episodes.some((ep) => !(ep.category || "").trim());
+        const filterCats = Array.from(new Set(["すべて", ...presetCats, ...usedCats, ...(hasUncategorized ? ["未分類"] : [])]));
         if (!filterCats.includes(profileFilterCat)) profileFilterCat = "すべて";
+
+        const countForCat = (cat) => {
+          if (cat === "すべて") return episodes.length;
+          if (cat === "未分類") return episodes.filter((ep) => !(ep.category || "").trim()).length;
+          return episodes.filter((ep) => (ep.category || "").trim() === cat).length;
+        };
 
         const q = (profileSearchQuery || "").trim().toLowerCase();
         const filteredEpisodes = episodes.filter((ep) => {
-          const matchCat = profileFilterCat === "すべて" || (ep.category || "").trim() === profileFilterCat;
+          const epCat = (ep.category || "").trim();
+          const matchCat = profileFilterCat === "すべて"
+            ? true
+            : (profileFilterCat === "未分類" ? !epCat : epCat === profileFilterCat);
           const matchQ = !q ||
             (ep.when || "").toLowerCase().includes(q) ||
-            (ep.category || "").toLowerCase().includes(q) ||
+            epCat.toLowerCase().includes(q) ||
             (ep.title || "").toLowerCase().includes(q) ||
             (ep.detail || "").toLowerCase().includes(q);
           return matchCat && matchQ;
@@ -3060,7 +3064,7 @@
           <div class="content-header-card">
             <div class="profile-page-head">
               <div class="profile-page-title">
-                <span>プロフィール・過去ログ</span>
+                <span>プロフィール</span>
                 <span class="tpl-tag amber">自動保存</span>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -3068,7 +3072,7 @@
               </div>
             </div>
             <p class="profile-page-desc">
-              自分の経歴・価値観・過去の出来事をここに書き溜めておくと、動画ごとの発言の矛盾を防げるほか、AI でトーク構成を作成する際の前提情報としても自動で参照されます。
+              自分の基本情報・価値観・過去ログをここに書き溜めておくと、動画ごとの発言の矛盾を防げるほか、AI でトーク構成を作成する際の前提情報としても自動で参照されます。
             </p>
             <div class="profile-fields">
               <div class="profile-basic-grid">
@@ -3104,20 +3108,12 @@
                   <label class="field-label" for="profFamilyInput">家族構成</label>
                   <input id="profFamilyInput" class="input" type="text" value="${escapeHtml(p.family)}" placeholder="例：妻・子ども1人／一人暮らし" />
                 </div>
-                <div>
-                  <label class="field-label" for="profWakeUpSinceInput">朝活・4時起き歴</label>
-                  <input id="profWakeUpSinceInput" class="input" type="text" value="${escapeHtml(p.wakeUpSince)}" placeholder="例：2023年春から4時起き継続中" />
-                </div>
-                <div>
-                  <label class="field-label" for="profHobbiesInput">趣味・好きなこと</label>
-                  <input id="profHobbiesInput" class="input" type="text" value="${escapeHtml(p.hobbies)}" placeholder="例：コーヒー、読書、筋トレ、散歩" />
-                </div>
               </div>
-              ${renderProfileBulletSection("bio", "経歴・補足メモ（Enterで次行を追加）", "例：以前は残業と夜のSNSで毎日疲弊していた")}
               <div class="profile-fields-2">
                 ${renderProfileBulletSection("values", "一貫したスタンス・価値観（ブレない軸）", "例：早起きは気合ではなく前夜の設計で9割決まる")}
                 ${renderProfileBulletSection("ngRules", "言わないこと・NGライン（矛盾・キャラブレ防止）", "例：「毎日100%4時に起きている」と盛らない")}
               </div>
+              ${renderProfileBulletSection("bio", "経歴・補足メモ（Enterで次行を追加）", "例：以前は残業と夜のSNSで毎日疲弊していた")}
             </div>
           </div>
 
@@ -3125,7 +3121,7 @@
             <div class="block-header" style="justify-content:space-between;">
               <div style="display:flex; align-items:center; gap:8px;">
                 <span class="block-index">年表</span>
-                <strong style="font-size:14px;">過去の出来事・タイムライン（${episodes.length}件）</strong>
+                <strong style="font-size:14px;">過去ログ（${episodes.length}件）</strong>
               </div>
               <div class="timeline-head-actions">
                 <button type="button" class="btn btn-xs" id="btnSortEpAsc" title="時期の古い順に並べ替え">↑ 古い順</button>
@@ -3134,15 +3130,16 @@
               </div>
             </div>
             <div class="block-body">
-              ${usedCats.length ? `
-                <div class="filter-bar" style="margin-bottom:0;">
-                  ${filterCats.map((cat) => `<button type="button" class="filter-chip ${profileFilterCat === cat ? "active" : ""}" data-prof-filter="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`).join("")}
-                </div>
-              ` : ""}
-              <input type="text" id="profSearchInput" class="input" value="${escapeHtml(profileSearchQuery)}" placeholder="タイムラインをキーワード検索（例：2023年、二度寝、冬、転職）" />
+              <div class="filter-bar" style="margin-bottom:0;" aria-label="過去ログのカテゴリフィルター">
+                ${filterCats.map((cat) => {
+                  const cnt = countForCat(cat);
+                  return `<button type="button" class="filter-chip ${profileFilterCat === cat ? "active" : ""}" data-prof-filter="${escapeHtml(cat)}">${escapeHtml(cat)}${cnt > 0 || cat === "すべて" ? ` (${cnt})` : ""}</button>`;
+                }).join("")}
+              </div>
+              <input type="text" id="profSearchInput" class="input" value="${escapeHtml(profileSearchQuery)}" placeholder="過去ログをキーワード検索（例：2023年、二度寝、冬、転職）" />
               ${epCardsHtml
                 ? `<div class="timeline">${epCardsHtml}</div>`
-                : `<div class="empty-state" style="padding:24px 12px;">${episodes.length ? "条件に一致する出来事がありません。" : "まだタイムラインに記録がありません。「＋ 出来事を追加」から過去の転機や失敗談を時系列で残してみましょう。"}</div>`}
+                : `<div class="empty-state" style="padding:24px 12px;">${episodes.length ? "選択中のカテゴリ・キーワードに一致する過去ログがありません。" : "まだ過去ログに記録がありません。「＋ 出来事を追加」から過去の転機や失敗談を時系列で残してみましょう。"}</div>`}
             </div>
           </section>
         `;
@@ -3178,8 +3175,6 @@
         bindProfileField("profLocationInput", "location");
         bindProfileField("profOccupationInput", "occupation");
         bindProfileField("profFamilyInput", "family");
-        bindProfileField("profWakeUpSinceInput", "wakeUpSince");
-        bindProfileField("profHobbiesInput", "hobbies");
 
         const sortEpisodes = (dir) => {
           if (p.episodes.length < 2) return;
@@ -3202,7 +3197,7 @@
           const newEp = {
             id: uid(),
             when: "",
-            category: profileFilterCat !== "すべて" ? profileFilterCat : "",
+            category: (profileFilterCat !== "すべて" && profileFilterCat !== "未分類") ? profileFilterCat : "",
             title: "",
             detail: "",
             useForAi: true
@@ -3497,6 +3492,10 @@
             saveState();
             renderSummary();
           }
+          return;
+        }
+        if (e.target.getAttribute("data-ep-field") === "category") {
+          renderProfilePage();
         }
       });
 
@@ -4326,11 +4325,11 @@
                 ${pStats.hasAny ? `
                   <label class="inline-check" style="color:var(--text);">
                     <input type="checkbox" id="wizUseProfileCheck" ${wizState.useProfile ? "checked" : ""} />
-                    <span>プロフィール・過去ログをAIに参照させる（エピソード ${pStats.aiEpisodeCount}件）</span>
+                    <span>プロフィールをAIに参照させる（過去ログ ${pStats.aiEpisodeCount}件）</span>
                   </label>
                   <button type="button" class="btn btn-xs" id="btnWizEditProfile">プロフィール編集</button>
                 ` : `
-                  <span style="color:var(--text-muted);">プロフィール・過去ログは未記入です（記入すると矛盾防止＆実体験反映ができます）</span>
+                  <span style="color:var(--text-muted);">プロフィールは未記入です（記入すると矛盾防止＆実体験反映ができます）</span>
                   <button type="button" class="btn btn-xs" id="btnWizEditProfile">プロフィールを記入</button>
                 `}
               </div>
@@ -5013,7 +5012,7 @@
             showToast("コピーするプロフィール情報がまだ記入されていません");
             return;
           }
-          copyTextToClipboard(text, "プロフィール・過去ログをコピーしました");
+          copyTextToClipboard(text, "プロフィールをコピーしました");
           return;
         }
         const content = getActiveContent();
