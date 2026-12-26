@@ -1940,7 +1940,7 @@
       </div>
 
       <div class="sidebar-actions">
-        <button class="btn btn-sm btn-primary" id="btnNewContent">＋ 新規企画を作成</button>
+        <button class="btn btn-sm btn-primary" id="btnNewContent">＋ 新規トークを作成</button>
       </div>
 
       <div class="sidebar-nav">
@@ -1965,7 +1965,7 @@
     <main class="main">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="btn btn-sm mobile-menu-btn" id="btnToggleSidebar">☰ 企画一覧</button>
+          <button class="btn btn-sm mobile-menu-btn" id="btnToggleSidebar">☰ トーク一覧</button>
           <div class="summary-pills" id="summaryPills"></div>
         </div>
         <div class="topbar-actions">
@@ -1985,7 +1985,7 @@
   <div class="modal-backdrop" id="modalCreateWizard">
     <div class="modal">
       <div class="modal-header">
-        <div class="modal-title" id="wizModalTitle">新規企画を作成</div>
+        <div class="modal-title" id="wizModalTitle">新規トークを作成</div>
         <button class="btn-icon" data-close="modalCreateWizard">✕</button>
       </div>
       <div class="wiz-stepper" id="wizStepper"></div>
@@ -2012,7 +2012,7 @@
   <div class="modal-backdrop" id="modalTalkTpl">
     <div class="modal">
       <div class="modal-header">
-        <div class="modal-title" id="talkTplModalTitle">トークテンプレから追加</div>
+        <div class="modal-title" id="talkTplModalTitle">コンテンツテンプレから追加</div>
         <button class="btn-icon" data-close="modalTalkTpl">✕</button>
       </div>
       <div class="modal-body">
@@ -2034,9 +2034,9 @@
         </div>
       </div>
       <div class="modal-tabs" id="manageTabs">
-        <button class="tab-btn active" data-tab="content">コンテンツ</button>
+        <button class="tab-btn active" data-tab="content">フロー</button>
         <button class="tab-btn" data-tab="block">ブロック</button>
-        <button class="tab-btn" data-tab="talk">トーク</button>
+        <button class="tab-btn" data-tab="talk">コンテンツ</button>
         <button class="tab-btn" data-tab="target">ターゲット</button>
         <button class="tab-btn" data-tab="goal">ゴール</button>
       </div>
@@ -2052,10 +2052,10 @@
         <button class="btn-icon" data-close="modalTrash">✕</button>
       </div>
       <div class="modal-tabs" id="trashTabs">
-        <button class="tab-btn active" data-trash-tab="contents">企画</button>
-        <button class="tab-btn" data-trash-tab="contentTemplates">コンテンツ</button>
+        <button class="tab-btn active" data-trash-tab="contents">トーク</button>
+        <button class="tab-btn" data-trash-tab="contentTemplates">フロー</button>
         <button class="tab-btn" data-trash-tab="blockTemplates">ブロック</button>
-        <button class="tab-btn" data-trash-tab="talkTemplates">トーク</button>
+        <button class="tab-btn" data-trash-tab="talkTemplates">コンテンツ</button>
         <button class="tab-btn" data-trash-tab="targetTemplates">ターゲット</button>
         <button class="tab-btn" data-trash-tab="goalTemplates">ゴール</button>
       </div>
@@ -2084,7 +2084,7 @@
     <div class="tp-scroll" id="tpScroll">
       <div class="tp-inner" id="tpInner"></div>
     </div>
-    <div class="tp-hint">↑↓ / ←→ キーでトークを移動 ・ ESC で終了</div>
+    <div class="tp-hint">↑↓ / ←→ キーでコンテンツを移動 ・ ESC で終了</div>
   </div>
 
   <!-- Toast container -->
@@ -3273,12 +3273,12 @@
         return getBlockContentTagEntries(bt, contentTemplatesList).map((e) => e.label);
       }
 
-      function buildContentTagSelectOptionsHtml(excludeIds = [], placeholderText = "＋ コンテンツタグを追加...") {
+      function buildContentTagSelectOptionsHtml(excludeIds = [], placeholderText = "＋ フロータグを追加...") {
         const excludeSet = new Set(excludeIds || []);
         const opts = (state.contentTemplates || [])
           .filter((ct) => ct && ct.id && (ct.name || "").trim() && !excludeSet.has(ct.id));
         if (!opts.length) {
-          return `<option value="">${(state.contentTemplates || []).length ? "すべてのコンテンツタグを追加済み" : "コンテンツテンプレがありません"}</option>`;
+          return `<option value="">${(state.contentTemplates || []).length ? "すべてのフロータグを追加済み" : "フローテンプレがありません"}</option>`;
         }
         return [
           `<option value="">${escapeHtml(placeholderText)}</option>`,
@@ -3763,12 +3763,12 @@
           profileBtn.classList.toggle("active", activeView === "profile");
         }
         if (topProfileBtn) {
-          topProfileBtn.textContent = activeView === "profile" ? "← 企画へ戻る" : "プロフィール";
+          topProfileBtn.textContent = activeView === "profile" ? "← トークへ戻る" : "プロフィール";
         }
 
         const list = document.getElementById("contentList");
         if (!state.contents.length) {
-          list.innerHTML = `<div class="empty-state">企画がありません。「＋ 新規企画を作成」から始めましょう。</div>`;
+          list.innerHTML = `<div class="empty-state">トークがありません。「＋ 新規トークを作成」から始めましょう。</div>`;
           return;
         }
         list.innerHTML = state.contents.map((c) => {
@@ -3781,7 +3781,7 @@
           return `
             <div class="content-item ${isActive ? "active" : ""}" data-select-content="${escapeHtml(c.id)}">
               <div class="content-item-info">
-                <div class="content-item-title">${escapeHtml(c.title || "無題の企画")}</div>
+                <div class="content-item-title">${escapeHtml(c.title || "無題のトーク")}</div>
                 <div class="content-item-meta">${tplTagHtml}<span>${totalBlocks}ブロック ・ 約${formatTime(totalSec)}</span></div>
               </div>
               <button class="btn-icon btn-danger" title="削除" data-delete-content="${escapeHtml(c.id)}">✕</button>
@@ -3815,7 +3815,7 @@
         pills.innerHTML = `
           ${tplPillHtml}
           <span class="pill">ブロック <strong>${blockCount}</strong></span>
-          <span class="pill">トーク <strong>${talkCount}</strong></span>
+          <span class="pill">コンテンツ <strong>${talkCount}</strong></span>
           <span class="pill">目安 <strong>${formatTime(totalSec)}</strong></span>
         `;
       }
@@ -3932,7 +3932,7 @@
                 <span class="tpl-tag amber">自動保存</span>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm" id="btnBackToContent">← 企画エディタに戻る</button>
+                <button type="button" class="btn btn-sm" id="btnBackToContent">← トークエディタに戻る</button>
               </div>
             </div>
             <p class="profile-page-desc">
@@ -4101,8 +4101,8 @@
         if (!content) {
           editor.innerHTML = `
             <div class="content-header-card empty-state">
-              <p>企画が選択されていません。</p>
-              <button class="btn btn-primary" id="btnEmptyCreate">＋ 新規企画を作成</button>
+              <p>トークが選択されていません。</p>
+              <button class="btn btn-primary" id="btnEmptyCreate">＋ 新規トークを作成</button>
             </div>
           `;
           const b = document.getElementById("btnEmptyCreate");
@@ -4145,12 +4145,12 @@
             return `
               <div class="talk-card" data-talk-card="${escapeHtml(t.id)}">
                 <div class="talk-header">
-                  <span class="talk-badge">トーク ${tIdx + 1}</span>
+                  <span class="talk-badge">コンテンツ ${tIdx + 1}</span>
                   <input
                     type="text"
                     class="talk-title-input"
                     value="${escapeHtml(t.title)}"
-                    placeholder="トークの見出しを入力"
+                    placeholder="コンテンツの見出しを入力"
                     data-talk-title="${escapeHtml(t.id)}"
                     data-block-id="${escapeHtml(b.id)}"
                   />
@@ -4158,12 +4158,12 @@
                     class="btn-save-tpl ${isNew ? "is-new" : ""}"
                     data-save-talk-tpl="${escapeHtml(t.id)}"
                     data-block-id="${escapeHtml(b.id)}"
-                    title="このトークの見出し・タグ・箇条書きをテンプレとして保存"
+                    title="このコンテンツの見出し・タグ・箇条書きをテンプレとして保存"
                   >★ テンプレ保存</button>
                   <div class="talk-controls">
-                    <button class="btn-icon" title="トークを上へ" data-move-talk="up" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↑</button>
-                    <button class="btn-icon" title="トークを下へ" data-move-talk="down" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↓</button>
-                    <button class="btn-icon btn-danger" title="トークを削除" data-del-talk="${escapeHtml(t.id)}" data-b="${escapeHtml(b.id)}">✕</button>
+                    <button class="btn-icon" title="コンテンツを上へ" data-move-talk="up" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↑</button>
+                    <button class="btn-icon" title="コンテンツを下へ" data-move-talk="down" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↓</button>
+                    <button class="btn-icon btn-danger" title="コンテンツを削除" data-del-talk="${escapeHtml(t.id)}" data-b="${escapeHtml(b.id)}">✕</button>
                   </div>
                 </div>
                 <div class="talk-tags-bar">
@@ -4216,10 +4216,10 @@
                 </div>
               </div>
               <div class="block-body">
-                ${talksHtml || `<div class="empty-state" style="padding:14px;">まだトークがありません</div>`}
+                ${talksHtml || `<div class="empty-state" style="padding:14px;">まだコンテンツがありません</div>`}
                 <div class="block-footer">
-                  <button class="btn btn-sm" data-add-talk="${escapeHtml(b.id)}">＋ トークを追加</button>
-                  <button class="btn btn-sm btn-blue" data-open-talk-tpl="${escapeHtml(b.id)}">＋ トークテンプレから追加</button>
+                  <button class="btn btn-sm" data-add-talk="${escapeHtml(b.id)}">＋ コンテンツを追加</button>
+                  <button class="btn btn-sm btn-blue" data-open-talk-tpl="${escapeHtml(b.id)}">＋ コンテンツテンプレから追加</button>
                 </div>
               </div>
             </section>
@@ -4232,7 +4232,7 @@
           ...(currentTplName ? [currentTplName] : [])
         ]));
         const tplOptionsHtml = [
-          `<option value="" ${currentTplName === "" ? "selected" : ""}>テンプレタグなし</option>`,
+          `<option value="" ${currentTplName === "" ? "selected" : ""}>フロータグなし</option>`,
           ...tplOptionNames.map((name) => `<option value="${escapeHtml(name)}" ${currentTplName === name ? "selected" : ""}>${escapeHtml(name)}</option>`)
         ].join("");
 
@@ -4248,8 +4248,8 @@
                 <span id="contentTplBadge" class="tpl-tag amber content-tpl-badge" style="${currentTplName ? "" : "display:none;"}">${escapeHtml(currentTplName)}</span>
               </div>
               <div class="content-header-controls">
-                <select id="contentTemplateTagSelect" class="select content-tpl-select" aria-label="コンテンツテンプレのタグ">${tplOptionsHtml}</select>
-                <button class="btn btn-xs btn-blue" id="btnAiForCurrent" title="この企画のタイトルとテンプレでAI用プロンプトを作成・反映">AIでトーク作成</button>
+                <select id="contentTemplateTagSelect" class="select content-tpl-select" aria-label="フローテンプレのタグ">${tplOptionsHtml}</select>
+                <button class="btn btn-xs btn-blue" id="btnAiForCurrent" title="このトークのタイトルとフローテンプレでAI用プロンプトを作成・反映">AIでトーク作成</button>
               </div>
             </div>
             <input id="contentTitleInput" class="title-input" type="text" value="${escapeHtml(content.title)}" placeholder="例：4時起きを辞めたら失うもの" />
@@ -4390,7 +4390,7 @@
             roles: ["展開"],
             role: "展開",
             seconds: 60,
-            talks: [{ id: uid(), title: "新しいトーク", blockTagIds: [], items: [""] }]
+            talks: [{ id: uid(), title: "新しいコンテンツ", blockTagIds: [], items: [""] }]
           });
           saveState();
           renderAll();
@@ -4424,7 +4424,7 @@
             }
             saveState();
             renderAll();
-            showToast(`「${removed.title || "無題の企画"}」をゴミ箱に移動しました`);
+            showToast(`「${removed.title || "無題のトーク"}」をゴミ箱に移動しました`);
           }
           return;
         }
@@ -4715,7 +4715,7 @@
           if (!talk) return;
           const cleanTitle = (talk.title || "").trim();
           if (!cleanTitle) {
-            showToast("トークの見出しを入力してください");
+            showToast("コンテンツの見出しを入力してください");
             return;
           }
           const cleanItems = (talk.items || []).map((s) => String(s)).filter((s) => s.trim() !== "");
@@ -4727,7 +4727,7 @@
             existing.blockTagIds = cleanTagIds;
             delete existing.blockTags;
             delete existing.blockTag;
-            showToast(`「${cleanTitle}」のトークテンプレを更新しました`);
+            showToast(`「${cleanTitle}」のコンテンツテンプレを更新しました`);
           } else {
             state.talkTemplates.unshift({
               id: uid(),
@@ -4735,7 +4735,7 @@
               blockTagIds: cleanTagIds,
               items: cleanItems.length ? cleanItems : [""]
             });
-            showToast(`「${cleanTitle}」をトークテンプレに保存しました`);
+            showToast(`「${cleanTitle}」をコンテンツテンプレに保存しました`);
           }
           saveState();
           saveTplBtn.classList.remove("is-new");
@@ -4962,19 +4962,19 @@
       }
 
       function buildAiPrompt(title, tpl, memo, useProfile = true, meta = {}) {
-        const templateLabel = tpl ? tpl.name : "テンプレなし（自由構成）";
+        const templateLabel = tpl ? tpl.name : "フローなし（自由構成）";
         const resolvedBlocks = tpl && Array.isArray(tpl.blocks) && tpl.blocks.length
           ? tpl.blocks.map((b) => resolveContentTemplateBlock(b))
           : [];
         const blockSpec = resolvedBlocks.length
           ? resolvedBlocks.map((b, i) => `${i + 1}. ${b.title}（目安: ${Number(b.seconds) || 60}秒）${b.desc ? `：${b.desc}` : ""}`).join("\n")
-          : "企画タイトルに最適な3〜5ブロック構成を自由に設計してください。";
+          : "トークタイトルに最適な3〜5ブロック構成を自由に設計してください。";
         const metaLines = [];
         if (meta && (meta.punchline || "").trim()) metaLines.push(`- パンチライン：${meta.punchline.trim()}`);
         if (meta && (meta.target || "").trim()) metaLines.push(`- ターゲット：${meta.target.trim()}`);
         if (meta && (meta.goal || "").trim()) metaLines.push(`- ゴール：${meta.goal.trim()}`);
         const metaBlock = metaLines.length
-          ? `\n【事前に決まっている企画の軸（このまま活かしてください）】\n${metaLines.join("\n")}\n`
+          ? `\n【事前に決まっているトークの軸（このまま活かしてください）】\n${metaLines.join("\n")}\n`
           : "";
         const memoBlock = memo && memo.trim()
           ? `\n【補足・盛り込みたい内容】\n${memo.trim()}\n`
@@ -4994,10 +4994,10 @@
         return [
           "あなたはYouTubeトーク構成ライターです。以下の条件に従って、カメラの前でそのまま話せる「撮影用カンペ構成」をJSON形式で作成してください。",
           "",
-          "【企画タイトル】",
-          title.trim() || "無題の企画",
+          "【トークタイトル】",
+          title.trim() || "無題のトーク",
           metaBlock,
-          "【採用する構成テンプレート】",
+          "【採用するフローテンプレート】",
           templateLabel,
           memoBlock,
           profileBlock,
@@ -5006,9 +5006,9 @@
           "",
           "【作成ルール】",
           "- 話し言葉ベースで、カンペを見てそのまま自然に話せる簡潔な箇条書きにしてください",
-          "- 各ブロックに1〜2個のトーク（見出し＋箇条書き2〜4個）を作成してください",
+          "- 各ブロックに1〜2個のコンテンツ（見出し＋箇条書き2〜4個）を作成してください",
           ...profileRules,
-          "- punchline（一番伝えたい核の一言）、target（ターゲット）、goal（視聴後のゴール）は、事前指定があればそれを活かし、空欄の項目は企画タイトルに合わせて具体的に埋めてください",
+          "- punchline（一番伝えたい核の一言）、target（ターゲット）、goal（視聴後のゴール）は、事前指定があればそれを活かし、空欄の項目はトークタイトルに合わせて具体的に埋めてください",
           "- 出力は必ず以下のJSON形式のみ（前置きや解説なし、```json コードブロック可）で返してください",
           "",
           "【出力JSON形式】",
@@ -5022,7 +5022,7 @@
           '      "seconds": 60,',
           '      "talks": [',
           "        {",
-          '          "title": "トークの見出し",',
+          '          "title": "コンテンツの見出し",',
           '          "items": [',
           '            "話す要点1",',
           '            "話す要点2",',
@@ -5082,7 +5082,7 @@
           const secNum = parseInt(String(b && b.seconds !== undefined ? b.seconds : 60).replace(/[^0-9]/g, ""), 10);
           const rawTalks = Array.isArray(b && b.talks) && b.talks.length
             ? b.talks
-            : [{ title: (b && b.title) || `トーク ${bIdx + 1}`, items: (b && (b.items || b.bullets || b.points)) || [""] }];
+            : [{ title: (b && b.title) || `コンテンツ ${bIdx + 1}`, items: (b && (b.items || b.bullets || b.points)) || [""] }];
 
           const blockRole = String((b && b.role) || "").trim();
           const matchedIds = findMatchingBlockTemplateIdsForBlock({ title: (b && b.title) || "", role: blockRole }, "");
@@ -5126,7 +5126,7 @@
 
       function createContentFromWizard(aiData) {
         const tpl = getSelectedWizardTemplate();
-        const title = wizState.title.trim() || "新しい企画";
+        const title = wizState.title.trim() || "新しいトーク";
         const templateName = tpl ? (tpl.name || "") : "";
 
         let blocks;
@@ -5147,7 +5147,7 @@
               seconds: resolved.seconds,
               talks: (resolved.talks || []).map((t) => ({
                 id: uid(),
-                title: t.title || "トーク",
+                title: t.title || "コンテンツ",
                 blockTagIds: [...matchedIds],
                 items: Array.isArray(t.items) && t.items.length ? [...t.items] : [""]
               }))
@@ -5171,7 +5171,7 @@
             saveState();
             renderAll();
             closeModal("modalCreateWizard");
-            showToast("AIのトーク構成をこの企画に反映しました");
+            showToast("AIのトーク構成をこのトークに反映しました");
             return;
           }
         }
@@ -5209,11 +5209,11 @@
           modalTitle.textContent = "AIでトーク内容を作成・反映";
           stepper.style.display = "none";
         } else {
-          modalTitle.textContent = "新規企画を作成";
+          modalTitle.textContent = "新規トークを作成";
           stepper.style.display = "grid";
           const steps = [
-            { num: 1, label: "企画情報入力" },
-            { num: 2, label: "テンプレ選択" },
+            { num: 1, label: "トーク情報入力" },
+            { num: 2, label: "フロー選択" },
             { num: 3, label: "AIでトーク作成" }
           ];
           stepper.innerHTML = steps.map((s) => {
@@ -5232,7 +5232,7 @@
           body.innerHTML = `
             <div class="wiz-section">
               <div>
-                <label class="field-label" for="wizTitleInput">企画タイトル（必須）</label>
+                <label class="field-label" for="wizTitleInput">トークタイトル（必須）</label>
                 <input id="wizTitleInput" class="title-input" type="text" value="${escapeHtml(wizState.title)}" placeholder="例：4時起きを3年続けて人生が変わった理由" />
               </div>
               <div>
@@ -5276,7 +5276,7 @@
               <div class="wiz-footer">
                 <button class="btn" data-close="modalCreateWizard">キャンセル</button>
                 <div class="wiz-footer-right">
-                  <button class="btn btn-primary" id="btnWizToStep2">次へ：テンプレを選ぶ →</button>
+                  <button class="btn btn-primary" id="btnWizToStep2">次へ：フローを選ぶ →</button>
                 </div>
               </div>
             </div>
@@ -5365,7 +5365,7 @@
           document.getElementById("btnWizToStep2").addEventListener("click", () => {
             syncStep1Values();
             if (!wizState.title.trim()) {
-              showToast("まず企画タイトルを入力してください");
+              showToast("まずトークタイトルを入力してください");
               titleInput.focus();
               return;
             }
@@ -5392,7 +5392,7 @@
           const noneCardHtml = `
             <div class="tpl-card wiz-tpl-card ${isNoneSel ? "selected" : ""}" data-wiz-select-tpl="__none__">
               <div class="tpl-card-head">
-                <div class="tpl-card-title">テンプレなし（自由構成）</div>
+                <div class="tpl-card-title">フローなし（自由構成）</div>
                 <span class="tpl-tag">${isNoneSel ? "選択中" : "自由"}</span>
               </div>
               <div class="tpl-desc">型に縛られず自由に構成を作成します。AIに最適なブロック構成ごと提案させることもできます。</div>
@@ -5409,7 +5409,7 @@
               <div class="wiz-footer">
                 <button class="btn" id="btnWizBackTo1">← タイトルに戻る</button>
                 <div class="wiz-footer-right">
-                  <button class="btn" id="btnWizCreateDirect">テンプレのまま作成</button>
+                  <button class="btn" id="btnWizCreateDirect">フローのまま作成</button>
                   <button class="btn btn-primary" id="btnWizToStep3">次へ：AIでトークを作る →</button>
                 </div>
               </div>
@@ -5441,7 +5441,7 @@
           });
         } else {
           const tpl = getSelectedWizardTemplate();
-          const tplLabel = tpl ? tpl.name : "テンプレなし（自由構成）";
+          const tplLabel = tpl ? tpl.name : "フローなし（自由構成）";
           if (!wizState.promptText) {
             wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo, wizState.useProfile, {
               punchline: wizState.punchline,
@@ -5466,7 +5466,7 @@
           body.innerHTML = `
             <div class="wiz-section">
               <div class="wiz-summary-bar">
-                <span style="color:var(--text-muted); font-size:12px;">企画</span>
+                <span style="color:var(--text-muted); font-size:12px;">トーク</span>
                 <strong>${escapeHtml(wizState.title)}</strong>
                 <span class="tpl-tag amber">${escapeHtml(tplLabel)}</span>
               </div>
@@ -5538,7 +5538,7 @@
                   <textarea id="wizAiInput" class="textarea wiz-ai-area" placeholder="ChatGPT や Gemini の返答をそのまま貼り付けてください（コードブロックごと貼り付けてもOK）">${escapeHtml(wizState.aiRaw)}</textarea>
                   <div id="wizAiError" class="wiz-error" style="display:none;"></div>
                   <div>
-                    <button type="button" class="btn btn-sm btn-blue" id="btnWizApplyAi">${wizState.mode === "update" ? "貼り付けたJSONをこの企画に反映" : "貼り付けたJSONで企画を作成"}</button>
+                    <button type="button" class="btn btn-sm btn-blue" id="btnWizApplyAi">${wizState.mode === "update" ? "貼り付けたJSONをこのトークに反映" : "貼り付けたJSONでトークを作成"}</button>
                   </div>
                 </div>
               </details>
@@ -5546,7 +5546,7 @@
               <div class="wiz-footer">
                 ${wizState.mode === "update"
                   ? `<button class="btn" data-close="modalCreateWizard">キャンセル</button>`
-                  : `<button class="btn" id="btnWizBackTo2">← テンプレに戻る</button>`}
+                  : `<button class="btn" id="btnWizBackTo2">← フローに戻る</button>`}
                 <div class="wiz-footer-right">
                   ${wizState.mode === "create" ? `<button class="btn" id="btnWizCreateDirectFrom3">AIなしで作成</button>` : ""}
                 </div>
@@ -5812,7 +5812,7 @@
           wizState = {
             mode: "update",
             step: 3,
-            title: existingContent.title || "無題の企画",
+            title: existingContent.title || "無題のトーク",
             punchline: existingContent.punchline || "",
             target: existingContent.target || "",
             goal: existingContent.goal || "",
@@ -5974,8 +5974,8 @@
         const modalTitle = document.getElementById("talkTplModalTitle");
         if (modalTitle) {
           modalTitle.textContent = targetBlock && targetBlock.title
-            ? `トークテンプレから追加（対象ブロック：${targetBlock.title}）`
-            : "トークテンプレから追加";
+            ? `コンテンツテンプレから追加（対象ブロック：${targetBlock.title}）`
+            : "コンテンツテンプレから追加";
         }
 
         const usedIdSet = new Set(state.talkTemplates.flatMap((t) => getTalkBlockTagIds(t)));
@@ -6026,7 +6026,7 @@
 
         const grid = document.getElementById("talkTplGrid");
         if (!filtered.length) {
-          grid.innerHTML = `<div class="empty-state">該当するトークテンプレがありません</div>`;
+          grid.innerHTML = `<div class="empty-state">該当するコンテンツテンプレがありません</div>`;
           return;
         }
         grid.innerHTML = filtered.map((t) => {
@@ -6088,7 +6088,7 @@
         saveState();
         renderAll();
         closeModal("modalTalkTpl");
-        showToast(`「${tpl.title}」をトークに追加しました`);
+        showToast(`「${tpl.title}」をコンテンツに追加しました`);
       });
 
       /* Template Management Modal (5 Tabs: Content / Block / Talk / Target / Goal, Create & Edit) */
@@ -6197,7 +6197,7 @@
 
           body.innerHTML = `
             <div class="tpl-form ${isEditing ? "is-editing" : ""}">
-              <div style="font-size:13px; font-weight:700;">${isEditing ? `コンテンツテンプレを編集：${escapeHtml(manageContentDraft.name)}` : "新しいコンテンツテンプレを追加"}</div>
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `フローテンプレを編集：${escapeHtml(manageContentDraft.name)}` : "新しいフローテンプレを追加"}</div>
               <input id="mcName" class="input" value="${escapeHtml(manageContentDraft.name)}" placeholder="テンプレ名（例：朝活Q&A型）" />
               <input id="mcDesc" class="input" value="${escapeHtml(manageContentDraft.desc)}" placeholder="簡単な説明" />
               <div>
@@ -6210,7 +6210,7 @@
                 </div>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm btn-primary" id="btnSaveContentTpl">${isEditing ? "変更を保存" : "＋ コンテンツテンプレを追加"}</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnSaveContentTpl">${isEditing ? "変更を保存" : "＋ フローテンプレを追加"}</button>
                 ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
               </div>
             </div>
@@ -6247,7 +6247,7 @@
           const draftContentTagsHtml = draftContentTagEntries.map((entry) => `
             <span class="talk-tag-chip">
               <span>${escapeHtml(entry.label)}</span>
-              <button type="button" class="talk-tag-remove" title="コンテンツタグを削除" data-rm-mb-ctag="${escapeHtml(entry.id)}">×</button>
+              <button type="button" class="talk-tag-remove" title="フロータグを削除" data-rm-mb-ctag="${escapeHtml(entry.id)}">×</button>
             </span>
           `).join("");
 
@@ -6259,10 +6259,10 @@
                 <input id="mbSec" type="number" class="input" value="${Number(manageBlockDraft.seconds) || 60}" placeholder="目安秒数" />
               </div>
               <div>
-                <div class="field-label">コンテンツタグ（複数選択可・コンテンツテンプレ名に自動連動）</div>
+                <div class="field-label">フロータグ（複数選択可・フローテンプレ名に自動連動）</div>
                 <div class="talk-tags-bar" style="margin-bottom:0;">
                   ${draftContentTagsHtml}
-                  <select id="mbContentTagSelect" class="talk-tag-add-select" aria-label="コンテンツタグを追加">${buildContentTagSelectOptionsHtml(manageBlockDraft.contentTagIds)}</select>
+                  <select id="mbContentTagSelect" class="talk-tag-add-select" aria-label="フロータグを追加">${buildContentTagSelectOptionsHtml(manageBlockDraft.contentTagIds)}</select>
                 </div>
               </div>
               <textarea id="mbDesc" class="textarea" rows="2" placeholder="簡単な説明">${escapeHtml(manageBlockDraft.desc)}</textarea>
@@ -6313,8 +6313,8 @@
           body.innerHTML = `
             ${presetsDatalist}
             <div class="tpl-form ${isEditing ? "is-editing" : ""}">
-              <div style="font-size:13px; font-weight:700;">${isEditing ? `トークテンプレを編集：${escapeHtml(manageTalkDraft.title)}` : "新しいトークテンプレを追加"}</div>
-              <input id="mtTitle" class="input" value="${escapeHtml(manageTalkDraft.title)}" placeholder="トークの見出し（例：コメント返信コーナー）" />
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `コンテンツテンプレを編集：${escapeHtml(manageTalkDraft.title)}` : "新しいコンテンツテンプレを追加"}</div>
+              <input id="mtTitle" class="input" value="${escapeHtml(manageTalkDraft.title)}" placeholder="コンテンツの見出し（例：コメント返信コーナー）" />
               <div>
                 <div class="field-label">ブロックテンプレのタグ（複数選択可・ブロック名変更に自動連動）</div>
                 <div class="talk-tags-bar" style="margin-bottom:0;">
@@ -6324,7 +6324,7 @@
               </div>
               <textarea id="mtItems" class="textarea" rows="3" placeholder="箇条書きの初期項目（改行区切り）">${escapeHtml(manageTalkDraft.itemsText)}</textarea>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm btn-primary" id="btnSaveTalkTpl">${isEditing ? "変更を保存" : "＋ トークテンプレを追加"}</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnSaveTalkTpl">${isEditing ? "変更を保存" : "＋ コンテンツテンプレを追加"}</button>
                 ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
               </div>
             </div>
@@ -6373,7 +6373,7 @@
                     <button type="button" class="btn btn-xs btn-danger" data-del-target-tpl="${escapeHtml(tpl.id)}">削除</button>
                   </div>
                 </div>
-              `).join("") : `<div class="empty-state">ターゲットテンプレがまだありません。上のフォームまたは企画画面の「★ テンプレ保存」から追加できます。</div>`}
+              `).join("") : `<div class="empty-state">ターゲットテンプレがまだありません。上のフォームまたはトーク画面の「★ テンプレ保存」から追加できます。</div>`}
             </div>
           `;
         } else {
@@ -6400,7 +6400,7 @@
                     <button type="button" class="btn btn-xs btn-danger" data-del-goal-tpl="${escapeHtml(tpl.id)}">削除</button>
                   </div>
                 </div>
-              `).join("") : `<div class="empty-state">ゴールテンプレがまだありません。上のフォームまたは企画画面の「★ テンプレ保存」から追加できます。</div>`}
+              `).join("") : `<div class="empty-state">ゴールテンプレがまだありません。上のフォームまたはトーク画面の「★ テンプレ保存」から追加できます。</div>`}
             </div>
           `;
         }
@@ -6537,7 +6537,7 @@
               delete target.punchline;
               target.blocks = finalBlocks;
             }
-            showToast(`コンテンツテンプレ「${name}」を更新しました`);
+            showToast(`フローテンプレ「${name}」を更新しました`);
           } else {
             state.contentTemplates.unshift({
               id: uid(),
@@ -6545,7 +6545,7 @@
               desc: (manageContentDraft.desc || "").trim(),
               blocks: finalBlocks
             });
-            showToast("コンテンツテンプレを追加しました");
+            showToast("フローテンプレを追加しました");
           }
           resetManageEditState();
           saveState();
@@ -6598,7 +6598,7 @@
         if (e.target.id === "btnSaveTalkTpl") {
           syncTalkDraftFromDom();
           const title = (manageTalkDraft ? manageTalkDraft.title : "").trim();
-          if (!title) return showToast("トークの見出しを入力してください");
+          if (!title) return showToast("コンテンツの見出しを入力してください");
           const blockTagIds = Array.from(new Set(manageTalkDraft ? manageTalkDraft.blockTagIds : []));
           const items = (manageTalkDraft ? manageTalkDraft.itemsText : "")
             .split("\n").map((s) => s.trim()).filter(Boolean);
@@ -6613,7 +6613,7 @@
               delete target.blockTag;
               target.items = cleanItems;
             }
-            showToast(`トークテンプレ「${title}」を更新しました`);
+            showToast(`コンテンツテンプレ「${title}」を更新しました`);
           } else {
             state.talkTemplates.unshift({
               id: uid(),
@@ -6621,7 +6621,7 @@
               blockTagIds,
               items: cleanItems
             });
-            showToast("トークテンプレを追加しました");
+            showToast("コンテンツテンプレを追加しました");
           }
           resetManageEditState();
           saveState();
@@ -6800,7 +6800,7 @@
             renderManageModal();
             renderSidebar();
             renderEditor();
-            showToast(`「${removed.title || "トークテンプレ"}」をゴミ箱に移動しました`);
+            showToast(`「${removed.title || "コンテンツテンプレ"}」をゴミ箱に移動しました`);
           }
           return;
         }
@@ -6848,10 +6848,10 @@
         if (!state.trash) state.trash = createDefaultTrash();
         const tr = state.trash;
         const tabLabels = {
-          contents: `企画 (${tr.contents.length})`,
-          contentTemplates: `コンテンツ (${tr.contentTemplates.length})`,
+          contents: `トーク (${tr.contents.length})`,
+          contentTemplates: `フロー (${tr.contentTemplates.length})`,
           blockTemplates: `ブロック (${tr.blockTemplates.length})`,
-          talkTemplates: `トーク (${tr.talkTemplates.length})`,
+          talkTemplates: `コンテンツ (${tr.talkTemplates.length})`,
           targetTemplates: `ターゲット (${(tr.targetTemplates || []).length})`,
           goalTemplates: `ゴール (${(tr.goalTemplates || []).length})`
         };
@@ -6885,7 +6885,7 @@
           let subHtml = "";
           if (trashActiveTab === "contents") {
             const tplBadge = item.templateName ? ` <span class="tpl-tag amber">${escapeHtml(item.templateName)}</span>` : "";
-            titleHtml = `${escapeHtml(item.title || "無題の企画")}${tplBadge}`;
+            titleHtml = `${escapeHtml(item.title || "無題のトーク")}${tplBadge}`;
             subHtml = `${(item.blocks || []).length}ブロック`;
           } else if (trashActiveTab === "contentTemplates") {
             titleHtml = escapeHtml(item.name || "無題のテンプレ");
@@ -6896,7 +6896,7 @@
             titleHtml = `${escapeHtml(item.title || "無題のブロック")} ${bTags.map((entry) => `<span class="tpl-tag">${escapeHtml(entry.label)}</span>`).join(" ")}`;
             subHtml = bDesc ? `${escapeHtml(bDesc)}（目安 ${Number(item.seconds) || 60}秒）` : `目安 ${Number(item.seconds) || 60}秒`;
           } else if (trashActiveTab === "talkTemplates") {
-            titleHtml = escapeHtml(item.title || "無題のトーク");
+            titleHtml = escapeHtml(item.title || "無題のコンテンツ");
             subHtml = (item.items || []).map((i) => "・" + escapeHtml(i)).join(" / ");
           } else {
             titleHtml = escapeHtml(item.text || item.label || "無題のテンプレ");
@@ -6983,17 +6983,17 @@
           if (trashActiveTab === "contents") {
             state.contents.unshift(item);
             if (!state.activeContentId) state.activeContentId = item.id;
-            showToast(`企画「${item.title || "無題の企画"}」を復元しました`);
+            showToast(`トーク「${item.title || "無題のトーク"}」を復元しました`);
           } else if (trashActiveTab === "contentTemplates") {
             state.contentTemplates.unshift(item);
-            showToast(`コンテンツテンプレ「${item.name || "無題"}」を復元しました`);
+            showToast(`フローテンプレ「${item.name || "無題"}」を復元しました`);
           } else if (trashActiveTab === "blockTemplates") {
             const [normalizedBt] = normalizeBlockTemplates([item], state.contentTemplates);
             state.blockTemplates.unshift(normalizedBt);
             showToast(`ブロックテンプレ「${normalizedBt.title || "無題"}」を復元しました`);
           } else if (trashActiveTab === "talkTemplates") {
             state.talkTemplates.unshift(item);
-            showToast(`トークテンプレ「${item.title || "無題"}」を復元しました`);
+            showToast(`コンテンツテンプレ「${item.title || "無題"}」を復元しました`);
           } else if (trashActiveTab === "targetTemplates") {
             if (!Array.isArray(state.targetTemplates)) state.targetTemplates = [];
             const [normTarget] = normalizeSimpleTextTemplates([item]);
@@ -7094,7 +7094,7 @@
         if (!content) return;
         const lines = [];
         lines.push(`【${content.title || "無題"}】`);
-        if (content.templateName) lines.push(`テンプレ：${content.templateName}`);
+        if (content.templateName) lines.push(`フロー：${content.templateName}`);
         if (content.target) lines.push(`ターゲット：${content.target}`);
         if (content.goal) lines.push(`ゴール：${content.goal}`);
         if (content.punchline) lines.push(`パンチライン：${content.punchline}`);
@@ -7102,7 +7102,7 @@
         (content.blocks || []).forEach((b, idx) => {
           lines.push(`■ ${idx + 1}. ${b.title} [${Number(b.seconds) || 0}秒]`);
           (b.talks || []).forEach((t) => {
-            lines.push(`  ▼ ${t.title || "無題のトーク"}`);
+            lines.push(`  ▼ ${t.title || "無題のコンテンツ"}`);
             (t.items || []).filter((s) => s.trim() !== "").forEach((item) => {
               lines.push(`    ・${item}`);
             });
@@ -7189,8 +7189,8 @@
         }
         const tpContentTitle = document.getElementById("tpContentTitle");
         if (tpContentTitle) {
-          tpContentTitle.textContent = content.title || "無題の企画";
-          tpContentTitle.title = content.title || "無題の企画";
+          tpContentTitle.textContent = content.title || "無題のトーク";
+          tpContentTitle.title = content.title || "無題のトーク";
         }
 
         document.getElementById("tpMetaBar").innerHTML = `
@@ -7224,7 +7224,7 @@
           });
         });
 
-        document.getElementById("tpInner").innerHTML = html || `<div class="empty-state">表示できるトークがありません</div>`;
+        document.getElementById("tpInner").innerHTML = html || `<div class="empty-state">表示できるコンテンツがありません</div>`;
         document.getElementById("tpFontLabel").textContent = tpFontSize + "px";
       }
 
