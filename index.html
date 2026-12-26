@@ -1627,22 +1627,24 @@
     .ctpl-block-row {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .ctpl-block-row-info {
+      display: flex;
+      align-items: center;
       gap: 6px;
       flex-wrap: wrap;
-    }
-
-    .ctpl-block-row .input-name {
+      min-width: 0;
       flex: 1;
-      min-width: 140px;
-    }
-
-    .ctpl-block-row .input-role {
-      width: 104px;
-    }
-
-    .ctpl-block-row .input-sec {
-      width: 72px;
-      text-align: right;
+      font-size: 13px;
+      font-weight: 600;
     }
 
     .manage-item-actions {
@@ -3144,7 +3146,7 @@
         });
       }
 
-      function buildBlockTypeSelectOptionsHtml(excludeIds = []) {
+      function buildBlockTypeSelectOptionsHtml(excludeIds = [], placeholderText = "＋ ブロックテンプレを追加...") {
         const excludeSet = new Set(excludeIds || []);
         const grouped = new Map();
         (state.blockTemplates || []).forEach((bt) => {
@@ -3158,7 +3160,7 @@
         if (grouped.size === 0) {
           return `<option value="">すべてのブロックテンプレを追加済み</option>`;
         }
-        let html = `<option value="">＋ ブロックテンプレを追加...</option>`;
+        let html = `<option value="">${escapeHtml(placeholderText)}</option>`;
         grouped.forEach((entries, grp) => {
           html += `<optgroup label="${escapeHtml(grp)}">`;
           entries.forEach((entry) => {
@@ -3167,6 +3169,55 @@
           html += `</optgroup>`;
         });
         return html;
+      }
+
+      function resolveContentTemplateBlock(b, blockTemplatesList = null) {
+        if (!b) return { blockTemplateId: "", title: "ブロック", seconds: 60, talks: [{ title: "", items: [""] }], groups: [] };
+        const bt = b.blockTemplateId ? resolveBlockTemplateById(b.blockTemplateId, blockTemplatesList) : null;
+        if (bt) {
+          const talks = Array.isArray(bt.talks) && bt.talks.length
+            ? bt.talks
+            : (Array.isArray(b.talks) && b.talks.length ? b.talks : [{ title: bt.title, items: [""] }]);
+          return {
+            blockTemplateId: bt.id,
+            title: (bt.title || "").trim() || "ブロック",
+            seconds: Number(bt.seconds) || Number(b.seconds) || 60,
+            talks,
+            groups: getBlockTemplateGroups(bt)
+          };
+        }
+        return {
+          blockTemplateId: "",
+          title: (b.title || "").trim() || "ブロック",
+          seconds: Number(b.seconds) || 60,
+          talks: Array.isArray(b.talks) && b.talks.length ? b.talks : [{ title: (b.title || "").trim(), items: [""] }],
+          groups: []
+        };
+      }
+
+      function normalizeContentTemplates(list, blockTemplatesList = null) {
+        const bts = blockTemplatesList || (state && state.blockTemplates) || DEFAULT_BLOCK_TEMPLATES;
+        return (list || []).map((tpl) => {
+          const blocks = (tpl.blocks || []).map((b) => {
+            const matchedIds = b.blockTemplateId && bts.some((bt) => bt.id === b.blockTemplateId)
+              ? [b.blockTemplateId]
+              : findMatchingBlockTemplateIdsForBlock(b, tpl.name || "", bts);
+            const btId = matchedIds[0] || "";
+            const bt = btId ? bts.find((x) => x.id === btId) : null;
+            return {
+              blockTemplateId: btId,
+              title: bt ? bt.title : (b.title || "ブロック"),
+              seconds: bt ? (Number(bt.seconds) || 60) : (Number(b.seconds) || 60),
+              talks: Array.isArray(b.talks) && b.talks.length ? b.talks : (bt && Array.isArray(bt.talks) ? clone(bt.talks) : [{ title: "", items: [""] }])
+            };
+          });
+          return {
+            id: tpl.id || uid(),
+            name: String(tpl.name || ""),
+            desc: String(tpl.desc || ""),
+            blocks
+          };
+        });
       }
 
       function findMatchingBlockTemplateIdsForBlock(block, contentTemplateName = "", blockTemplatesList = null) {
@@ -3381,13 +3432,16 @@
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.contents)) {
               const trash = normalizeTrash(parsed.trash);
-              const contentTemplates = Array.isArray(parsed.contentTemplates) && (parsed.contentTemplates.length || trash.contentTemplates.length)
-                ? parsed.contentTemplates
-                : clone(DEFAULT_CONTENT_TEMPLATES);
               const blockTemplates = normalizeBlockTemplates(
                 Array.isArray(parsed.blockTemplates) && (parsed.blockTemplates.length || trash.blockTemplates.length)
                   ? parsed.blockTemplates
                   : clone(DEFAULT_BLOCK_TEMPLATES)
+              );
+              const contentTemplates = normalizeContentTemplates(
+                Array.isArray(parsed.contentTemplates) && (parsed.contentTemplates.length || trash.contentTemplates.length)
+                  ? parsed.contentTemplates
+                  : clone(DEFAULT_CONTENT_TEMPLATES),
+                blockTemplates
               );
               const talkTemplates = normalizeTalkTemplates(
                 Array.isArray(parsed.talkTemplates) && (parsed.talkTemplates.length || trash.talkTemplates.length)
@@ -3411,13 +3465,14 @@
           console.warn("Failed to load state:", e);
         }
         const sample = createSampleContent();
+        const defaultBlocks = normalizeBlockTemplates(clone(DEFAULT_BLOCK_TEMPLATES));
         return {
           contents: [sample],
           activeContentId: sample.id,
           profile: createDefaultProfile(),
           trash: createDefaultTrash(),
-          contentTemplates: clone(DEFAULT_CONTENT_TEMPLATES),
-          blockTemplates: normalizeBlockTemplates(clone(DEFAULT_BLOCK_TEMPLATES)),
+          contentTemplates: normalizeContentTemplates(clone(DEFAULT_CONTENT_TEMPLATES), defaultBlocks),
+          blockTemplates: defaultBlocks,
           talkTemplates: clone(DEFAULT_TALK_TEMPLATES)
         };
       }
@@ -3957,16 +4012,16 @@
             <input id="contentTitleInput" class="title-input" type="text" value="${escapeHtml(content.title)}" placeholder="例：4時起きを辞めたら失うもの" />
             <div class="meta-grid">
               <div>
+                <label class="field-label" for="contentPunchlineInput">パンチライン</label>
+                <textarea id="contentPunchlineInput" class="textarea" placeholder="この動画で一番伝えたい核の一言">${escapeHtml(content.punchline || "")}</textarea>
+              </div>
+              <div>
                 <label class="field-label" for="contentTargetInput">ターゲット</label>
                 <textarea id="contentTargetInput" class="textarea" placeholder="誰に向けて話すか">${escapeHtml(content.target || "")}</textarea>
               </div>
               <div>
                 <label class="field-label" for="contentGoalInput">ゴール</label>
                 <textarea id="contentGoalInput" class="textarea" placeholder="見終わった後にどうなってほしいか">${escapeHtml(content.goal || "")}</textarea>
-              </div>
-              <div>
-                <label class="field-label" for="contentPunchlineInput">パンチライン</label>
-                <textarea id="contentPunchlineInput" class="textarea" placeholder="この動画で一番伝えたい核の一言">${escapeHtml(content.punchline || "")}</textarea>
               </div>
             </div>
           </div>
@@ -4577,6 +4632,9 @@
         mode: "create", // "create" | "update"
         step: 1,
         title: "",
+        punchline: "",
+        target: "",
+        goal: "",
         memo: "",
         selectedTplId: "",
         useProfile: true,
@@ -4591,11 +4649,21 @@
         return state.contentTemplates.find((t) => t.id === wizState.selectedTplId) || null;
       }
 
-      function buildAiPrompt(title, tpl, memo, useProfile = true) {
+      function buildAiPrompt(title, tpl, memo, useProfile = true, meta = {}) {
         const templateLabel = tpl ? tpl.name : "テンプレなし（自由構成）";
-        const blockSpec = tpl && Array.isArray(tpl.blocks) && tpl.blocks.length
-          ? tpl.blocks.map((b, i) => `${i + 1}. ${b.title}（目安: ${Number(b.seconds) || 60}秒）`).join("\n")
+        const resolvedBlocks = tpl && Array.isArray(tpl.blocks) && tpl.blocks.length
+          ? tpl.blocks.map((b) => resolveContentTemplateBlock(b))
+          : [];
+        const blockSpec = resolvedBlocks.length
+          ? resolvedBlocks.map((b, i) => `${i + 1}. ${b.title}（目安: ${Number(b.seconds) || 60}秒）`).join("\n")
           : "企画タイトルに最適な3〜5ブロック構成を自由に設計してください。";
+        const metaLines = [];
+        if (meta && (meta.punchline || "").trim()) metaLines.push(`- パンチライン：${meta.punchline.trim()}`);
+        if (meta && (meta.target || "").trim()) metaLines.push(`- ターゲット：${meta.target.trim()}`);
+        if (meta && (meta.goal || "").trim()) metaLines.push(`- ゴール：${meta.goal.trim()}`);
+        const metaBlock = metaLines.length
+          ? `\n【事前に決まっている企画の軸（このまま活かしてください）】\n${metaLines.join("\n")}\n`
+          : "";
         const memoBlock = memo && memo.trim()
           ? `\n【補足・盛り込みたい内容】\n${memo.trim()}\n`
           : "";
@@ -4616,7 +4684,7 @@
           "",
           "【企画タイトル】",
           title.trim() || "無題の企画",
-          "",
+          metaBlock,
           "【採用する構成テンプレート】",
           templateLabel,
           memoBlock,
@@ -4628,7 +4696,7 @@
           "- 話し言葉ベースで、カンペを見てそのまま自然に話せる簡潔な箇条書きにしてください",
           "- 各ブロックに1〜2個のトーク（見出し＋箇条書き2〜4個）を作成してください",
           ...profileRules,
-          "- target（ターゲット）、goal（視聴後のゴール）、punchline（一番伝えたい核の一言）も企画タイトルに合わせて具体的に埋めてください",
+          "- punchline（一番伝えたい核の一言）、target（ターゲット）、goal（視聴後のゴール）は、事前指定があればそれを活かし、空欄の項目は企画タイトルに合わせて具体的に埋めてください",
           "- 出力は必ず以下のJSON形式のみ（前置きや解説なし、```json コードブロック可）で返してください",
           "",
           "【出力JSON形式】",
@@ -4754,16 +4822,18 @@
           blocks = aiData.blocks;
         } else if (tpl && Array.isArray(tpl.blocks) && tpl.blocks.length) {
           blocks = tpl.blocks.map((b) => {
-            const matchedIds = findMatchingBlockTemplateIdsForBlock(b, templateName);
-            const bRoles = getBlockRoles(b);
+            const resolved = resolveContentTemplateBlock(b);
+            const matchedIds = resolved.blockTemplateId
+              ? [resolved.blockTemplateId]
+              : findMatchingBlockTemplateIdsForBlock(resolved, templateName);
             return {
               id: uid(),
               blockTemplateId: matchedIds[0] || "",
-              title: b.title || "ブロック",
-              roles: bRoles,
-              role: bRoles.join(" / "),
-              seconds: Number(b.seconds) || 60,
-              talks: (b.talks || []).map((t) => ({
+              title: resolved.title,
+              roles: [],
+              role: "",
+              seconds: resolved.seconds,
+              talks: (resolved.talks || []).map((t) => ({
                 id: uid(),
                 title: t.title || "トーク",
                 blockTagIds: [...matchedIds],
@@ -4773,7 +4843,7 @@
           });
         } else {
           blocks = [
-            { id: uid(), blockTemplateId: "", title: "オープニング", roles: ["フック"], role: "フック", seconds: 40, talks: [{ id: uid(), title: "", blockTagIds: [], items: [""] }] }
+            { id: uid(), blockTemplateId: "", title: "オープニング", roles: [], role: "", seconds: 40, talks: [{ id: uid(), title: "", blockTagIds: [], items: [""] }] }
           ];
         }
 
@@ -4781,9 +4851,9 @@
           const existing = state.contents.find((c) => c.id === wizState.targetContentId);
           if (existing) {
             if (aiData) {
-              if (aiData.target) existing.target = aiData.target;
-              if (aiData.goal) existing.goal = aiData.goal;
-              if (aiData.punchline) existing.punchline = aiData.punchline;
+              if (!existing.punchline && aiData.punchline) existing.punchline = aiData.punchline;
+              if (!existing.target && aiData.target) existing.target = aiData.target;
+              if (!existing.goal && aiData.goal) existing.goal = aiData.goal;
               existing.blocks = blocks;
             }
             saveState();
@@ -4798,9 +4868,9 @@
           id: uid(),
           title,
           templateName,
-          target: (aiData && aiData.target) || (tpl && tpl.target) || "",
-          goal: (aiData && aiData.goal) || (tpl && tpl.goal) || "",
-          punchline: (aiData && aiData.punchline) || (tpl && tpl.punchline) || "",
+          punchline: wizState.punchline.trim() || (aiData && aiData.punchline) || "",
+          target: wizState.target.trim() || (aiData && aiData.target) || "",
+          goal: wizState.goal.trim() || (aiData && aiData.goal) || "",
           blocks
         };
         state.contents.unshift(newContent);
@@ -4830,7 +4900,7 @@
           modalTitle.textContent = "新規企画を作成";
           stepper.style.display = "grid";
           const steps = [
-            { num: 1, label: "タイトル入力" },
+            { num: 1, label: "企画情報入力" },
             { num: 2, label: "テンプレ選択" },
             { num: 3, label: "AIでトーク作成" }
           ];
@@ -4854,8 +4924,20 @@
                 <input id="wizTitleInput" class="title-input" type="text" value="${escapeHtml(wizState.title)}" placeholder="例：4時起きを3年続けて人生が変わった理由" />
               </div>
               <div>
+                <label class="field-label" for="wizPunchlineInput">パンチライン</label>
+                <input id="wizPunchlineInput" class="input" type="text" value="${escapeHtml(wizState.punchline)}" placeholder="例：早起きは気合じゃなく、夜の設計図で9割決まる。" />
+              </div>
+              <div>
+                <label class="field-label" for="wizTargetInput">ターゲット</label>
+                <input id="wizTargetInput" class="input" type="text" value="${escapeHtml(wizState.target)}" placeholder="例：朝活を始めたいが三日坊主で悩んでいる30代会社員" />
+              </div>
+              <div>
+                <label class="field-label" for="wizGoalInput">ゴール</label>
+                <input id="wizGoalInput" class="input" type="text" value="${escapeHtml(wizState.goal)}" placeholder="例：今夜スマホを置く場所を変えるなど、最初の1アクションを決めてもらう" />
+              </div>
+              <div>
                 <label class="field-label" for="wizMemoInput">補足メモ・盛り込みたい話（任意 / AI生成に反映）</label>
-                <textarea id="wizMemoInput" class="textarea" rows="3" placeholder="例：二度寝した失敗談を入れたい／30代会社員向け／5分くらいの動画にしたい">${escapeHtml(wizState.memo)}</textarea>
+                <textarea id="wizMemoInput" class="textarea" rows="2" placeholder="例：二度寝した失敗談を入れたい／5分くらいの動画にしたい">${escapeHtml(wizState.memo)}</textarea>
               </div>
               <div class="wiz-footer">
                 <button class="btn" data-close="modalCreateWizard">キャンセル</button>
@@ -4866,18 +4948,23 @@
             </div>
           `;
           const titleInput = document.getElementById("wizTitleInput");
+          const punchInput = document.getElementById("wizPunchlineInput");
+          const targetInput = document.getElementById("wizTargetInput");
+          const goalInput = document.getElementById("wizGoalInput");
           const memoInput = document.getElementById("wizMemoInput");
           const syncStep1Values = () => {
             wizState.title = titleInput.value;
+            wizState.punchline = punchInput.value;
+            wizState.target = targetInput.value;
+            wizState.goal = goalInput.value;
             wizState.memo = memoInput.value;
           };
           titleInput.focus();
-          titleInput.addEventListener("input", syncStep1Values);
-          titleInput.addEventListener("change", syncStep1Values);
-          titleInput.addEventListener("compositionend", syncStep1Values);
-          memoInput.addEventListener("input", syncStep1Values);
-          memoInput.addEventListener("change", syncStep1Values);
-          memoInput.addEventListener("compositionend", syncStep1Values);
+          [titleInput, punchInput, targetInput, goalInput, memoInput].forEach((el) => {
+            el.addEventListener("input", syncStep1Values);
+            el.addEventListener("change", syncStep1Values);
+            el.addEventListener("compositionend", syncStep1Values);
+          });
           titleInput.addEventListener("keydown", (e) => {
             if (e.key === "Enter" && !e.isComposing) {
               e.preventDefault();
@@ -4898,7 +4985,7 @@
         } else if (wizState.step === 2) {
           const cardsHtml = state.contentTemplates.map((tpl) => {
             const isSel = wizState.selectedTplId === tpl.id;
-            const flow = (tpl.blocks || []).map((b) => b.title).join(" → ");
+            const flow = (tpl.blocks || []).map((b) => resolveContentTemplateBlock(b).title).join(" → ");
             return `
               <div class="tpl-card wiz-tpl-card ${isSel ? "selected" : ""}" data-wiz-select-tpl="${escapeHtml(tpl.id)}">
                 <div class="tpl-card-head">
@@ -4954,7 +5041,11 @@
           });
           document.getElementById("btnWizToStep3").addEventListener("click", () => {
             const tpl = getSelectedWizardTemplate();
-            wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo, wizState.useProfile);
+            wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo, wizState.useProfile, {
+              punchline: wizState.punchline,
+              target: wizState.target,
+              goal: wizState.goal
+            });
             wizState.step = 3;
             renderWizard();
           });
@@ -4962,7 +5053,11 @@
           const tpl = getSelectedWizardTemplate();
           const tplLabel = tpl ? tpl.name : "テンプレなし（自由構成）";
           if (!wizState.promptText) {
-            wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo, wizState.useProfile);
+            wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo, wizState.useProfile, {
+              punchline: wizState.punchline,
+              target: wizState.target,
+              goal: wizState.goal
+            });
           }
           const pStats = getProfileStats();
           const savedKey = loadGeminiApiKey();
@@ -5082,7 +5177,11 @@
           if (useProfileCheck) {
             useProfileCheck.addEventListener("change", (e) => {
               wizState.useProfile = !!e.target.checked;
-              wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo, wizState.useProfile);
+              wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo, wizState.useProfile, {
+                punchline: wizState.punchline,
+                target: wizState.target,
+                goal: wizState.goal
+              });
               promptArea.value = wizState.promptText;
             });
           }
@@ -5324,6 +5423,9 @@
             mode: "update",
             step: 3,
             title: existingContent.title || "無題の企画",
+            punchline: existingContent.punchline || "",
+            target: existingContent.target || "",
+            goal: existingContent.goal || "",
             memo: "",
             selectedTplId: matchedTpl ? matchedTpl.id : "__none__",
             useProfile: true,
@@ -5332,12 +5434,19 @@
             targetContentId: existingContent.id,
             isGenerating: false
           };
-          wizState.promptText = buildAiPrompt(wizState.title, matchedTpl || null, "", true);
+          wizState.promptText = buildAiPrompt(wizState.title, matchedTpl || null, "", true, {
+            punchline: wizState.punchline,
+            target: wizState.target,
+            goal: wizState.goal
+          });
         } else {
           wizState = {
             mode: "create",
             step: 1,
             title: "",
+            punchline: "",
+            target: "",
+            goal: "",
             memo: "",
             selectedTplId: state.contentTemplates[0] ? state.contentTemplates[0].id : "__none__",
             useProfile: true,
@@ -5595,14 +5704,7 @@
         return {
           name: "",
           desc: "",
-          target: "",
-          goal: "",
-          punchline: "",
-          blocks: [
-            { title: "導入", role: "フック", seconds: 40, talks: [{ title: "導入の要点", items: [""] }] },
-            { title: "本論", role: "本論", seconds: 120, talks: [{ title: "本論の要点", items: [""] }] },
-            { title: "まとめ", role: "まとめ", seconds: 50, talks: [{ title: "まとめの要点", items: [""] }] }
-          ]
+          blocks: []
         };
       }
 
@@ -5648,14 +5750,8 @@
         if (!manageContentDraft) return;
         const nameEl = document.getElementById("mcName");
         const descEl = document.getElementById("mcDesc");
-        const targetEl = document.getElementById("mcTarget");
-        const goalEl = document.getElementById("mcGoal");
-        const punchEl = document.getElementById("mcPunch");
         if (nameEl) manageContentDraft.name = nameEl.value;
         if (descEl) manageContentDraft.desc = descEl.value;
-        if (targetEl) manageContentDraft.target = targetEl.value;
-        if (goalEl) manageContentDraft.goal = goalEl.value;
-        if (punchEl) manageContentDraft.punchline = punchEl.value;
       }
 
       function renderManageModal() {
@@ -5668,34 +5764,37 @@
             manageContentDraft = createDefaultContentDraft();
           }
           const isEditing = Boolean(editingContentTplId);
-          const blockRowsHtml = (manageContentDraft.blocks || []).map((b, idx) => `
-            <div class="ctpl-block-row">
-              <span class="block-index">${idx + 1}</span>
-              <input type="text" class="input input-name" value="${escapeHtml(b.title || "")}" placeholder="ブロック名（例：結論）" data-ctpl-b-field="title" data-ctpl-b-idx="${idx}" />
-              <input type="number" min="0" step="10" class="input input-sec" value="${Number(b.seconds) || 60}" title="目安秒数" data-ctpl-b-field="seconds" data-ctpl-b-idx="${idx}" />
-              <span style="font-size:11px; color:var(--text-muted);">秒</span>
-              <button type="button" class="btn-icon" title="上へ" data-move-ctpl-b="up" data-ctpl-b-idx="${idx}">↑</button>
-              <button type="button" class="btn-icon" title="下へ" data-move-ctpl-b="down" data-ctpl-b-idx="${idx}">↓</button>
-              <button type="button" class="btn-icon btn-danger" title="削除" data-del-ctpl-b="${idx}">×</button>
-            </div>
-          `).join("");
+          const blockRowsHtml = (manageContentDraft.blocks || []).map((b, idx) => {
+            const resolved = resolveContentTemplateBlock(b);
+            return `
+              <div class="ctpl-block-row">
+                <div class="ctpl-block-row-info">
+                  <span class="block-index">${idx + 1}</span>
+                  <span>${escapeHtml(resolved.title)}</span>
+                  ${resolved.groups.map((g) => `<span class="tpl-tag">${escapeHtml(g)}</span>`).join("")}
+                  <span style="font-size:11px; color:var(--text-muted); font-weight:500;">目安 ${resolved.seconds}秒</span>
+                </div>
+                <div class="manage-item-actions">
+                  <button type="button" class="btn-icon" title="上へ" data-move-ctpl-b="up" data-ctpl-b-idx="${idx}">↑</button>
+                  <button type="button" class="btn-icon" title="下へ" data-move-ctpl-b="down" data-ctpl-b-idx="${idx}">↓</button>
+                  <button type="button" class="btn-icon btn-danger" title="削除" data-del-ctpl-b="${idx}">×</button>
+                </div>
+              </div>
+            `;
+          }).join("");
 
           body.innerHTML = `
-            ${presetsDatalist}
             <div class="tpl-form ${isEditing ? "is-editing" : ""}">
               <div style="font-size:13px; font-weight:700;">${isEditing ? `コンテンツテンプレを編集：${escapeHtml(manageContentDraft.name)}` : "新しいコンテンツテンプレを追加"}</div>
               <input id="mcName" class="input" value="${escapeHtml(manageContentDraft.name)}" placeholder="テンプレ名（例：朝活Q&A型）" />
               <input id="mcDesc" class="input" value="${escapeHtml(manageContentDraft.desc)}" placeholder="簡単な説明" />
-              <div class="form-row-2">
-                <input id="mcTarget" class="input" value="${escapeHtml(manageContentDraft.target)}" placeholder="ターゲット（任意）" />
-                <input id="mcGoal" class="input" value="${escapeHtml(manageContentDraft.goal)}" placeholder="ゴール（任意）" />
-              </div>
-              <input id="mcPunch" class="input" value="${escapeHtml(manageContentDraft.punchline)}" placeholder="パンチライン（任意）" />
               <div>
-                <div class="field-label">構成ブロック（名前・目安秒数）</div>
-                <div class="ctpl-blocks-editor">${blockRowsHtml}</div>
-                <div style="margin-top:6px;">
-                  <button type="button" class="btn btn-xs" id="btnAddCtplBlockRow">＋ ブロック行を追加</button>
+                <div class="field-label">構成ブロック（ブロックテンプレから選択）</div>
+                <div class="ctpl-blocks-editor">
+                  ${blockRowsHtml || `<div style="font-size:12px; color:var(--text-muted); padding:6px 2px;">まだブロックが選択されていません。下のプルダウンから追加してください。</div>`}
+                </div>
+                <div style="margin-top:8px;">
+                  <select id="mcAddBlockSelect" class="select" aria-label="構成ブロックを追加">${buildBlockTypeSelectOptionsHtml([], "＋ ブロックテンプレから追加...")}</select>
                 </div>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -5704,18 +5803,22 @@
               </div>
             </div>
             <div class="manage-list">
-              ${state.contentTemplates.map((tpl) => `
-                <div class="manage-item">
-                  <div>
-                    <div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.name)}</div>
-                    <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(tpl.desc || "")}（${(tpl.blocks || []).length}ブロック）</div>
+              ${state.contentTemplates.map((tpl) => {
+                const flowText = (tpl.blocks || []).map((b) => resolveContentTemplateBlock(b).title).join(" → ");
+                return `
+                  <div class="manage-item">
+                    <div>
+                      <div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.name)}</div>
+                      <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(tpl.desc || "")}（${(tpl.blocks || []).length}ブロック）</div>
+                      ${flowText ? `<div class="wiz-block-flow" style="margin-top:3px;">${escapeHtml(flowText)}</div>` : ""}
+                    </div>
+                    <div class="manage-item-actions">
+                      <button type="button" class="btn btn-xs btn-blue" data-edit-ctpl="${escapeHtml(tpl.id)}">編集</button>
+                      <button type="button" class="btn btn-xs btn-danger" data-del-ctpl="${escapeHtml(tpl.id)}">削除</button>
+                    </div>
                   </div>
-                  <div class="manage-item-actions">
-                    <button type="button" class="btn btn-xs btn-blue" data-edit-ctpl="${escapeHtml(tpl.id)}">編集</button>
-                    <button type="button" class="btn btn-xs btn-danger" data-del-ctpl="${escapeHtml(tpl.id)}">削除</button>
-                  </div>
-                </div>
-              `).join("")}
+                `;
+              }).join("")}
             </div>
           `;
         } else if (manageActiveTab === "block") {
@@ -5857,6 +5960,21 @@
       });
 
       document.getElementById("manageModalBody").addEventListener("change", (e) => {
+        if (e.target.id === "mcAddBlockSelect" && manageContentDraft) {
+          const btId = e.target.value.trim();
+          if (!btId) return;
+          const bt = state.blockTemplates.find((x) => x.id === btId);
+          if (!bt) return;
+          syncContentDraftFromDom();
+          manageContentDraft.blocks.push({
+            blockTemplateId: bt.id,
+            title: bt.title,
+            seconds: Number(bt.seconds) || 60,
+            talks: Array.isArray(bt.talks) && bt.talks.length ? clone(bt.talks) : [{ title: bt.title, items: [""] }]
+          });
+          renderManageModal();
+          return;
+        }
         if (e.target.id === "mtBlockTagSelect" && manageTalkDraft) {
           const val = e.target.value.trim();
           if (!val) return;
@@ -5918,12 +6036,6 @@
         }
 
         // Content Template block row operations
-        if (e.target.id === "btnAddCtplBlockRow") {
-          syncContentDraftFromDom();
-          manageContentDraft.blocks.push({ title: "", role: "", seconds: 60, talks: [{ title: "", items: [""] }] });
-          renderManageModal();
-          return;
-        }
         const moveCtplB = e.target.closest("[data-move-ctpl-b]");
         if (moveCtplB && manageContentDraft) {
           syncContentDraftFromDom();
@@ -5942,9 +6054,6 @@
           syncContentDraftFromDom();
           const idx = Number(delCtplB.getAttribute("data-del-ctpl-b"));
           manageContentDraft.blocks.splice(idx, 1);
-          if (!manageContentDraft.blocks.length) {
-            manageContentDraft.blocks.push({ title: "導入", role: "", seconds: 60, talks: [{ title: "", items: [""] }] });
-          }
           renderManageModal();
           return;
         }
@@ -5954,28 +6063,27 @@
           syncContentDraftFromDom();
           const name = (manageContentDraft.name || "").trim();
           if (!name) return showToast("テンプレ名を入力してください");
-          const cleanBlocks = (manageContentDraft.blocks || [])
-            .filter((b) => (b.title || "").trim() !== "")
-            .map((b) => ({
-              title: b.title.trim(),
-              role: (b.role || "").trim(),
-              seconds: Number(b.seconds) || 60,
-              talks: Array.isArray(b.talks) && b.talks.length
-                ? clone(b.talks)
-                : [{ title: b.title.trim() + "の要点", items: [""] }]
-            }));
-          const finalBlocks = cleanBlocks.length
-            ? cleanBlocks
-            : [{ title: "導入", role: "", seconds: 60, talks: [{ title: "導入の要点", items: [""] }] }];
+          const finalBlocks = (manageContentDraft.blocks || []).map((b) => {
+            const resolved = resolveContentTemplateBlock(b);
+            return {
+              blockTemplateId: resolved.blockTemplateId,
+              title: resolved.title,
+              seconds: resolved.seconds,
+              talks: clone(resolved.talks)
+            };
+          });
+          if (!finalBlocks.length) {
+            return showToast("構成ブロックを1つ以上選択してください");
+          }
 
           if (editingContentTplId) {
             const target = state.contentTemplates.find((x) => x.id === editingContentTplId);
             if (target) {
               target.name = name;
               target.desc = (manageContentDraft.desc || "").trim();
-              target.target = (manageContentDraft.target || "").trim();
-              target.goal = (manageContentDraft.goal || "").trim();
-              target.punchline = (manageContentDraft.punchline || "").trim();
+              delete target.target;
+              delete target.goal;
+              delete target.punchline;
               target.blocks = finalBlocks;
             }
             showToast(`コンテンツテンプレ「${name}」を更新しました`);
@@ -5984,9 +6092,6 @@
               id: uid(),
               name,
               desc: (manageContentDraft.desc || "").trim(),
-              target: (manageContentDraft.target || "").trim(),
-              goal: (manageContentDraft.goal || "").trim(),
-              punchline: (manageContentDraft.punchline || "").trim(),
               blocks: finalBlocks
             });
             showToast("コンテンツテンプレを追加しました");
@@ -6094,10 +6199,7 @@
             manageContentDraft = {
               name: tpl.name || "",
               desc: tpl.desc || "",
-              target: tpl.target || "",
-              goal: tpl.goal || "",
-              punchline: tpl.punchline || "",
-              blocks: (tpl.blocks && tpl.blocks.length ? clone(tpl.blocks) : [{ title: "導入", role: "", seconds: 60, talks: [{ title: "", items: [""] }] }])
+              blocks: Array.isArray(tpl.blocks) ? clone(tpl.blocks) : []
             };
             renderManageModal();
             body.scrollTo({ top: 0, behavior: "smooth" });
@@ -6468,8 +6570,8 @@
           try {
             const parsed = JSON.parse(String(reader.result));
             if (!parsed || !Array.isArray(parsed.contents)) throw new Error("Invalid format");
-            const contentTemplates = Array.isArray(parsed.contentTemplates) ? parsed.contentTemplates : state.contentTemplates;
             const blockTemplates = Array.isArray(parsed.blockTemplates) ? normalizeBlockTemplates(parsed.blockTemplates) : state.blockTemplates;
+            const contentTemplates = Array.isArray(parsed.contentTemplates) ? normalizeContentTemplates(parsed.contentTemplates, blockTemplates) : state.contentTemplates;
             const contents = normalizeContents(parsed.contents, contentTemplates, blockTemplates);
             state = {
               contents,
@@ -6511,9 +6613,9 @@
         }
 
         document.getElementById("tpMetaBar").innerHTML = `
+          <div class="tp-meta-item"><strong>パンチライン</strong>${escapeHtml(content.punchline || "-")}</div>
           <div class="tp-meta-item"><strong>ターゲット</strong>${escapeHtml(content.target || "-")}</div>
           <div class="tp-meta-item"><strong>ゴール</strong>${escapeHtml(content.goal || "-")}</div>
-          <div class="tp-meta-item"><strong>パンチライン</strong>${escapeHtml(content.punchline || "-")}</div>
         `;
 
         tpFlatTalks = [];
