@@ -1261,27 +1261,60 @@
       border-color: var(--accent);
     }
 
-    .talk-block-tag-input {
-      width: 108px;
-      background: var(--blue-soft);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+    .talk-tags-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .talk-tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px 2px 9px;
       border-radius: 999px;
-      padding: 4px 9px;
       font-size: 11px;
       font-weight: 700;
+      background: var(--blue-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
       color: var(--blue);
-      outline: none;
-      flex-shrink: 0;
+      white-space: nowrap;
     }
 
-    .talk-block-tag-input::placeholder {
-      color: var(--text-subtle);
-      font-weight: 600;
+    .talk-tag-remove {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 11px;
+      line-height: 1;
+      color: var(--blue);
     }
 
-    .talk-block-tag-input:focus {
-      border-color: var(--blue);
+    .talk-tag-remove:hover {
+      background: rgba(56, 189, 248, 0.25);
+      color: var(--text);
+    }
+
+    .talk-tag-add-input {
+      width: 156px;
       background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .talk-tag-add-input:focus {
+      border-style: solid;
+      border-color: var(--blue);
     }
 
     .talk-controls {
@@ -2602,7 +2635,7 @@
         {
           id: "tt_1",
           title: "冒頭フック（問いかけ）",
-          blockTag: "フック",
+          blockTags: ["フック"],
           items: [
             "最近、自分のための時間って取れてますか？",
             "気づいたら今日もスマホを見て終わっていませんか？"
@@ -2611,7 +2644,7 @@
         {
           id: "tt_2",
           title: "不可逆な損失（時間換算）",
-          blockTag: "損失",
+          blockTags: ["損失"],
           items: [
             "毎日1時間ダラダラすると、年間で365時間＝丸15日分が消える",
             "お金は取り戻せるけど、過ぎた時間は二度と戻ってこない"
@@ -2620,7 +2653,7 @@
         {
           id: "tt_3",
           title: "夜21時のルーティン",
-          blockTag: "具体例",
+          blockTags: ["具体例"],
           items: [
             "スマホを寝室の外（リビング）で充電する",
             "明日やることを1〜2個だけメモに書く",
@@ -2630,7 +2663,7 @@
         {
           id: "tt_4",
           title: "反論先回り（忙しい人向け）",
-          blockTag: "反論処理",
+          blockTags: ["反論処理"],
           items: [
             "『残業があるから無理』って思う気持ち、すごくわかる",
             "まずは平日毎日じゃなく、週2日・15分早起きからでOK"
@@ -2639,7 +2672,7 @@
         {
           id: "tt_5",
           title: "リアルな失敗談と立て直し",
-          blockTag: "本音",
+          blockTags: ["本音", "共感"],
           items: [
             "正直、自分も寝坊して自己嫌悪になる朝は今でもある",
             "大事なのは『崩れないこと』じゃなく『翌日に戻ってこれること』"
@@ -2648,7 +2681,7 @@
         {
           id: "tt_6",
           title: "朝4時の静寂の魅力",
-          blockTag: "関心",
+          blockTags: ["関心"],
           items: [
             "誰からも連絡が来ない、1日の中で一番静かな時間",
             "余計なノイズがないから、自分が本当にやりたいことが見える"
@@ -2657,7 +2690,7 @@
         {
           id: "tt_7",
           title: "今日からできる1ステップ",
-          blockTag: "行動",
+          blockTags: ["行動"],
           items: [
             "まずは今夜、寝る時間を30分だけ前倒ししてみる",
             "できたら明日の朝、コーヒーか白湯をゆっくり飲む"
@@ -2666,7 +2699,7 @@
         {
           id: "tt_8",
           title: "自然な案内（コミュニティ・概要欄）",
-          blockTag: "導線",
+          blockTags: ["導線"],
           items: [
             "1人で早起きを続けるのがしんどいときは環境を借りるのが早い",
             "興味がある人は概要欄にまとめているので、気が向いたときに覗いてみて"
@@ -2962,6 +2995,25 @@
         return sections.join("\n\n");
       }
 
+      function normalizeBlockTags(val, fallback = "") {
+        let rawList = [];
+        if (Array.isArray(val)) {
+          rawList = val;
+        } else if (typeof val === "string") {
+          rawList = val.split(/[,、，]/);
+        } else if (fallback) {
+          rawList = Array.isArray(fallback) ? fallback : String(fallback).split(/[,、，]/);
+        }
+        return Array.from(new Set(rawList.map((s) => String(s ?? "").trim()).filter(Boolean)));
+      }
+
+      function getTalkBlockTags(talk) {
+        if (!talk) return [];
+        if (Array.isArray(talk.blockTags)) return normalizeBlockTags(talk.blockTags);
+        if (typeof talk.blockTag === "string") return normalizeBlockTags(talk.blockTag);
+        return [];
+      }
+
       function getAllBlockTagPresets() {
         const set = new Set();
         (state.blockTemplates || []).forEach((b) => {
@@ -2976,21 +3028,30 @@
           (c.blocks || []).forEach((b) => {
             if (b && (b.role || "").trim()) set.add(b.role.trim());
             (b.talks || []).forEach((t) => {
-              if (t && (t.blockTag || "").trim()) set.add(t.blockTag.trim());
+              getTalkBlockTags(t).forEach((tag) => set.add(tag));
             });
           });
         });
         (state.talkTemplates || []).forEach((t) => {
-          if (t && (t.blockTag || "").trim()) set.add(t.blockTag.trim());
+          getTalkBlockTags(t).forEach((tag) => set.add(tag));
         });
         return Array.from(set);
       }
 
       function normalizeTalkTemplates(list) {
-        const defaultTagMap = new Map(DEFAULT_TALK_TEMPLATES.map((t) => [t.id, t.blockTag || ""]));
+        const defaultTagMap = new Map(DEFAULT_TALK_TEMPLATES.map((t) => [t.id, t.blockTags || []]));
         return (list || []).map((t) => {
-          if (typeof t.blockTag === "string") return t;
-          return { ...t, blockTag: defaultTagMap.get(t.id) || "" };
+          let tags;
+          if (Array.isArray(t.blockTags)) {
+            tags = normalizeBlockTags(t.blockTags);
+          } else if (typeof t.blockTag === "string") {
+            tags = normalizeBlockTags(t.blockTag);
+          } else {
+            tags = [...(defaultTagMap.get(t.id) || [])];
+          }
+          const copy = { ...t, blockTags: tags };
+          delete copy.blockTag;
+          return copy;
         });
       }
 
@@ -3009,10 +3070,19 @@
           }
           const blocks = (c.blocks || []).map((b) => ({
             ...b,
-            talks: (b.talks || []).map((t) => ({
-              ...t,
-              blockTag: typeof t.blockTag === "string" ? t.blockTag : ((b.role || "").trim())
-            }))
+            talks: (b.talks || []).map((t) => {
+              let tags;
+              if (Array.isArray(t.blockTags)) {
+                tags = normalizeBlockTags(t.blockTags);
+              } else if (typeof t.blockTag === "string") {
+                tags = normalizeBlockTags(t.blockTag);
+              } else {
+                tags = normalizeBlockTags((b.role || "").trim());
+              }
+              const copy = { ...t, blockTags: tags };
+              delete copy.blockTag;
+              return copy;
+            })
           }));
           return { ...c, templateName, blocks };
         });
@@ -3515,20 +3585,18 @@
               </div>
             `).join("");
 
+            const talkTags = getTalkBlockTags(t);
+            const talkTagsHtml = talkTags.map((tag) => `
+              <span class="talk-tag-chip">
+                <span>${escapeHtml(tag)}</span>
+                <button type="button" class="talk-tag-remove" title="タグを削除" data-remove-talk-tag="${escapeHtml(tag)}" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">×</button>
+              </span>
+            `).join("");
+
             return `
               <div class="talk-card" data-talk-card="${escapeHtml(t.id)}">
                 <div class="talk-header">
                   <span class="talk-badge">トーク ${tIdx + 1}</span>
-                  <input
-                    type="text"
-                    class="talk-block-tag-input"
-                    list="blockTagPresets"
-                    value="${escapeHtml(t.blockTag || "")}"
-                    placeholder="ブロックタグ"
-                    title="このトークのブロックタグ（例：フック、結論、具体例）"
-                    data-talk-block-tag="${escapeHtml(t.id)}"
-                    data-block-id="${escapeHtml(b.id)}"
-                  />
                   <input
                     type="text"
                     class="talk-title-input"
@@ -3541,13 +3609,25 @@
                     class="btn-save-tpl ${isNew ? "is-new" : ""}"
                     data-save-talk-tpl="${escapeHtml(t.id)}"
                     data-block-id="${escapeHtml(b.id)}"
-                    title="このトークの見出しと箇条書きをテンプレとして保存"
+                    title="このトークの見出し・タグ・箇条書きをテンプレとして保存"
                   >★ テンプレ保存</button>
                   <div class="talk-controls">
                     <button class="btn-icon" title="トークを上へ" data-move-talk="up" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↑</button>
                     <button class="btn-icon" title="トークを下へ" data-move-talk="down" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↓</button>
                     <button class="btn-icon btn-danger" title="トークを削除" data-del-talk="${escapeHtml(t.id)}" data-b="${escapeHtml(b.id)}">✕</button>
                   </div>
+                </div>
+                <div class="talk-tags-bar">
+                  ${talkTagsHtml}
+                  <input
+                    type="text"
+                    class="talk-tag-add-input"
+                    list="blockTagPresets"
+                    placeholder="＋ ブロックタグ追加 (Enter)"
+                    title="Enterでブロックタグを追加（複数追加可）"
+                    data-add-talk-tag-input="${escapeHtml(t.id)}"
+                    data-block-id="${escapeHtml(b.id)}"
+                  />
                 </div>
                 <div class="bullet-list">${bulletsHtml}</div>
                 <div class="talk-footer">
@@ -3751,20 +3831,46 @@
 
       const editorEl = document.getElementById("editor");
 
+      function addTagsToTalk(blockId, talkId, rawValue, refocus) {
+        const content = getActiveContent();
+        if (!content) return;
+        const block = content.blocks.find((x) => x.id === blockId);
+        const talk = block && block.talks.find((x) => x.id === talkId);
+        if (!talk) return;
+        const added = normalizeBlockTags(rawValue);
+        if (!added.length) return;
+        const existing = getTalkBlockTags(talk);
+        talk.blockTags = Array.from(new Set([...existing, ...added]));
+        delete talk.blockTag;
+        saveState();
+        renderEditor();
+        if (refocus) {
+          const nextInput = editorEl.querySelector(`.talk-tag-add-input[data-add-talk-tag-input="${talkId}"][data-block-id="${blockId}"]`);
+          if (nextInput) nextInput.focus();
+        }
+      }
+
       editorEl.addEventListener("change", (e) => {
-        if (activeView !== "profile") return;
-        const aiEpId = e.target.getAttribute("data-ep-ai");
-        if (aiEpId) {
-          const ep = (state.profile.episodes || []).find((x) => x.id === aiEpId);
-          if (ep) {
-            ep.useForAi = !!e.target.checked;
-            saveState();
-            renderSummary();
+        if (activeView === "profile") {
+          const aiEpId = e.target.getAttribute("data-ep-ai");
+          if (aiEpId) {
+            const ep = (state.profile.episodes || []).find((x) => x.id === aiEpId);
+            if (ep) {
+              ep.useForAi = !!e.target.checked;
+              saveState();
+              renderSummary();
+            }
+            return;
+          }
+          if (e.target.getAttribute("data-ep-field") === "category") {
+            renderProfilePage();
           }
           return;
         }
-        if (e.target.getAttribute("data-ep-field") === "category") {
-          renderProfilePage();
+        const addTagTalkId = e.target.getAttribute("data-add-talk-tag-input");
+        if (addTagTalkId && e.target.value.trim()) {
+          const bId = e.target.getAttribute("data-block-id");
+          addTagsToTalk(bId, addTagTalkId, e.target.value, false);
         }
       });
 
@@ -3825,19 +3931,6 @@
           return;
         }
 
-        // Talk block tag
-        const tTagId = e.target.getAttribute("data-talk-block-tag");
-        if (tTagId) {
-          const bId = e.target.getAttribute("data-block-id");
-          const block = content.blocks.find((x) => x.id === bId);
-          const talk = block && block.talks.find((x) => x.id === tTagId);
-          if (talk) {
-            talk.blockTag = e.target.value;
-            saveState();
-          }
-          return;
-        }
-
         // Talk title (dynamically update ★ テンプレ保存 button state!)
         const tId = e.target.getAttribute("data-talk-title");
         if (tId) {
@@ -3870,8 +3963,17 @@
         }
       });
 
-      // Enter key on bullet item adds a new bullet item below and focuses it
+      // Enter key on bullet item or talk tag input
       editorEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && e.target.classList.contains("talk-tag-add-input") && !e.isComposing) {
+          e.preventDefault();
+          const tId = e.target.getAttribute("data-add-talk-tag-input");
+          const bId = e.target.getAttribute("data-block-id");
+          if (e.target.value.trim()) {
+            addTagsToTalk(bId, tId, e.target.value, true);
+          }
+          return;
+        }
         if (e.key === "Enter" && e.target.classList.contains("bullet-input") && !e.isComposing) {
           e.preventDefault();
           if (activeView === "profile") {
@@ -3986,6 +4088,23 @@
         const content = getActiveContent();
         if (!content) return;
 
+        // Remove a single block tag from Talk
+        const rmTalkTagBtn = e.target.closest("[data-remove-talk-tag]");
+        if (rmTalkTagBtn) {
+          const tagToRemove = rmTalkTagBtn.getAttribute("data-remove-talk-tag");
+          const bId = rmTalkTagBtn.getAttribute("data-b");
+          const tId = rmTalkTagBtn.getAttribute("data-t");
+          const block = content.blocks.find((x) => x.id === bId);
+          const talk = block && block.talks.find((x) => x.id === tId);
+          if (talk) {
+            talk.blockTags = getTalkBlockTags(talk).filter((x) => x !== tagToRemove);
+            delete talk.blockTag;
+            saveState();
+            renderEditor();
+          }
+          return;
+        }
+
         // Save Talk as Template (REQUIRED UPDATE #2)
         const saveTplBtn = e.target.closest("[data-save-talk-tpl]");
         if (saveTplBtn) {
@@ -4000,17 +4119,19 @@
             return;
           }
           const cleanItems = (talk.items || []).map((s) => String(s)).filter((s) => s.trim() !== "");
-          const cleanTag = (talk.blockTag || block.role || "").trim();
+          const talkTags = getTalkBlockTags(talk);
+          const cleanTags = talkTags.length ? talkTags : normalizeBlockTags((block.role || "").trim());
           const existing = state.talkTemplates.find((tpl) => (tpl.title || "").trim() === cleanTitle);
           if (existing) {
             existing.items = cleanItems.length ? cleanItems : [""];
-            existing.blockTag = cleanTag;
+            existing.blockTags = cleanTags;
+            delete existing.blockTag;
             showToast(`「${cleanTitle}」のトークテンプレを更新しました`);
           } else {
             state.talkTemplates.unshift({
               id: uid(),
               title: cleanTitle,
-              blockTag: cleanTag,
+              blockTags: cleanTags,
               items: cleanItems.length ? cleanItems : [""]
             });
             showToast(`「${cleanTitle}」をトークテンプレに保存しました`);
@@ -4073,7 +4194,7 @@
             block.talks.push({
               id: uid(),
               title: "",
-              blockTag: (block.role || block.title || "").trim(),
+              blockTags: normalizeBlockTags((block.role || block.title || "").trim()),
               items: [""]
             });
             saveState();
@@ -4363,7 +4484,7 @@
             return {
               id: uid(),
               title: String((t && t.title) || "").trim(),
-              blockTag: String((t && t.blockTag) || blockRole).trim(),
+              blockTags: normalizeBlockTags((t && (t.blockTags !== undefined ? t.blockTags : t.blockTag)), blockRole),
               items
             };
           });
@@ -4403,13 +4524,13 @@
             talks: (b.talks || []).map((t) => ({
               id: uid(),
               title: t.title || "トーク",
-              blockTag: (t.blockTag || b.role || "").trim(),
+              blockTags: normalizeBlockTags((t.blockTags !== undefined ? t.blockTags : t.blockTag), (b.role || "").trim()),
               items: Array.isArray(t.items) && t.items.length ? [...t.items] : [""]
             }))
           }));
         } else {
           blocks = [
-            { id: uid(), title: "オープニング", role: "フック", seconds: 40, talks: [{ id: uid(), title: "", blockTag: "フック", items: [""] }] }
+            { id: uid(), title: "オープニング", role: "フック", seconds: 40, talks: [{ id: uid(), title: "", blockTags: ["フック"], items: [""] }] }
           ];
         }
 
@@ -5053,7 +5174,7 @@
           talks: (tpl.talks && tpl.talks.length ? tpl.talks : [{ title: tpl.title, items: [""] }]).map((t) => ({
             id: uid(),
             title: t.title || "",
-            blockTag: (t.blockTag || tpl.role || "").trim(),
+            blockTags: normalizeBlockTags((t.blockTags !== undefined ? t.blockTags : t.blockTag), (tpl.role || "").trim()),
             items: Array.isArray(t.items) && t.items.length ? [...t.items] : [""]
           }))
         });
@@ -5076,15 +5197,15 @@
             : "トークテンプレから追加";
         }
 
-        const usedTags = Array.from(new Set(state.talkTemplates.map((t) => (t.blockTag || "").trim()).filter(Boolean)));
-        const hasUntagged = state.talkTemplates.some((t) => !(t.blockTag || "").trim());
+        const usedTags = Array.from(new Set(state.talkTemplates.flatMap((t) => getTalkBlockTags(t))));
+        const hasUntagged = state.talkTemplates.some((t) => getTalkBlockTags(t).length === 0);
         const filterTags = Array.from(new Set(["すべて", ...usedTags, ...(hasUntagged ? ["タグなし"] : [])]));
         talkFilterTags = talkFilterTags.filter((tag) => tag !== "すべて" && filterTags.includes(tag));
 
         const countForTag = (tag) => {
           if (tag === "すべて") return state.talkTemplates.length;
-          if (tag === "タグなし") return state.talkTemplates.filter((t) => !(t.blockTag || "").trim()).length;
-          return state.talkTemplates.filter((t) => (t.blockTag || "").trim() === tag).length;
+          if (tag === "タグなし") return state.talkTemplates.filter((t) => getTalkBlockTags(t).length === 0).length;
+          return state.talkTemplates.filter((t) => getTalkBlockTags(t).includes(tag)).length;
         };
 
         const filtersEl = document.getElementById("talkTplFilters");
@@ -5098,20 +5219,20 @@
         const q = (document.getElementById("talkTplSearch").value || "").trim().toLowerCase();
         const filtered = state.talkTemplates
           .filter((t) => {
-            const tTag = (t.blockTag || "").trim();
+            const tags = getTalkBlockTags(t);
             const matchTag = talkFilterTags.length === 0
               ? true
-              : talkFilterTags.some((sel) => (sel === "タグなし" ? !tTag : tTag === sel));
+              : talkFilterTags.some((sel) => (sel === "タグなし" ? tags.length === 0 : tags.includes(sel)));
             const matchQ = !q ||
               (t.title || "").toLowerCase().includes(q) ||
-              tTag.toLowerCase().includes(q) ||
+              tags.some((tg) => tg.toLowerCase().includes(q)) ||
               (t.items || []).some((i) => String(i || "").toLowerCase().includes(q));
             return matchTag && matchQ;
           })
           .sort((a, b) => {
             if (!targetRole) return 0;
-            const am = (a.blockTag || "").trim() === targetRole ? 1 : 0;
-            const bm = (b.blockTag || "").trim() === targetRole ? 1 : 0;
+            const am = getTalkBlockTags(a).includes(targetRole) ? 1 : 0;
+            const bm = getTalkBlockTags(b).includes(targetRole) ? 1 : 0;
             return bm - am;
           });
 
@@ -5121,14 +5242,13 @@
           return;
         }
         grid.innerHTML = filtered.map((t) => {
-          const tTag = (t.blockTag || "").trim();
-          const isMatch = targetRole && tTag === targetRole;
+          const tags = getTalkBlockTags(t);
           return `
             <div class="tpl-card">
               <div class="tpl-card-head">
                 <div class="tpl-card-title">${escapeHtml(t.title)}</div>
                 <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
-                  ${tTag ? `<span class="tpl-tag ${isMatch ? "amber" : ""}">${escapeHtml(tTag)}</span>` : ""}
+                  ${tags.map((tg) => `<span class="tpl-tag ${targetRole && tg === targetRole ? "amber" : ""}">${escapeHtml(tg)}</span>`).join("")}
                 </div>
               </div>
               <ul class="tpl-bullets">
@@ -5170,10 +5290,11 @@
         const block = content && content.blocks.find((x) => x.id === targetBlockIdForTalkTpl);
         const tpl = state.talkTemplates.find((x) => x.id === btn.getAttribute("data-use-talk-tpl"));
         if (!block || !tpl) return;
+        const tplTags = getTalkBlockTags(tpl);
         block.talks.push({
           id: uid(),
           title: tpl.title,
-          blockTag: (tpl.blockTag || block.role || "").trim(),
+          blockTags: tplTags.length ? [...tplTags] : normalizeBlockTags((block.role || "").trim()),
           items: Array.isArray(tpl.items) && tpl.items.length ? [...tpl.items] : [""]
         });
         saveState();
@@ -5184,6 +5305,7 @@
 
       /* Template Management Modal (3 Tabs: Content / Block / Talk, Create & Edit) */
       let manageContentDraft = null;
+      let manageTalkDraft = null;
 
       function createDefaultContentDraft() {
         return {
@@ -5200,12 +5322,25 @@
         };
       }
 
+      function createDefaultTalkDraft() {
+        return { title: "", blockTags: [], itemsText: "" };
+      }
+
       function resetManageEditState() {
         editingContentTplId = null;
         editingContentTplBlocks = [];
         manageContentDraft = null;
         editingBlockTplId = null;
         editingTalkTplId = null;
+        manageTalkDraft = null;
+      }
+
+      function syncTalkDraftFromDom() {
+        if (!manageTalkDraft) return;
+        const titleEl = document.getElementById("mtTitle");
+        const itemsEl = document.getElementById("mtItems");
+        if (titleEl) manageTalkDraft.title = titleEl.value;
+        if (itemsEl) manageTalkDraft.itemsText = itemsEl.value;
       }
 
       function syncContentDraftFromDom() {
@@ -5324,40 +5459,55 @@
             </div>
           `;
         } else {
-          const editTarget = editingTalkTplId ? state.talkTemplates.find((x) => x.id === editingTalkTplId) : null;
-          const isEditing = Boolean(editTarget);
-          const itemsText = editTarget && Array.isArray(editTarget.items) ? editTarget.items.join("\n") : "";
+          if (!manageTalkDraft) {
+            manageTalkDraft = createDefaultTalkDraft();
+          }
+          const isEditing = Boolean(editingTalkTplId);
+          const draftTagsHtml = (manageTalkDraft.blockTags || []).map((tag) => `
+            <span class="talk-tag-chip">
+              <span>${escapeHtml(tag)}</span>
+              <button type="button" class="talk-tag-remove" title="タグを削除" data-rm-mt-tag="${escapeHtml(tag)}">×</button>
+            </span>
+          `).join("");
 
           body.innerHTML = `
             ${presetsDatalist}
             <div class="tpl-form ${isEditing ? "is-editing" : ""}">
-              <div style="font-size:13px; font-weight:700;">${isEditing ? `トークテンプレを編集：${escapeHtml(editTarget.title)}` : "新しいトークテンプレを追加"}</div>
-              <div class="form-row-2">
-                <input id="mtTitle" class="input" value="${escapeHtml(isEditing ? editTarget.title : "")}" placeholder="トークの見出し（例：コメント返信コーナー）" />
-                <input id="mtBlockTag" class="input" list="manageBlockTagPresets" value="${escapeHtml(isEditing ? (editTarget.blockTag || "") : "")}" placeholder="ブロックタグ（例：フック、結論、具体例）" />
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `トークテンプレを編集：${escapeHtml(manageTalkDraft.title)}` : "新しいトークテンプレを追加"}</div>
+              <input id="mtTitle" class="input" value="${escapeHtml(manageTalkDraft.title)}" placeholder="トークの見出し（例：コメント返信コーナー）" />
+              <div>
+                <div class="field-label">ブロックタグ（複数追加可・Enterで追加）</div>
+                <div class="talk-tags-bar" style="margin-bottom:0;">
+                  ${draftTagsHtml}
+                  <input id="mtBlockTagInput" type="text" class="talk-tag-add-input" list="manageBlockTagPresets" placeholder="＋ タグを入力 (Enter)" />
+                  <button type="button" class="btn btn-xs" id="btnAddMtTag">＋ 追加</button>
+                </div>
               </div>
-              <textarea id="mtItems" class="textarea" rows="3" placeholder="箇条書きの初期項目（改行区切り）">${escapeHtml(itemsText)}</textarea>
+              <textarea id="mtItems" class="textarea" rows="3" placeholder="箇条書きの初期項目（改行区切り）">${escapeHtml(manageTalkDraft.itemsText)}</textarea>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-primary" id="btnSaveTalkTpl">${isEditing ? "変更を保存" : "＋ トークテンプレを追加"}</button>
                 ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
               </div>
             </div>
             <div class="manage-list">
-              ${state.talkTemplates.map((t) => `
-                <div class="manage-item">
-                  <div>
-                    <div style="font-weight:700; font-size:13px;">
-                      ${escapeHtml(t.title)}
-                      ${(t.blockTag || "").trim() ? `<span class="tpl-tag">${escapeHtml(t.blockTag.trim())}</span>` : ""}
+              ${state.talkTemplates.map((t) => {
+                const tags = getTalkBlockTags(t);
+                return `
+                  <div class="manage-item">
+                    <div>
+                      <div style="font-weight:700; font-size:13px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                        <span>${escapeHtml(t.title)}</span>
+                        ${tags.map((tg) => `<span class="tpl-tag">${escapeHtml(tg)}</span>`).join("")}
+                      </div>
+                      <div style="font-size:12px; color:var(--text-muted);">${(t.items || []).map((i) => "・" + escapeHtml(i)).join(" / ")}</div>
                     </div>
-                    <div style="font-size:12px; color:var(--text-muted);">${(t.items || []).map((i) => "・" + escapeHtml(i)).join(" / ")}</div>
+                    <div class="manage-item-actions">
+                      <button type="button" class="btn btn-xs btn-blue" data-edit-ttpl="${escapeHtml(t.id)}">編集</button>
+                      <button type="button" class="btn btn-xs btn-danger" data-del-ttpl="${escapeHtml(t.id)}">削除</button>
+                    </div>
                   </div>
-                  <div class="manage-item-actions">
-                    <button type="button" class="btn btn-xs btn-blue" data-edit-ttpl="${escapeHtml(t.id)}">編集</button>
-                    <button type="button" class="btn btn-xs btn-danger" data-del-ttpl="${escapeHtml(t.id)}">削除</button>
-                  </div>
-                </div>
-              `).join("")}
+                `;
+              }).join("")}
             </div>
           `;
         }
@@ -5383,8 +5533,41 @@
         }
       });
 
+      document.getElementById("manageModalBody").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && e.target.id === "mtBlockTagInput" && !e.isComposing) {
+          e.preventDefault();
+          const val = e.target.value.trim();
+          if (!val || !manageTalkDraft) return;
+          syncTalkDraftFromDom();
+          manageTalkDraft.blockTags = Array.from(new Set([...manageTalkDraft.blockTags, ...normalizeBlockTags(val)]));
+          renderManageModal();
+          const nextIn = document.getElementById("mtBlockTagInput");
+          if (nextIn) nextIn.focus();
+        }
+      });
+
       document.getElementById("manageModalBody").addEventListener("click", (e) => {
         const body = document.getElementById("manageModalBody");
+
+        if (e.target.id === "btnAddMtTag" && manageTalkDraft) {
+          syncTalkDraftFromDom();
+          const tagIn = document.getElementById("mtBlockTagInput");
+          const val = tagIn ? tagIn.value.trim() : "";
+          if (!val) return;
+          manageTalkDraft.blockTags = Array.from(new Set([...manageTalkDraft.blockTags, ...normalizeBlockTags(val)]));
+          renderManageModal();
+          const nextIn = document.getElementById("mtBlockTagInput");
+          if (nextIn) nextIn.focus();
+          return;
+        }
+        const rmMtTag = e.target.closest("[data-rm-mt-tag]");
+        if (rmMtTag && manageTalkDraft) {
+          syncTalkDraftFromDom();
+          const tg = rmMtTag.getAttribute("data-rm-mt-tag");
+          manageTalkDraft.blockTags = (manageTalkDraft.blockTags || []).filter((x) => x !== tg);
+          renderManageModal();
+          return;
+        }
 
         if (e.target.id === "btnCancelManageEdit") {
           resetManageEditState();
@@ -5519,10 +5702,13 @@
 
         // Save (Add or Update) Talk Template
         if (e.target.id === "btnSaveTalkTpl") {
-          const title = (document.getElementById("mtTitle").value || "").trim();
+          syncTalkDraftFromDom();
+          const title = (manageTalkDraft ? manageTalkDraft.title : "").trim();
           if (!title) return showToast("トークの見出しを入力してください");
-          const blockTag = (document.getElementById("mtBlockTag").value || "").trim();
-          const items = (document.getElementById("mtItems").value || "")
+          const pendingTagEl = document.getElementById("mtBlockTagInput");
+          const pendingTags = pendingTagEl ? normalizeBlockTags(pendingTagEl.value) : [];
+          const blockTags = Array.from(new Set([...(manageTalkDraft ? manageTalkDraft.blockTags : []), ...pendingTags]));
+          const items = (manageTalkDraft ? manageTalkDraft.itemsText : "")
             .split("\n").map((s) => s.trim()).filter(Boolean);
           const cleanItems = items.length ? items : [""];
 
@@ -5530,7 +5716,8 @@
             const target = state.talkTemplates.find((x) => x.id === editingTalkTplId);
             if (target) {
               target.title = title;
-              target.blockTag = blockTag;
+              target.blockTags = blockTags;
+              delete target.blockTag;
               target.items = cleanItems;
             }
             showToast(`トークテンプレ「${title}」を更新しました`);
@@ -5538,7 +5725,7 @@
             state.talkTemplates.unshift({
               id: uid(),
               title,
-              blockTag,
+              blockTags,
               items: cleanItems
             });
             showToast("トークテンプレを追加しました");
@@ -5578,9 +5765,17 @@
         }
         const editT = e.target.closest("[data-edit-ttpl]");
         if (editT) {
-          editingTalkTplId = editT.getAttribute("data-edit-ttpl");
-          renderManageModal();
-          body.scrollTo({ top: 0, behavior: "smooth" });
+          const tpl = state.talkTemplates.find((x) => x.id === editT.getAttribute("data-edit-ttpl"));
+          if (tpl) {
+            editingTalkTplId = tpl.id;
+            manageTalkDraft = {
+              title: tpl.title || "",
+              blockTags: getTalkBlockTags(tpl),
+              itemsText: Array.isArray(tpl.items) ? tpl.items.join("\n") : ""
+            };
+            renderManageModal();
+            body.scrollTo({ top: 0, behavior: "smooth" });
+          }
           return;
         }
 
