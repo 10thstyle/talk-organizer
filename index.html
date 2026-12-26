@@ -1122,27 +1122,12 @@
       margin-bottom: 0;
     }
 
-    .field-tpl-controls {
-      display: flex;
+    .field-label-inline {
+      display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
       min-width: 0;
-    }
-
-    .field-tpl-select {
-      width: auto;
-      max-width: 240px;
-      padding: 4px 8px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-
-    .field-tpl-select-full {
-      width: 100%;
-      padding: 5px 9px;
-      font-size: 12px;
-      margin-bottom: 6px;
     }
 
     .input, .textarea, .select {
@@ -1155,6 +1140,23 @@
       color: var(--text);
       outline: none;
       transition: border-color var(--transition);
+    }
+
+    .select.field-tpl-select {
+      width: auto;
+      max-width: 190px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.3;
+      border-radius: 6px;
+    }
+
+    .select.field-tpl-select-full {
+      width: 100%;
+      padding: 4px 8px;
+      font-size: 11px;
+      margin-bottom: 6px;
     }
 
     .textarea {
@@ -2796,49 +2798,17 @@
       ];
 
       const DEFAULT_TARGET_TEMPLATES = [
-        {
-          id: "tgt_1",
-          label: "三日坊主で悩む30代会社員",
-          text: "朝活を始めたいが三日坊主で悩んでいる30代会社員"
-        },
-        {
-          id: "tgt_2",
-          label: "早起きをサボりがちな過去の自分",
-          text: "毎日が仕事と疲労で終わり、早起きをサボりがちな過去の自分のような30代"
-        },
-        {
-          id: "tgt_3",
-          label: "夜更かしスマホをやめたい人",
-          text: "つい夜更かししてスマホを見てしまい、翌朝後悔している人"
-        },
-        {
-          id: "tgt_4",
-          label: "自分の時間が取れていない人",
-          text: "仕事や家庭に追われて、自分のための時間がまったく取れていない人"
-        }
+        { id: "tgt_1", text: "三日坊主で悩む30代会社員" },
+        { id: "tgt_2", text: "早起きをサボりがちな過去の自分" },
+        { id: "tgt_3", text: "夜更かしスマホをやめたい人" },
+        { id: "tgt_4", text: "自分の時間が取れていない人" }
       ];
 
       const DEFAULT_GOAL_TEMPLATES = [
-        {
-          id: "gol_1",
-          label: "今夜の1アクションを決める",
-          text: "今夜スマホを置く場所を変えるなど、最初の1アクションを決めてもらう"
-        },
-        {
-          id: "gol_2",
-          label: "明日4時に起きる理由を取り戻す",
-          text: "「やめることの方が怖い」と気づき、明日また朝4時に起きる理由を取り戻してもらう"
-        },
-        {
-          id: "gol_3",
-          label: "完璧主義を手放して再開する",
-          text: "毎日完璧じゃなくても翌日に戻ればOKだと安心し、気楽に早起きを再開してもらう"
-        },
-        {
-          id: "gol_4",
-          label: "環境やコミュニティに興味を持つ",
-          text: "1人で頑張らず環境を使う選択肢に気づき、概要欄やコミュニティを覗いてみたくなる"
-        }
+        { id: "gol_1", text: "今夜の1アクションを決める" },
+        { id: "gol_2", text: "明日4時に起きる理由を取り戻す" },
+        { id: "gol_3", text: "完璧主義を手放して再開する" },
+        { id: "gol_4", text: "環境やコミュニティに興味を持つ" }
       ];
 
       function createSampleContent() {
@@ -3574,12 +3544,10 @@
         return arr
           .map((item) => {
             if (!item || typeof item !== "object") return null;
-            const text = String(item.text || "").trim();
+            const text = String(item.label || item.text || "").trim();
             if (!text) return null;
-            const label = String(item.label || "").trim();
             return {
               id: item.id || uid(),
-              label,
               text
             };
           })
@@ -3587,9 +3555,7 @@
       }
 
       function getSimpleTextTplDisplay(tpl) {
-        const label = (tpl && tpl.label ? String(tpl.label).trim() : "");
-        const text = (tpl && tpl.text ? String(tpl.text).trim() : "");
-        if (label) return label;
+        const text = (tpl && (tpl.text || tpl.label) ? String(tpl.text || tpl.label).trim() : "");
         return text.length > 34 ? text.slice(0, 34) + "…" : text;
       }
 
@@ -3630,7 +3596,6 @@
         }
         const newTpl = {
           id: uid(),
-          label: "",
           text: cleanText
         };
         state[listKey].unshift(newTpl);
@@ -5276,33 +5241,33 @@
               </div>
               <div>
                 <div class="field-label-row">
-                  <label class="field-label" for="wizTargetInput">ターゲット</label>
-                  <div class="field-tpl-controls">
-                    <select id="wizTargetTplSelect" class="select field-tpl-select" aria-label="ターゲットテンプレから選択">${buildSimpleTextTplOptionsHtml(state.targetTemplates, "テンプレから選ぶ...")}</select>
-                    <button
-                      type="button"
-                      class="btn-save-tpl ${isTargetTextNew(wizState.target) ? "is-new" : ""}"
-                      id="btnWizSaveTargetTpl"
-                      title="入力したターゲットをテンプレとして保存"
-                    >★ テンプレ保存</button>
+                  <div class="field-label-inline">
+                    <label class="field-label" for="wizTargetInput">ターゲット</label>
+                    <select id="wizTargetTplSelect" class="select field-tpl-select" aria-label="ターゲットテンプレから選択">${buildSimpleTextTplOptionsHtml(state.targetTemplates, "テンプレから選ぶ")}</select>
                   </div>
+                  <button
+                    type="button"
+                    class="btn-save-tpl ${isTargetTextNew(wizState.target) ? "is-new" : ""}"
+                    id="btnWizSaveTargetTpl"
+                    title="入力したターゲットをテンプレとして保存"
+                  >★ テンプレ保存</button>
                 </div>
-                <input id="wizTargetInput" class="input" type="text" value="${escapeHtml(wizState.target)}" placeholder="例：朝活を始めたいが三日坊主で悩んでいる30代会社員" />
+                <input id="wizTargetInput" class="input" type="text" value="${escapeHtml(wizState.target)}" placeholder="例：三日坊主で悩む30代会社員" />
               </div>
               <div>
                 <div class="field-label-row">
-                  <label class="field-label" for="wizGoalInput">ゴール</label>
-                  <div class="field-tpl-controls">
-                    <select id="wizGoalTplSelect" class="select field-tpl-select" aria-label="ゴールテンプレから選択">${buildSimpleTextTplOptionsHtml(state.goalTemplates, "テンプレから選ぶ...")}</select>
-                    <button
-                      type="button"
-                      class="btn-save-tpl ${isGoalTextNew(wizState.goal) ? "is-new" : ""}"
-                      id="btnWizSaveGoalTpl"
-                      title="入力したゴールをテンプレとして保存"
-                    >★ テンプレ保存</button>
+                  <div class="field-label-inline">
+                    <label class="field-label" for="wizGoalInput">ゴール</label>
+                    <select id="wizGoalTplSelect" class="select field-tpl-select" aria-label="ゴールテンプレから選択">${buildSimpleTextTplOptionsHtml(state.goalTemplates, "テンプレから選ぶ")}</select>
                   </div>
+                  <button
+                    type="button"
+                    class="btn-save-tpl ${isGoalTextNew(wizState.goal) ? "is-new" : ""}"
+                    id="btnWizSaveGoalTpl"
+                    title="入力したゴールをテンプレとして保存"
+                  >★ テンプレ保存</button>
                 </div>
-                <input id="wizGoalInput" class="input" type="text" value="${escapeHtml(wizState.goal)}" placeholder="例：今夜スマホを置く場所を変えるなど、最初の1アクションを決めてもらう" />
+                <input id="wizGoalInput" class="input" type="text" value="${escapeHtml(wizState.goal)}" placeholder="例：今夜の1アクションを決める" />
               </div>
               <div>
                 <label class="field-label" for="wizMemoInput">補足メモ・盛り込みたい話（任意 / AI生成に反映）</label>
@@ -5358,7 +5323,7 @@
               const res = saveSimpleTextTemplate("target", wizState.target);
               if (res.saved) {
                 if (wizTargetTplSelect) {
-                  wizTargetTplSelect.innerHTML = buildSimpleTextTplOptionsHtml(state.targetTemplates, "テンプレから選ぶ...");
+                  wizTargetTplSelect.innerHTML = buildSimpleTextTplOptionsHtml(state.targetTemplates, "テンプレから選ぶ");
                 }
                 if (activeView === "content") renderEditor();
               }
@@ -5383,7 +5348,7 @@
               const res = saveSimpleTextTemplate("goal", wizState.goal);
               if (res.saved) {
                 if (wizGoalTplSelect) {
-                  wizGoalTplSelect.innerHTML = buildSimpleTextTplOptionsHtml(state.goalTemplates, "テンプレから選ぶ...");
+                  wizGoalTplSelect.innerHTML = buildSimpleTextTplOptionsHtml(state.goalTemplates, "テンプレから選ぶ");
                 }
                 if (activeView === "content") renderEditor();
               }
@@ -6150,7 +6115,7 @@
       }
 
       function createDefaultSimpleTextDraft() {
-        return { label: "", text: "" };
+        return { text: "" };
       }
 
       function resetManageEditState() {
@@ -6171,9 +6136,7 @@
         const isTarget = kind === "target";
         const draft = isTarget ? manageTargetDraft : manageGoalDraft;
         if (!draft) return;
-        const labelEl = document.getElementById(isTarget ? "mTargetLabel" : "mGoalLabel");
         const textEl = document.getElementById(isTarget ? "mTargetText" : "mGoalText");
-        if (labelEl) draft.label = labelEl.value;
         if (textEl) draft.text = textEl.value;
       }
 
@@ -6395,8 +6358,7 @@
           body.innerHTML = `
             <div class="tpl-form ${isEditing ? "is-editing" : ""}">
               <div style="font-size:13px; font-weight:700;">${isEditing ? `ターゲットテンプレを編集：${escapeHtml(getSimpleTextTplDisplay(manageTargetDraft))}` : "新しいターゲットテンプレを追加"}</div>
-              <input id="mTargetLabel" class="input" value="${escapeHtml(manageTargetDraft.label)}" placeholder="ラベル名（任意・例：三日坊主で悩む30代会社員）" />
-              <textarea id="mTargetText" class="textarea" rows="3" placeholder="ターゲットの内容（必須・例：朝活を始めたいが三日坊主で悩んでいる30代会社員）">${escapeHtml(manageTargetDraft.text)}</textarea>
+              <input id="mTargetText" class="input" value="${escapeHtml(manageTargetDraft.text)}" placeholder="ラベル名（例：三日坊主で悩む30代会社員）" />
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-primary" id="btnSaveTargetTplManage">${isEditing ? "変更を保存" : "＋ ターゲットテンプレを追加"}</button>
                 ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
@@ -6405,9 +6367,7 @@
             <div class="manage-list">
               ${list.length ? list.map((tpl) => `
                 <div class="manage-item">
-                  <div style="min-width:0;">
-                    ${tpl.label ? `<div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.label)}</div><div style="font-size:12px; color:var(--text-muted);">${escapeHtml(tpl.text)}</div>` : `<div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.text)}</div>`}
-                  </div>
+                  <div style="min-width:0; font-weight:700; font-size:13px;">${escapeHtml(tpl.text)}</div>
                   <div class="manage-item-actions">
                     <button type="button" class="btn btn-xs btn-blue" data-edit-target-tpl="${escapeHtml(tpl.id)}">編集</button>
                     <button type="button" class="btn btn-xs btn-danger" data-del-target-tpl="${escapeHtml(tpl.id)}">削除</button>
@@ -6425,8 +6385,7 @@
           body.innerHTML = `
             <div class="tpl-form ${isEditing ? "is-editing" : ""}">
               <div style="font-size:13px; font-weight:700;">${isEditing ? `ゴールテンプレを編集：${escapeHtml(getSimpleTextTplDisplay(manageGoalDraft))}` : "新しいゴールテンプレを追加"}</div>
-              <input id="mGoalLabel" class="input" value="${escapeHtml(manageGoalDraft.label)}" placeholder="ラベル名（任意・例：今夜の1アクションを決める）" />
-              <textarea id="mGoalText" class="textarea" rows="3" placeholder="ゴールの内容（必須・例：今夜スマホを置く場所を変えるなど、最初の1アクションを決めてもらう）">${escapeHtml(manageGoalDraft.text)}</textarea>
+              <input id="mGoalText" class="input" value="${escapeHtml(manageGoalDraft.text)}" placeholder="ラベル名（例：今夜の1アクションを決める）" />
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-primary" id="btnSaveGoalTplManage">${isEditing ? "変更を保存" : "＋ ゴールテンプレを追加"}</button>
                 ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
@@ -6435,9 +6394,7 @@
             <div class="manage-list">
               ${list.length ? list.map((tpl) => `
                 <div class="manage-item">
-                  <div style="min-width:0;">
-                    ${tpl.label ? `<div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.label)}</div><div style="font-size:12px; color:var(--text-muted);">${escapeHtml(tpl.text)}</div>` : `<div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.text)}</div>`}
-                  </div>
+                  <div style="min-width:0; font-weight:700; font-size:13px;">${escapeHtml(tpl.text)}</div>
                   <div class="manage-item-actions">
                     <button type="button" class="btn btn-xs btn-blue" data-edit-goal-tpl="${escapeHtml(tpl.id)}">編集</button>
                     <button type="button" class="btn btn-xs btn-danger" data-del-goal-tpl="${escapeHtml(tpl.id)}">削除</button>
@@ -6676,20 +6633,19 @@
         // Save (Add or Update) Target Template
         if (e.target.id === "btnSaveTargetTplManage") {
           syncSimpleTextDraftFromDom("target");
-          const label = (manageTargetDraft ? manageTargetDraft.label : "").trim();
           const text = (manageTargetDraft ? manageTargetDraft.text : "").trim();
-          if (!text) return showToast("ターゲットの内容を入力してください");
+          if (!text) return showToast("ラベル名を入力してください");
           if (!Array.isArray(state.targetTemplates)) state.targetTemplates = [];
 
           if (editingTargetTplId) {
             const target = state.targetTemplates.find((x) => x.id === editingTargetTplId);
             if (target) {
-              target.label = label;
               target.text = text;
+              delete target.label;
             }
             showToast("ターゲットテンプレを更新しました");
           } else {
-            state.targetTemplates.unshift({ id: uid(), label, text });
+            state.targetTemplates.unshift({ id: uid(), text });
             showToast("ターゲットテンプレを追加しました");
           }
           resetManageEditState();
@@ -6702,20 +6658,19 @@
         // Save (Add or Update) Goal Template
         if (e.target.id === "btnSaveGoalTplManage") {
           syncSimpleTextDraftFromDom("goal");
-          const label = (manageGoalDraft ? manageGoalDraft.label : "").trim();
           const text = (manageGoalDraft ? manageGoalDraft.text : "").trim();
-          if (!text) return showToast("ゴールの内容を入力してください");
+          if (!text) return showToast("ラベル名を入力してください");
           if (!Array.isArray(state.goalTemplates)) state.goalTemplates = [];
 
           if (editingGoalTplId) {
             const target = state.goalTemplates.find((x) => x.id === editingGoalTplId);
             if (target) {
-              target.label = label;
               target.text = text;
+              delete target.label;
             }
             showToast("ゴールテンプレを更新しました");
           } else {
-            state.goalTemplates.unshift({ id: uid(), label, text });
+            state.goalTemplates.unshift({ id: uid(), text });
             showToast("ゴールテンプレを追加しました");
           }
           resetManageEditState();
@@ -6777,7 +6732,7 @@
           const tpl = (state.targetTemplates || []).find((x) => x.id === editTarget.getAttribute("data-edit-target-tpl"));
           if (tpl) {
             editingTargetTplId = tpl.id;
-            manageTargetDraft = { label: tpl.label || "", text: tpl.text || "" };
+            manageTargetDraft = { text: tpl.text || tpl.label || "" };
             renderManageModal();
             body.scrollTo({ top: 0, behavior: "smooth" });
           }
@@ -6788,7 +6743,7 @@
           const tpl = (state.goalTemplates || []).find((x) => x.id === editGoal.getAttribute("data-edit-goal-tpl"));
           if (tpl) {
             editingGoalTplId = tpl.id;
-            manageGoalDraft = { label: tpl.label || "", text: tpl.text || "" };
+            manageGoalDraft = { text: tpl.text || tpl.label || "" };
             renderManageModal();
             body.scrollTo({ top: 0, behavior: "smooth" });
           }
@@ -6944,8 +6899,8 @@
             titleHtml = escapeHtml(item.title || "無題のトーク");
             subHtml = (item.items || []).map((i) => "・" + escapeHtml(i)).join(" / ");
           } else {
-            titleHtml = escapeHtml(item.label || item.text || "無題のテンプレ");
-            subHtml = item.label ? escapeHtml(item.text || "") : "";
+            titleHtml = escapeHtml(item.text || item.label || "無題のテンプレ");
+            subHtml = "";
           }
           const delAt = formatDeletedAt(item.deletedAt);
           return `
@@ -7041,12 +6996,18 @@
             showToast(`トークテンプレ「${item.title || "無題"}」を復元しました`);
           } else if (trashActiveTab === "targetTemplates") {
             if (!Array.isArray(state.targetTemplates)) state.targetTemplates = [];
-            state.targetTemplates.unshift(item);
-            showToast(`ターゲットテンプレ「${getSimpleTextTplDisplay(item) || "無題"}」を復元しました`);
+            const [normTarget] = normalizeSimpleTextTemplates([item]);
+            if (normTarget) {
+              state.targetTemplates.unshift(normTarget);
+              showToast(`ターゲットテンプレ「${getSimpleTextTplDisplay(normTarget) || "無題"}」を復元しました`);
+            }
           } else if (trashActiveTab === "goalTemplates") {
             if (!Array.isArray(state.goalTemplates)) state.goalTemplates = [];
-            state.goalTemplates.unshift(item);
-            showToast(`ゴールテンプレ「${getSimpleTextTplDisplay(item) || "無題"}」を復元しました`);
+            const [normGoal] = normalizeSimpleTextTemplates([item]);
+            if (normGoal) {
+              state.goalTemplates.unshift(normGoal);
+              showToast(`ゴールテンプレ「${getSimpleTextTplDisplay(normGoal) || "無題"}」を復元しました`);
+            }
           }
           saveState();
           renderTrashModal();
