@@ -2680,47 +2680,44 @@
       /* REQUIRED UPDATE #1: All blocks from the 6 Content Templates + useful custom blocks */
       const DEFAULT_BLOCK_TEMPLATES = [
         // PREP / PREPA
-        { id: "bt_prep_p", group: "PREP / PREPA", title: "[PREP] 結論 (Point)", role: "結論", seconds: 40, talks: [{ title: "今日の結論を先に言う", items: ["一番伝えたい結論を1文で言い切る", "視聴者が『なるほど』と思える言い回しにする"] }] },
-        { id: "bt_prep_r", group: "PREP / PREPA", title: "[PREP] 理由 (Reason)", role: "理由", seconds: 90, talks: [{ title: "なぜそう言えるのか", items: ["脳の仕組み・時間・心理など理由を1〜2個", "やりがちな勘違いと対比する"] }] },
-        { id: "bt_prep_e", group: "PREP / PREPA", title: "[PREP] 具体例 (Example)", role: "具体例", seconds: 150, talks: [{ title: "リアルな実体験・手順", items: ["自分が実際にやっているルーティン", "数字や時間帯を入れてイメージしやすくする"] }] },
-        { id: "bt_prep_p2", group: "PREP / PREPA", title: "[PREP] 結論の再提示 (Point)", role: "まとめ", seconds: 50, talks: [{ title: "結論をもう一度回収", items: ["最初と同じ結論を少し違う角度で言い切る", "今日覚えて帰ってほしい1行で締める"] }] },
-        { id: "bt_prepa_a", group: "PREP / PREPA", title: "[PREPA] 行動 (Action)", role: "行動", seconds: 60, talks: [{ title: "今すぐできる1ステップ", items: ["動画を見終わって1分でできること", "コメント欄での宣言などを促す"] }] },
+        { id: "bt_prep_p", contentTagIds: ["ct_prep", "ct_prepa"], title: "[PREP] 結論 (Point)", seconds: 40, desc: "今日の結論を先に言う：一番伝えたい結論を1文で言い切る／視聴者が『なるほど』と思える言い回しにする" },
+        { id: "bt_prep_r", contentTagIds: ["ct_prep", "ct_prepa"], title: "[PREP] 理由 (Reason)", seconds: 90, desc: "なぜそう言えるのか：脳の仕組み・時間・心理など理由を1〜2個／やりがちな勘違いと対比する" },
+        { id: "bt_prep_e", contentTagIds: ["ct_prep", "ct_prepa"], title: "[PREP] 具体例 (Example)", seconds: 150, desc: "リアルな実体験・手順：自分が実際にやっているルーティン／数字や時間帯を入れてイメージしやすくする" },
+        { id: "bt_prep_p2", contentTagIds: ["ct_prep", "ct_prepa"], title: "[PREP] 結論の再提示 (Point)", seconds: 50, desc: "結論をもう一度回収：最初と同じ結論を少し違う角度で言い切る／今日覚えて帰ってほしい1行で締める" },
+        { id: "bt_prepa_a", contentTagIds: ["ct_prepa"], title: "[PREPA] 行動 (Action)", seconds: 60, desc: "今すぐできる1ステップ：動画を見終わって1分でできること／コメント欄での宣言などを促す" },
 
         // AIDMA
-        { id: "bt_aidma_a", group: "AIDMA", title: "[AIDMA] 注意・フック (Attention)", role: "フック", seconds: 30, talks: [{ title: "冒頭で目を引く問いかけ", items: ["視聴者がドキッとする質問", "放置するとまずい現状をさらっと突く"] }] },
-        { id: "bt_aidma_i", group: "AIDMA", title: "[AIDMA] 関心 (Interest)", role: "関心", seconds: 90, talks: [{ title: "興味を深める視点", items: ["普段気づいていない朝時間の価値", "夜時間との圧倒的な違い"] }] },
-        { id: "bt_aidma_d", group: "AIDMA", title: "[AIDMA] 欲求 (Desire)", role: "欲求", seconds: 120, talks: [{ title: "手に入る未来を見せる", items: ["朝4時起きで変わる1日の流れ", "心が軽くなる・自信がつくリアルな変化"] }] },
-        { id: "bt_aidma_m", group: "AIDMA", title: "[AIDMA] 記憶・核心 (Memory)", role: "核心", seconds: 80, talks: [{ title: "記憶に残る核心メッセージ", items: ["数字や比喩でズドンと伝える", "動画のテーマを象徴する本音"] }] },
-        { id: "bt_aidma_act", group: "AIDMA", title: "[AIDMA] 行動 (Action)", role: "行動", seconds: 60, talks: [{ title: "次の一歩への案内", items: ["まずは明日15〜30分だけ早起きする", "コミュニティや関連動画への自然な案内"] }] },
+        { id: "bt_aidma_a", contentTagIds: ["ct_aidma"], title: "[AIDMA] 注意・フック (Attention)", seconds: 30, desc: "冒頭で目を引く問いかけ：視聴者がドキッとする質問／放置するとまずい現状をさらっと突く" },
+        { id: "bt_aidma_i", contentTagIds: ["ct_aidma"], title: "[AIDMA] 関心 (Interest)", seconds: 90, desc: "興味を深める視点：普段気づいていない朝時間の価値／夜時間との圧倒的な違い" },
+        { id: "bt_aidma_d", contentTagIds: ["ct_aidma"], title: "[AIDMA] 欲求 (Desire)", seconds: 120, desc: "手に入る未来を見せる：朝4時起きで変わる1日の流れ／心が軽くなる・自信がつくリアルな変化" },
+        { id: "bt_aidma_m", contentTagIds: ["ct_aidma"], title: "[AIDMA] 記憶・核心 (Memory)", seconds: 80, desc: "記憶に残る核心メッセージ：数字や比喩でズドンと伝える／動画のテーマを象徴する本音" },
+        { id: "bt_aidma_act", contentTagIds: ["ct_aidma"], title: "[AIDMA] 行動 (Action)", seconds: 60, desc: "次の一歩への案内：まずは明日15〜30分だけ早起きする／コミュニティや関連動画への自然な案内" },
 
         // 新PASONA法
-        { id: "bt_pasona_p", group: "新PASONA", title: "[PASONA] 問題 (Problem)", role: "問題", seconds: 45, talks: [{ title: "視聴者の悩みを言語化", items: ["本人がモヤッと思っていることをズバリ言う", "『あ、自分のことだ』と思わせる"] }] },
-        { id: "bt_pasona_a", group: "新PASONA", title: "[PASONA] 親近感・共感 (Affinity)", role: "共感", seconds: 80, talks: [{ title: "同じ失敗をしていた自分", items: ["上から目線にせず横に並んで話す", "自分も何度もつまずいたことを正直に伝える"] }] },
-        { id: "bt_pasona_s", group: "新PASONA", title: "[PASONA] 解決策 (Solution)", role: "解決策", seconds: 120, talks: [{ title: "シンプルな解決策を提示", items: ["ハードルを極限まで下げた方法", "なぜそれでうまくいくのか一言添える"] }] },
-        { id: "bt_pasona_o", group: "新PASONA", title: "[PASONA] 提案 (Offer)", role: "提案", seconds: 90, talks: [{ title: "具体的な実践プラン", items: ["今日から3日〜7日で試せる流れ", "続けるための小さな工夫"] }] },
-        { id: "bt_pasona_n", group: "新PASONA", title: "[PASONA] 絞り込み (Narrow down)", role: "絞り込み", seconds: 50, talks: [{ title: "特に試してほしい人", items: ["どんな状況の人に向いているか明確にする", "対象外の人も優しく線引きする"] }] },
-        { id: "bt_pasona_act", group: "新PASONA", title: "[PASONA] 行動 (Action)", role: "行動", seconds: 50, talks: [{ title: "最初の小さな宣言", items: ["明日の起床時刻や目標をコメントで書いてもらう"] }] },
+        { id: "bt_pasona_p", contentTagIds: ["ct_pasona"], title: "[PASONA] 問題 (Problem)", seconds: 45, desc: "視聴者の悩みを言語化：本人がモヤッと思っていることをズバリ言う／『あ、自分のことだ』と思わせる" },
+        { id: "bt_pasona_a", contentTagIds: ["ct_pasona"], title: "[PASONA] 親近感・共感 (Affinity)", seconds: 80, desc: "同じ失敗をしていた自分：上から目線にせず横に並んで話す／自分も何度もつまずいたことを正直に伝える" },
+        { id: "bt_pasona_s", contentTagIds: ["ct_pasona"], title: "[PASONA] 解決策 (Solution)", seconds: 120, desc: "シンプルな解決策を提示：ハードルを極限まで下げた方法／なぜそれでうまくいくのか一言添える" },
+        { id: "bt_pasona_o", contentTagIds: ["ct_pasona"], title: "[PASONA] 提案 (Offer)", seconds: 90, desc: "具体的な実践プラン：今日から3日〜7日で試せる流れ／続けるための小さな工夫" },
+        { id: "bt_pasona_n", contentTagIds: ["ct_pasona"], title: "[PASONA] 絞り込み (Narrow down)", seconds: 50, desc: "特に試してほしい人：どんな状況の人に向いているか明確にする／対象外の人も優しく線引きする" },
+        { id: "bt_pasona_act", contentTagIds: ["ct_pasona"], title: "[PASONA] 行動 (Action)", seconds: 50, desc: "最初の小さな宣言：明日の起床時刻や目標をコメントで書いてもらう" },
 
         // PAS法
-        { id: "bt_pas_p", group: "PAS", title: "[PAS] 問題提起 (Problem)", role: "問題", seconds: 25, talks: [{ title: "短く刺す問題提起", items: ["やりがちな習慣の落とし穴を1文で指摘"] }] },
-        { id: "bt_pas_a", group: "PAS", title: "[PAS] 深掘り・損失 (Agitation)", role: "損失", seconds: 65, talks: [{ title: "不可逆な損失を言語化", items: ["1年単位で失っている時間を数字にする", "失うのは時間だけでなく自信や余裕"] }] },
-        { id: "bt_pas_s", group: "PAS", title: "[PAS] 解決策 (Solution)", role: "解決策", seconds: 60, talks: [{ title: "シンプルに抜け出す一手", items: ["今夜から変えられる1つのルール"] }] },
+        { id: "bt_pas_p", contentTagIds: ["ct_pas"], title: "[PAS] 問題提起 (Problem)", seconds: 25, desc: "短く刺す問題提起：やりがちな習慣の落とし穴を1文で指摘" },
+        { id: "bt_pas_a", contentTagIds: ["ct_pas"], title: "[PAS] 深掘り・損失 (Agitation)", seconds: 65, desc: "不可逆な損失を言語化：1年単位で失っている時間を数字にする／失うのは時間だけでなく自信や余裕" },
+        { id: "bt_pas_s", contentTagIds: ["ct_pas"], title: "[PAS] 解決策 (Solution)", seconds: 60, desc: "シンプルに抜け出す一手：今夜から変えられる1つのルール" },
 
         // ヒーローズ・ジャーニー（簡易版）
-        { id: "bt_hj_1", group: "HJ", title: "[HJ] 日常と停滞", role: "日常", seconds: 70, talks: [{ title: "昔の停滞していた頃", items: ["毎日が同じ繰り返しだったリアルな日常", "心の中で抱えていた焦りや違和感"] }] },
-        { id: "bt_hj_2", group: "HJ", role: "転機", title: "[HJ] きっかけ・転機", seconds: 60, talks: [{ title: "動き出した瞬間", items: ["このままじゃマズいと思った出来事", "小さく始めた最初の一歩"] }] },
-        { id: "bt_hj_3", group: "HJ", title: "[HJ] 葛藤と失敗", role: "葛藤", seconds: 90, talks: [{ title: "リアルなつまずき", items: ["うまくいかなかった時期の本音", "どうやってそこから立て直したか"] }] },
-        { id: "bt_hj_4", group: "HJ", title: "[HJ] 覚醒・変化", role: "変化", seconds: 90, talks: [{ title: "続けて変わった景色", items: ["早起きが習慣になって起きた内面の変化", "日常の小さな幸せや余裕が増えた"] }] },
-        { id: "bt_hj_5", group: "HJ", title: "[HJ] あなたへのメッセージ", role: "メッセージ", seconds: 60, talks: [{ title: "視聴者へのエール", items: ["完璧じゃなくていいから一歩踏み出してみて", "いつでもここから始められる"] }] },
+        { id: "bt_hj_1", contentTagIds: ["ct_hj"], title: "[HJ] 日常と停滞", seconds: 70, desc: "昔の停滞していた頃：毎日が同じ繰り返しだったリアルな日常／心の中で抱えていた焦りや違和感" },
+        { id: "bt_hj_2", contentTagIds: ["ct_hj"], title: "[HJ] きっかけ・転機", seconds: 60, desc: "動き出した瞬間：このままじゃマズいと思った出来事／小さく始めた最初の一歩" },
+        { id: "bt_hj_3", contentTagIds: ["ct_hj"], title: "[HJ] 葛藤と失敗", seconds: 90, desc: "リアルなつまずき：うまくいかなかった時期の本音／どうやってそこから立て直したか" },
+        { id: "bt_hj_4", contentTagIds: ["ct_hj"], title: "[HJ] 覚醒・変化", seconds: 90, desc: "続けて変わった景色：早起きが習慣になって起きた内面の変化／日常の小さな幸せや余裕が増えた" },
+        { id: "bt_hj_5", contentTagIds: ["ct_hj"], title: "[HJ] あなたへのメッセージ", seconds: 60, desc: "視聴者へのエール：完璧じゃなくていいから一歩踏み出してみて／いつでもここから始められる" },
 
         // Useful custom blocks
-        { id: "bt_custom_objection", group: "カスタム", title: "反論先回り", role: "反論処理", seconds: 70, talks: [{ title: "『どうせ無理でしょ』への返答", items: ["仕事が忙しい・夜型だから無理という声に触れる", "完璧に毎日4時じゃなくてもいい理由を伝える"] }] },
-        { id: "bt_custom_failure", group: "カスタム", title: "失敗談と本音", role: "本音", seconds: 90, talks: [{ title: "かっこつけないリアルな失敗", items: ["最近二度寝した・リズムが崩れた話", "崩れたときにどうやって戻しているか"] }] },
-        { id: "bt_custom_cta", group: "カスタム", title: "自然な案内（導線）", role: "導線", seconds: 50, talks: [{ title: "売り込まずにさらっと案内", items: ["1人で続けるのがしんどい人への選択肢", "概要欄のリンクやコミュニティを軽く紹介"] }] }
+        { id: "bt_custom_objection", contentTagIds: [], title: "反論先回り", seconds: 70, desc: "『どうせ無理でしょ』への返答：仕事が忙しい・夜型だから無理という声に触れる／完璧に毎日4時じゃなくてもいい理由を伝える" },
+        { id: "bt_custom_failure", contentTagIds: [], title: "失敗談と本音", seconds: 90, desc: "かっこつけないリアルな失敗：最近二度寝した・リズムが崩れた話／崩れたときにどうやって戻しているか" },
+        { id: "bt_custom_cta", contentTagIds: [], title: "自然な案内（導線）", seconds: 50, desc: "売り込まずにさらっと案内：1人で続けるのがしんどい人への選択肢／概要欄のリンクやコミュニティを軽く紹介" }
       ];
-
-      // Normalize any stray whitespace in group name
-      DEFAULT_BLOCK_TEMPLATES.forEach((b) => { b.group = b.group.trim(); });
 
       const DEFAULT_TALK_TEMPLATES = [
         {
@@ -3206,12 +3203,117 @@
           .filter(Boolean);
       }
 
-      function getBlockTemplateGroups(bt) {
-        if (!bt) return ["カスタム"];
-        const tags = Array.isArray(bt.groups)
+      function buildBlockDescFromTalks(talks) {
+        if (!Array.isArray(talks) || !talks.length) return "";
+        return talks
+          .map((t) => {
+            if (!t || typeof t !== "object") return "";
+            const title = String(t.title || "").trim();
+            const items = Array.isArray(t.items)
+              ? t.items.map((s) => String(s || "").trim()).filter(Boolean)
+              : [];
+            if (title && items.length) return `${title}：${items.join("／")}`;
+            if (title) return title;
+            if (items.length) return items.join("／");
+            return "";
+          })
+          .filter(Boolean)
+          .join(" / ");
+      }
+
+      function resolveContentTemplateById(id, contentTemplatesList = null) {
+        if (!id) return null;
+        const cts = contentTemplatesList || (state && state.contentTemplates) || [];
+        return cts.find((ct) => ct && ct.id === id) || null;
+      }
+
+      function mapLegacyGroupToContentTagIds(groupName, blockId, contentTemplatesList) {
+        const g = String(groupName || "").replace(/\]$/, "").trim();
+        if (!g || g === "カスタム" || g === "その他") return [];
+        const cts = contentTemplatesList || [];
+        const exact = cts.find((ct) => String(ct.name || "").trim() === g);
+        if (exact) return [exact.id];
+
+        const gLow = g.toLowerCase();
+        if (gLow === "prep / prepa" || gLow === "prep/prepa") {
+          if (blockId === "bt_prepa_a") {
+            const prepa = cts.find((ct) => ct.id === "ct_prepa" || /prepa/i.test(ct.name || ""));
+            return prepa ? [prepa.id] : [];
+          }
+          const ids = [];
+          const prep = cts.find((ct) => ct.id === "ct_prep" || (/prep/i.test(ct.name || "") && !/prepa/i.test(ct.name || "")));
+          const prepa = cts.find((ct) => ct.id === "ct_prepa" || /prepa/i.test(ct.name || ""));
+          if (prep) ids.push(prep.id);
+          if (prepa) ids.push(prepa.id);
+          return ids;
+        }
+        if (gLow === "新pasona" || gLow === "pasona") {
+          const p = cts.find((ct) => ct.id === "ct_pasona" || /pasona/i.test(ct.name || ""));
+          return p ? [p.id] : [];
+        }
+        if (gLow === "pas") {
+          const p = cts.find((ct) => ct.id === "ct_pas" || /^pas/i.test(String(ct.name || "").trim()));
+          return p ? [p.id] : [];
+        }
+        if (gLow === "hj") {
+          const h = cts.find((ct) => ct.id === "ct_hj" || (ct.name || "").includes("ヒーローズ"));
+          return h ? [h.id] : [];
+        }
+        if (gLow === "aidma") {
+          const a = cts.find((ct) => ct.id === "ct_aidma" || /aidma/i.test(ct.name || ""));
+          return a ? [a.id] : [];
+        }
+        const partial = cts.find((ct) => {
+          const cn = String(ct.name || "").trim().toLowerCase();
+          return cn && (cn.includes(gLow) || gLow.includes(cn.replace(/法$/, "")));
+        });
+        return partial ? [partial.id] : [];
+      }
+
+      function getBlockContentTagIds(bt, contentTemplatesList = null) {
+        if (!bt) return [];
+        const cts = contentTemplatesList || (state && state.contentTemplates) || [];
+        const validIds = new Set(cts.map((ct) => ct && ct.id).filter(Boolean));
+        if (Array.isArray(bt.contentTagIds)) {
+          return Array.from(new Set(bt.contentTagIds.map((id) => String(id || "").trim()).filter((id) => validIds.has(id))));
+        }
+        const legacyGroups = Array.isArray(bt.groups)
           ? normalizeBlockTags(bt.groups)
           : normalizeBlockTags(bt.group || "");
-        return tags.length ? tags : ["カスタム"];
+        const mapped = [];
+        legacyGroups.forEach((g) => {
+          mapLegacyGroupToContentTagIds(g, bt.id, cts).forEach((id) => {
+            if (validIds.has(id)) mapped.push(id);
+          });
+        });
+        return Array.from(new Set(mapped));
+      }
+
+      function getBlockContentTagEntries(bt, contentTemplatesList = null) {
+        const cts = contentTemplatesList || (state && state.contentTemplates) || [];
+        return getBlockContentTagIds(bt, cts)
+          .map((id) => {
+            const ct = resolveContentTemplateById(id, cts);
+            return ct ? { id: ct.id, label: (ct.name || "").trim() || ct.id } : null;
+          })
+          .filter(Boolean);
+      }
+
+      function getBlockContentTagLabels(bt, contentTemplatesList = null) {
+        return getBlockContentTagEntries(bt, contentTemplatesList).map((e) => e.label);
+      }
+
+      function buildContentTagSelectOptionsHtml(excludeIds = [], placeholderText = "＋ コンテンツタグを追加...") {
+        const excludeSet = new Set(excludeIds || []);
+        const opts = (state.contentTemplates || [])
+          .filter((ct) => ct && ct.id && (ct.name || "").trim() && !excludeSet.has(ct.id));
+        if (!opts.length) {
+          return `<option value="">${(state.contentTemplates || []).length ? "すべてのコンテンツタグを追加済み" : "コンテンツテンプレがありません"}</option>`;
+        }
+        return [
+          `<option value="">${escapeHtml(placeholderText)}</option>`,
+          ...opts.map((ct) => `<option value="${escapeHtml(ct.id)}">${escapeHtml((ct.name || "").trim())}</option>`)
+        ].join("");
       }
 
       function getBlockRoles(b) {
@@ -3221,27 +3323,20 @@
         return [];
       }
 
-      function getAllBlockGroupPresets() {
-        const set = new Set(["PREP / PREPA", "AIDMA", "新PASONA", "PAS", "HJ", "カスタム"]);
-        (state.blockTemplates || []).forEach((b) => {
-          getBlockTemplateGroups(b).forEach((g) => set.add(g));
-        });
-        return Array.from(set);
-      }
-
-      function normalizeBlockTemplates(list) {
+      function normalizeBlockTemplates(list, contentTemplatesList = null) {
+        const cts = contentTemplatesList || (state && state.contentTemplates) || DEFAULT_CONTENT_TEMPLATES;
         return (list || []).map((b) => {
-          const groups = getBlockTemplateGroups(b).map((g) => g.replace(/\]$/, "").trim()).filter(Boolean);
-          const cleanGroups = groups.length ? Array.from(new Set(groups)) : ["カスタム"];
-          const roles = getBlockRoles(b);
-          const copy = {
-            ...b,
-            groups: cleanGroups,
-            group: cleanGroups[0] || "カスタム",
-            roles,
-            role: roles.join(" / ")
+          const contentTagIds = getBlockContentTagIds(b, cts);
+          const desc = Object.prototype.hasOwnProperty.call(b, "desc")
+            ? String(b.desc || "").trim()
+            : buildBlockDescFromTalks(b.talks);
+          return {
+            id: b.id || uid(),
+            title: String(b.title || "").trim() || "ブロック",
+            seconds: Number(b.seconds) || 60,
+            contentTagIds,
+            desc
           };
-          return copy;
         });
       }
 
@@ -3252,7 +3347,8 @@
           const id = (bt && bt.id || "").trim();
           const title = (bt && bt.title || "").trim();
           if (!id || !title || excludeSet.has(id)) return;
-          const grp = getBlockTemplateGroups(bt)[0] || "カスタム";
+          const labels = getBlockContentTagLabels(bt);
+          const grp = labels[0] || "その他";
           if (!grouped.has(grp)) grouped.set(grp, []);
           grouped.get(grp).push({ id, title });
         });
@@ -3271,26 +3367,28 @@
       }
 
       function resolveContentTemplateBlock(b, blockTemplatesList = null) {
-        if (!b) return { blockTemplateId: "", title: "ブロック", seconds: 60, talks: [{ title: "", items: [""] }], groups: [] };
+        if (!b) return { blockTemplateId: "", title: "ブロック", seconds: 60, desc: "", talks: [{ title: "", items: [""] }], contentTagLabels: [] };
         const bt = b.blockTemplateId ? resolveBlockTemplateById(b.blockTemplateId, blockTemplatesList) : null;
         if (bt) {
-          const talks = Array.isArray(bt.talks) && bt.talks.length
-            ? bt.talks
-            : (Array.isArray(b.talks) && b.talks.length ? b.talks : [{ title: bt.title, items: [""] }]);
+          const talks = Array.isArray(b.talks) && b.talks.length
+            ? b.talks
+            : [{ title: "", items: [""] }];
           return {
             blockTemplateId: bt.id,
             title: (bt.title || "").trim() || "ブロック",
             seconds: Number(bt.seconds) || Number(b.seconds) || 60,
+            desc: String(bt.desc || "").trim(),
             talks,
-            groups: getBlockTemplateGroups(bt)
+            contentTagLabels: getBlockContentTagLabels(bt)
           };
         }
         return {
           blockTemplateId: "",
           title: (b.title || "").trim() || "ブロック",
           seconds: Number(b.seconds) || 60,
-          talks: Array.isArray(b.talks) && b.talks.length ? b.talks : [{ title: (b.title || "").trim(), items: [""] }],
-          groups: []
+          desc: "",
+          talks: Array.isArray(b.talks) && b.talks.length ? b.talks : [{ title: "", items: [""] }],
+          contentTagLabels: []
         };
       }
 
@@ -3300,14 +3398,14 @@
           const blocks = (tpl.blocks || []).map((b) => {
             const matchedIds = b.blockTemplateId && bts.some((bt) => bt.id === b.blockTemplateId)
               ? [b.blockTemplateId]
-              : findMatchingBlockTemplateIdsForBlock(b, tpl.name || "", bts);
+              : findMatchingBlockTemplateIdsForBlock(b, tpl.name || "", bts, list);
             const btId = matchedIds[0] || "";
             const bt = btId ? bts.find((x) => x.id === btId) : null;
             return {
               blockTemplateId: btId,
               title: bt ? bt.title : (b.title || "ブロック"),
               seconds: bt ? (Number(bt.seconds) || 60) : (Number(b.seconds) || 60),
-              talks: Array.isArray(b.talks) && b.talks.length ? b.talks : (bt && Array.isArray(bt.talks) ? clone(bt.talks) : [{ title: "", items: [""] }])
+              talks: Array.isArray(b.talks) && b.talks.length ? b.talks : [{ title: "", items: [""] }]
             };
           });
           return {
@@ -3319,9 +3417,10 @@
         });
       }
 
-      function findMatchingBlockTemplateIdsForBlock(block, contentTemplateName = "", blockTemplatesList = null) {
+      function findMatchingBlockTemplateIdsForBlock(block, contentTemplateName = "", blockTemplatesList = null, contentTemplatesList = null) {
         if (!block) return [];
         const bts = blockTemplatesList || (state && state.blockTemplates) || [];
+        const cts = contentTemplatesList || (state && state.contentTemplates) || [];
         if (block.blockTemplateId && bts.some((bt) => bt.id === block.blockTemplateId)) {
           return [block.blockTemplateId];
         }
@@ -3336,13 +3435,13 @@
           if (suffixMatches.length === 1) return [suffixMatches[0].id];
           if (suffixMatches.length > 1 && contentTemplateName) {
             const tplLow = contentTemplateName.toLowerCase();
-            const groupMatched = suffixMatches.find((bt) =>
-              getBlockTemplateGroups(bt).some((g) => {
+            const tagMatched = suffixMatches.find((bt) =>
+              getBlockContentTagLabels(bt, cts).some((g) => {
                 const gl = g.toLowerCase();
-                return tplLow.includes(gl) || gl.includes(tplLow.replace(/法$/, ""));
+                return tplLow === gl || tplLow.includes(gl) || gl.includes(tplLow.replace(/法$/, ""));
               })
             );
-            if (groupMatched) return [groupMatched.id];
+            if (tagMatched) return [tagMatched.id];
           }
           if (suffixMatches.length > 0) return [suffixMatches[0].id];
 
@@ -3354,29 +3453,14 @@
             const tplLow = contentTemplateName.toLowerCase();
             const gm = liveDefMatches.find((d) => {
               const liveBt = bts.find((bt) => bt.id === d.id);
-              return liveBt && getBlockTemplateGroups(liveBt).some((g) => {
+              return liveBt && getBlockContentTagLabels(liveBt, cts).some((g) => {
                 const gl = g.toLowerCase();
-                return tplLow.includes(gl) || gl.includes(tplLow.replace(/法$/, ""));
+                return tplLow === gl || tplLow.includes(gl) || gl.includes(tplLow.replace(/法$/, ""));
               });
             });
             if (gm) return [gm.id];
           }
           if (liveDefMatches.length > 0) return [liveDefMatches[0].id];
-        }
-        const bRoles = getBlockRoles(block);
-        if (bRoles.length) {
-          const roleMatches = bts.filter((bt) => getBlockRoles(bt).some((r) => bRoles.includes(r)));
-          if (roleMatches.length === 1) return [roleMatches[0].id];
-          if (roleMatches.length > 1 && contentTemplateName) {
-            const tplLow = contentTemplateName.toLowerCase();
-            const groupMatched = roleMatches.find((bt) =>
-              getBlockTemplateGroups(bt).some((g) => {
-                const gl = g.toLowerCase();
-                return tplLow.includes(gl) || gl.includes(tplLow.replace(/法$/, ""));
-              })
-            );
-            if (groupMatched) return [groupMatched.id];
-          }
         }
         return [];
       }
@@ -3607,15 +3691,19 @@
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.contents)) {
               const trash = normalizeTrash(parsed.trash);
+              const rawContentTemplates = (
+                Array.isArray(parsed.contentTemplates) && (parsed.contentTemplates.length || trash.contentTemplates.length)
+                  ? parsed.contentTemplates
+                  : clone(DEFAULT_CONTENT_TEMPLATES)
+              ).map((ct) => ({ ...ct, id: ct.id || uid() }));
               const blockTemplates = normalizeBlockTemplates(
                 Array.isArray(parsed.blockTemplates) && (parsed.blockTemplates.length || trash.blockTemplates.length)
                   ? parsed.blockTemplates
-                  : clone(DEFAULT_BLOCK_TEMPLATES)
+                  : clone(DEFAULT_BLOCK_TEMPLATES),
+                rawContentTemplates
               );
               const contentTemplates = normalizeContentTemplates(
-                Array.isArray(parsed.contentTemplates) && (parsed.contentTemplates.length || trash.contentTemplates.length)
-                  ? parsed.contentTemplates
-                  : clone(DEFAULT_CONTENT_TEMPLATES),
+                rawContentTemplates,
                 blockTemplates
               );
               const talkTemplates = normalizeTalkTemplates(
@@ -3652,13 +3740,14 @@
           console.warn("Failed to load state:", e);
         }
         const sample = createSampleContent();
-        const defaultBlocks = normalizeBlockTemplates(clone(DEFAULT_BLOCK_TEMPLATES));
+        const rawDefaultContents = clone(DEFAULT_CONTENT_TEMPLATES);
+        const defaultBlocks = normalizeBlockTemplates(clone(DEFAULT_BLOCK_TEMPLATES), rawDefaultContents);
         return {
           contents: [sample],
           activeContentId: sample.id,
           profile: createDefaultProfile(),
           trash: createDefaultTrash(),
-          contentTemplates: normalizeContentTemplates(clone(DEFAULT_CONTENT_TEMPLATES), defaultBlocks),
+          contentTemplates: normalizeContentTemplates(rawDefaultContents, defaultBlocks),
           blockTemplates: defaultBlocks,
           talkTemplates: clone(DEFAULT_TALK_TEMPLATES),
           targetTemplates: clone(DEFAULT_TARGET_TEMPLATES),
@@ -4913,7 +5002,7 @@
           ? tpl.blocks.map((b) => resolveContentTemplateBlock(b))
           : [];
         const blockSpec = resolvedBlocks.length
-          ? resolvedBlocks.map((b, i) => `${i + 1}. ${b.title}（目安: ${Number(b.seconds) || 60}秒）`).join("\n")
+          ? resolvedBlocks.map((b, i) => `${i + 1}. ${b.title}（目安: ${Number(b.seconds) || 60}秒）${b.desc ? `：${b.desc}` : ""}`).join("\n")
           : "企画タイトルに最適な3〜5ブロック構成を自由に設計してください。";
         const metaLines = [];
         if (meta && (meta.punchline || "").trim()) metaLines.push(`- パンチライン：${meta.punchline.trim()}`);
@@ -5796,36 +5885,43 @@
         openModal("modalCreateWizard");
       }
 
-      /* Block Template Modal (with multi-select tag filter & search) */
+      /* Block Template Modal (with multi-select Content Tag filter & search) */
       function renderBlockTplModalList() {
         const filtersEl = document.getElementById("blockTplFilters");
-        const allGroups = Array.from(new Set(state.blockTemplates.flatMap((b) => getBlockTemplateGroups(b))));
-        const filterGroups = ["すべて", ...allGroups];
-        blockFilterGroups = blockFilterGroups.filter((g) => g !== "すべて" && filterGroups.includes(g));
+        const contentTagChips = (state.contentTemplates || [])
+          .filter((ct) => ct && ct.id && (ct.name || "").trim())
+          .map((ct) => ({
+            id: ct.id,
+            label: (ct.name || "").trim(),
+            count: state.blockTemplates.filter((b) => getBlockContentTagIds(b).includes(ct.id)).length
+          }))
+          .filter((entry) => entry.count > 0);
+        const untaggedCount = state.blockTemplates.filter((b) => getBlockContentTagIds(b).length === 0).length;
+        const filterChips = [
+          { id: "すべて", label: "すべて", count: state.blockTemplates.length },
+          ...contentTagChips,
+          ...(untaggedCount > 0 ? [{ id: "__none__", label: "タグなし", count: untaggedCount }] : [])
+        ];
+        const validFilterIds = new Set(filterChips.map((c) => c.id));
+        blockFilterGroups = blockFilterGroups.filter((id) => id !== "すべて" && validFilterIds.has(id));
 
-        const countForGroup = (g) => {
-          if (g === "すべて") return state.blockTemplates.length;
-          return state.blockTemplates.filter((b) => getBlockTemplateGroups(b).includes(g)).length;
-        };
-
-        filtersEl.innerHTML = filterGroups.map((g) => {
-          const isActive = g === "すべて" ? blockFilterGroups.length === 0 : blockFilterGroups.includes(g);
-          const prefix = (g !== "すべて" && isActive) ? "✓ " : "";
-          const cnt = countForGroup(g);
-          return `<button type="button" class="filter-chip ${isActive ? "active" : ""}" data-block-filter="${escapeHtml(g)}">${prefix}${escapeHtml(g)} (${cnt})</button>`;
+        filtersEl.innerHTML = filterChips.map((chip) => {
+          const isActive = chip.id === "すべて" ? blockFilterGroups.length === 0 : blockFilterGroups.includes(chip.id);
+          const prefix = (chip.id !== "すべて" && isActive) ? "✓ " : "";
+          return `<button type="button" class="filter-chip ${isActive ? "active" : ""}" data-block-filter="${escapeHtml(chip.id)}">${prefix}${escapeHtml(chip.label)} (${chip.count})</button>`;
         }).join("");
 
         const q = (document.getElementById("blockTplSearch").value || "").trim().toLowerCase();
         const filtered = state.blockTemplates.filter((b) => {
-          const bGroups = getBlockTemplateGroups(b);
-          const bRoles = getBlockRoles(b);
+          const bTagIds = getBlockContentTagIds(b);
+          const bTagLabels = getBlockContentTagLabels(b);
           const matchGroup = blockFilterGroups.length === 0
             ? true
-            : blockFilterGroups.some((sel) => bGroups.includes(sel));
+            : blockFilterGroups.some((sel) => sel === "__none__" ? bTagIds.length === 0 : bTagIds.includes(sel));
           const matchQ = !q ||
             (b.title || "").toLowerCase().includes(q) ||
-            bRoles.some((r) => r.toLowerCase().includes(q)) ||
-            bGroups.some((g) => g.toLowerCase().includes(q));
+            (b.desc || "").toLowerCase().includes(q) ||
+            bTagLabels.some((g) => g.toLowerCase().includes(q));
           return matchGroup && matchQ;
         });
 
@@ -5835,17 +5931,17 @@
           return;
         }
         grid.innerHTML = filtered.map((b) => {
-          const bGroups = getBlockTemplateGroups(b);
-          const bRoles = getBlockRoles(b);
+          const bTagLabels = getBlockContentTagLabels(b);
           return `
             <div class="tpl-card">
               <div class="tpl-card-head">
                 <div class="tpl-card-title">${escapeHtml(b.title)}</div>
                 <div style="display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;">
-                  ${bGroups.map((g) => `<span class="tpl-tag">${escapeHtml(g)}</span>`).join("")}
+                  ${bTagLabels.map((g) => `<span class="tpl-tag">${escapeHtml(g)}</span>`).join("")}
                 </div>
               </div>
-              <div class="tpl-desc">目安 ${Number(b.seconds) || 60}秒</div>
+              ${b.desc ? `<div class="tpl-desc">${escapeHtml(b.desc)}</div>` : ""}
+              <div class="tpl-desc" style="font-size:11px;">目安 ${Number(b.seconds) || 60}秒</div>
               <button class="btn btn-sm btn-primary" style="margin-top:auto;" data-use-block-tpl="${escapeHtml(b.id)}">＋ 末尾に追加</button>
             </div>
           `;
@@ -5882,20 +5978,19 @@
         if (!content) return;
         const tpl = state.blockTemplates.find((x) => x.id === btn.getAttribute("data-use-block-tpl"));
         if (!tpl) return;
-        const tplRoles = getBlockRoles(tpl);
         content.blocks.push({
           id: uid(),
           blockTemplateId: tpl.id,
           title: tpl.title,
-          roles: [...tplRoles],
-          role: tplRoles.join(" / "),
+          roles: [],
+          role: "",
           seconds: Number(tpl.seconds) || 60,
-          talks: (tpl.talks && tpl.talks.length ? tpl.talks : [{ title: tpl.title, items: [""] }]).map((t) => ({
+          talks: [{
             id: uid(),
-            title: t.title || "",
+            title: "",
             blockTagIds: [tpl.id],
-            items: Array.isArray(t.items) && t.items.length ? [...t.items] : [""]
-          }))
+            items: [""]
+          }]
         });
         saveState();
         renderAll();
@@ -6047,7 +6142,7 @@
       }
 
       function createDefaultBlockDraft() {
-        return { title: "", groups: ["カスタム"], roles: [], seconds: 60, talkTitle: "", itemsText: "" };
+        return { title: "", contentTagIds: [], seconds: 60, desc: "" };
       }
 
       function createDefaultTalkDraft() {
@@ -6086,12 +6181,10 @@
         if (!manageBlockDraft) return;
         const titleEl = document.getElementById("mbTitle");
         const secEl = document.getElementById("mbSec");
-        const talkTitleEl = document.getElementById("mbTalkTitle");
-        const itemsEl = document.getElementById("mbItems");
+        const descEl = document.getElementById("mbDesc");
         if (titleEl) manageBlockDraft.title = titleEl.value;
         if (secEl) manageBlockDraft.seconds = Number(secEl.value) || 60;
-        if (talkTitleEl) manageBlockDraft.talkTitle = talkTitleEl.value;
-        if (itemsEl) manageBlockDraft.itemsText = itemsEl.value;
+        if (descEl) manageBlockDraft.desc = descEl.value;
       }
 
       function syncTalkDraftFromDom() {
@@ -6127,7 +6220,7 @@
                 <div class="ctpl-block-row-info">
                   <span class="block-index">${idx + 1}</span>
                   <span>${escapeHtml(resolved.title)}</span>
-                  ${resolved.groups.map((g) => `<span class="tpl-tag">${escapeHtml(g)}</span>`).join("")}
+                  ${(resolved.contentTagLabels || []).map((g) => `<span class="tpl-tag">${escapeHtml(g)}</span>`).join("")}
                   <span style="font-size:11px; color:var(--text-muted); font-weight:500;">目安 ${resolved.seconds}秒</span>
                 </div>
                 <div class="manage-item-actions">
@@ -6182,17 +6275,20 @@
             manageBlockDraft = createDefaultBlockDraft();
           }
           const isEditing = Boolean(editingBlockTplId);
-          const groupPresets = getAllBlockGroupPresets();
-          const groupDatalist = `<datalist id="manageBlockGroupPresets">${groupPresets.map((g) => `<option value="${escapeHtml(g)}"></option>`).join("")}</datalist>`;
-          const draftGroupsHtml = (manageBlockDraft.groups || []).map((g) => `
+          const draftContentTagEntries = (manageBlockDraft.contentTagIds || [])
+            .map((id) => {
+              const ct = resolveContentTemplateById(id);
+              return ct ? { id: ct.id, label: (ct.name || "").trim() || ct.id } : null;
+            })
+            .filter(Boolean);
+          const draftContentTagsHtml = draftContentTagEntries.map((entry) => `
             <span class="talk-tag-chip">
-              <span>${escapeHtml(g)}</span>
-              <button type="button" class="talk-tag-remove" title="グループタグを削除" data-rm-mb-group="${escapeHtml(g)}">×</button>
+              <span>${escapeHtml(entry.label)}</span>
+              <button type="button" class="talk-tag-remove" title="コンテンツタグを削除" data-rm-mb-ctag="${escapeHtml(entry.id)}">×</button>
             </span>
           `).join("");
 
           body.innerHTML = `
-            ${groupDatalist}
             <div class="tpl-form ${isEditing ? "is-editing" : ""}">
               <div style="font-size:13px; font-weight:700;">${isEditing ? `ブロックテンプレを編集：${escapeHtml(manageBlockDraft.title)}` : "新しいブロックテンプレを追加"}</div>
               <div class="form-row-2">
@@ -6200,15 +6296,13 @@
                 <input id="mbSec" type="number" class="input" value="${Number(manageBlockDraft.seconds) || 60}" placeholder="目安秒数" />
               </div>
               <div>
-                <div class="field-label">グループタグ（複数追加可・Enterで追加）</div>
+                <div class="field-label">コンテンツタグ（複数選択可・コンテンツテンプレ名に自動連動）</div>
                 <div class="talk-tags-bar" style="margin-bottom:0;">
-                  ${draftGroupsHtml}
-                  <input id="mbGroupInput" type="text" class="talk-tag-add-input" list="manageBlockGroupPresets" placeholder="＋ グループ追加 (Enter)" />
-                  <button type="button" class="btn btn-xs" id="btnAddMbGroup">＋ 追加</button>
+                  ${draftContentTagsHtml}
+                  <select id="mbContentTagSelect" class="talk-tag-add-select" aria-label="コンテンツタグを追加">${buildContentTagSelectOptionsHtml(manageBlockDraft.contentTagIds)}</select>
                 </div>
               </div>
-              <input id="mbTalkTitle" class="input" value="${escapeHtml(manageBlockDraft.talkTitle)}" placeholder="初期トークの見出し（省略時はブロック名と同じ）" />
-              <textarea id="mbItems" class="textarea" rows="3" placeholder="初期トークの箇条書き（改行区切り・任意）">${escapeHtml(manageBlockDraft.itemsText)}</textarea>
+              <textarea id="mbDesc" class="textarea" rows="2" placeholder="簡単な説明">${escapeHtml(manageBlockDraft.desc)}</textarea>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-primary" id="btnSaveBlockTpl">${isEditing ? "変更を保存" : "＋ ブロックテンプレを追加"}</button>
                 ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
@@ -6216,15 +6310,15 @@
             </div>
             <div class="manage-list">
               ${state.blockTemplates.map((b) => {
-                const bGroups = getBlockTemplateGroups(b);
+                const bTags = getBlockContentTagEntries(b);
                 return `
                   <div class="manage-item">
-                    <div>
+                    <div style="min-width:0;">
                       <div style="font-weight:700; font-size:13px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                         <span>${escapeHtml(b.title)}</span>
-                        ${bGroups.map((g) => `<span class="tpl-tag">${escapeHtml(g)}</span>`).join("")}
+                        ${bTags.map((entry) => `<span class="tpl-tag">${escapeHtml(entry.label)}</span>`).join("")}
                       </div>
-                      <div style="font-size:12px; color:var(--text-muted);">目安 ${Number(b.seconds) || 60}秒</div>
+                      <div style="font-size:12px; color:var(--text-muted);">${b.desc ? `${escapeHtml(b.desc)}（目安 ${Number(b.seconds) || 60}秒）` : `目安 ${Number(b.seconds) || 60}秒`}</div>
                     </div>
                     <div class="manage-item-actions">
                       <button type="button" class="btn btn-xs btn-blue" data-edit-btpl="${escapeHtml(b.id)}">編集</button>
@@ -6386,8 +6480,16 @@
             blockTemplateId: bt.id,
             title: bt.title,
             seconds: Number(bt.seconds) || 60,
-            talks: Array.isArray(bt.talks) && bt.talks.length ? clone(bt.talks) : [{ title: bt.title, items: [""] }]
+            talks: [{ title: "", items: [""] }]
           });
+          renderManageModal();
+          return;
+        }
+        if (e.target.id === "mbContentTagSelect" && manageBlockDraft) {
+          const val = e.target.value.trim();
+          if (!val) return;
+          syncBlockDraftFromDom();
+          manageBlockDraft.contentTagIds = Array.from(new Set([...(manageBlockDraft.contentTagIds || []), val]));
           renderManageModal();
           return;
         }
@@ -6400,38 +6502,14 @@
         }
       });
 
-      document.getElementById("manageModalBody").addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && e.target.id === "mbGroupInput" && !e.isComposing) {
-          e.preventDefault();
-          const val = e.target.value.trim();
-          if (!val || !manageBlockDraft) return;
-          syncBlockDraftFromDom();
-          manageBlockDraft.groups = Array.from(new Set([...manageBlockDraft.groups, ...normalizeBlockTags(val)]));
-          renderManageModal();
-          const nextIn = document.getElementById("mbGroupInput");
-          if (nextIn) nextIn.focus();
-        }
-      });
-
       document.getElementById("manageModalBody").addEventListener("click", (e) => {
         const body = document.getElementById("manageModalBody");
 
-        if (e.target.id === "btnAddMbGroup" && manageBlockDraft) {
+        const rmMbCtag = e.target.closest("[data-rm-mb-ctag]");
+        if (rmMbCtag && manageBlockDraft) {
           syncBlockDraftFromDom();
-          const gIn = document.getElementById("mbGroupInput");
-          const val = gIn ? gIn.value.trim() : "";
-          if (!val) return;
-          manageBlockDraft.groups = Array.from(new Set([...manageBlockDraft.groups, ...normalizeBlockTags(val)]));
-          renderManageModal();
-          const nextIn = document.getElementById("mbGroupInput");
-          if (nextIn) nextIn.focus();
-          return;
-        }
-        const rmMbGroup = e.target.closest("[data-rm-mb-group]");
-        if (rmMbGroup && manageBlockDraft) {
-          syncBlockDraftFromDom();
-          const g = rmMbGroup.getAttribute("data-rm-mb-group");
-          manageBlockDraft.groups = (manageBlockDraft.groups || []).filter((x) => x !== g);
+          const ctId = rmMbCtag.getAttribute("data-rm-mb-ctag");
+          manageBlockDraft.contentTagIds = (manageBlockDraft.contentTagIds || []).filter((x) => x !== ctId);
           renderManageModal();
           return;
         }
@@ -6524,42 +6602,31 @@
           syncBlockDraftFromDom();
           const title = (manageBlockDraft ? manageBlockDraft.title : "").trim();
           if (!title) return showToast("ブロック名を入力してください");
-          const pendingGroupEl = document.getElementById("mbGroupInput");
-          const groupsRaw = Array.from(new Set([
-            ...(manageBlockDraft ? manageBlockDraft.groups : []),
-            ...(pendingGroupEl ? normalizeBlockTags(pendingGroupEl.value) : [])
-          ]));
-          const groups = groupsRaw.length ? groupsRaw : ["カスタム"];
+          const contentTagIds = Array.from(new Set(manageBlockDraft ? manageBlockDraft.contentTagIds : []));
           const seconds = Number(manageBlockDraft ? manageBlockDraft.seconds : 60) || 60;
-          const talkTitle = (manageBlockDraft ? manageBlockDraft.talkTitle : "").trim() || title;
-          const items = (manageBlockDraft ? manageBlockDraft.itemsText : "")
-            .split("\n").map((s) => s.trim()).filter(Boolean);
-          const cleanItems = items.length ? items : [""];
+          const desc = (manageBlockDraft ? manageBlockDraft.desc : "").trim();
 
           if (editingBlockTplId) {
             const target = state.blockTemplates.find((x) => x.id === editingBlockTplId);
             if (target) {
               target.title = title;
-              target.groups = groups;
-              target.group = groups[0];
+              target.contentTagIds = contentTagIds;
               target.seconds = seconds;
-              if (Array.isArray(target.talks) && target.talks.length) {
-                target.talks[0] = { ...target.talks[0], title: talkTitle, items: cleanItems };
-              } else {
-                target.talks = [{ title: talkTitle, items: cleanItems }];
-              }
+              target.desc = desc;
+              delete target.groups;
+              delete target.group;
+              delete target.roles;
+              delete target.role;
+              delete target.talks;
             }
             showToast(`ブロックテンプレ「${title}」を更新しました`);
           } else {
             state.blockTemplates.unshift({
               id: uid(),
               title,
-              groups,
-              group: groups[0],
-              roles: [],
-              role: "",
+              contentTagIds,
               seconds,
-              talks: [{ title: talkTitle, items: cleanItems }]
+              desc
             });
             showToast("ブロックテンプレを追加しました");
           }
@@ -6679,14 +6746,11 @@
           const tpl = state.blockTemplates.find((x) => x.id === editB.getAttribute("data-edit-btpl"));
           if (tpl) {
             editingBlockTplId = tpl.id;
-            const firstTalk = tpl.talks && tpl.talks[0] ? tpl.talks[0] : null;
             manageBlockDraft = {
               title: tpl.title || "",
-              groups: getBlockTemplateGroups(tpl),
-              roles: getBlockRoles(tpl),
+              contentTagIds: getBlockContentTagIds(tpl),
               seconds: Number(tpl.seconds) || 60,
-              talkTitle: firstTalk ? (firstTalk.title || "") : "",
-              itemsText: firstTalk && Array.isArray(firstTalk.items) ? firstTalk.items.join("\n") : ""
+              desc: String(tpl.desc || "")
             };
             renderManageModal();
             body.scrollTo({ top: 0, behavior: "smooth" });
@@ -6872,9 +6936,10 @@
             titleHtml = escapeHtml(item.name || "無題のテンプレ");
             subHtml = `${escapeHtml(item.desc || "")}（${(item.blocks || []).length}ブロック）`;
           } else if (trashActiveTab === "blockTemplates") {
-            const bGroups = getBlockTemplateGroups(item);
-            titleHtml = `${escapeHtml(item.title || "無題のブロック")} ${bGroups.map((g) => `<span class="tpl-tag">${escapeHtml(g)}</span>`).join(" ")}`;
-            subHtml = `目安 ${Number(item.seconds) || 60}秒`;
+            const bTags = getBlockContentTagEntries(item);
+            const bDesc = Object.prototype.hasOwnProperty.call(item, "desc") ? String(item.desc || "").trim() : buildBlockDescFromTalks(item.talks);
+            titleHtml = `${escapeHtml(item.title || "無題のブロック")} ${bTags.map((entry) => `<span class="tpl-tag">${escapeHtml(entry.label)}</span>`).join(" ")}`;
+            subHtml = bDesc ? `${escapeHtml(bDesc)}（目安 ${Number(item.seconds) || 60}秒）` : `目安 ${Number(item.seconds) || 60}秒`;
           } else if (trashActiveTab === "talkTemplates") {
             titleHtml = escapeHtml(item.title || "無題のトーク");
             subHtml = (item.items || []).map((i) => "・" + escapeHtml(i)).join(" / ");
@@ -6968,8 +7033,9 @@
             state.contentTemplates.unshift(item);
             showToast(`コンテンツテンプレ「${item.name || "無題"}」を復元しました`);
           } else if (trashActiveTab === "blockTemplates") {
-            state.blockTemplates.unshift(item);
-            showToast(`ブロックテンプレ「${item.title || "無題"}」を復元しました`);
+            const [normalizedBt] = normalizeBlockTemplates([item], state.contentTemplates);
+            state.blockTemplates.unshift(normalizedBt);
+            showToast(`ブロックテンプレ「${normalizedBt.title || "無題"}」を復元しました`);
           } else if (trashActiveTab === "talkTemplates") {
             state.talkTemplates.unshift(item);
             showToast(`トークテンプレ「${item.title || "無題"}」を復元しました`);
@@ -7115,8 +7181,15 @@
           try {
             const parsed = JSON.parse(String(reader.result));
             if (!parsed || !Array.isArray(parsed.contents)) throw new Error("Invalid format");
-            const blockTemplates = Array.isArray(parsed.blockTemplates) ? normalizeBlockTemplates(parsed.blockTemplates) : state.blockTemplates;
-            const contentTemplates = Array.isArray(parsed.contentTemplates) ? normalizeContentTemplates(parsed.contentTemplates, blockTemplates) : state.contentTemplates;
+            const rawContentTemplates = Array.isArray(parsed.contentTemplates)
+              ? parsed.contentTemplates.map((ct) => ({ ...ct, id: ct.id || uid() }))
+              : state.contentTemplates;
+            const blockTemplates = Array.isArray(parsed.blockTemplates)
+              ? normalizeBlockTemplates(parsed.blockTemplates, rawContentTemplates)
+              : state.blockTemplates;
+            const contentTemplates = Array.isArray(parsed.contentTemplates)
+              ? normalizeContentTemplates(rawContentTemplates, blockTemplates)
+              : state.contentTemplates;
             const contents = normalizeContents(parsed.contents, contentTemplates, blockTemplates);
             state = {
               contents,
