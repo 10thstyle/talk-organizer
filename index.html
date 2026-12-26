@@ -156,6 +156,37 @@
     .sidebar-nav {
       padding: 8px 10px;
       border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .trash-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .trash-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .trash-deleted-at {
+      font-size: 11px;
+      color: var(--text-subtle);
+      margin-top: 2px;
     }
 
     .sidebar-nav-btn {
@@ -1733,6 +1764,10 @@
           <span>プロフィール</span>
           <span class="tpl-tag" id="sidebarProfileBadge">未記入</span>
         </button>
+        <button class="sidebar-nav-btn" id="btnOpenTrash">
+          <span>ゴミ箱</span>
+          <span class="tpl-tag" id="sidebarTrashBadge">0件</span>
+        </button>
       </div>
 
       <div class="content-list" id="contentList"></div>
@@ -1809,14 +1844,34 @@
     <div class="modal">
       <div class="modal-header">
         <div class="modal-title">⚙ テンプレ管理</div>
-        <button class="btn-icon" data-close="modalManage">✕</button>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button class="btn btn-xs" id="btnOpenTrashFromManage">ゴミ箱</button>
+          <button class="btn-icon" data-close="modalManage">✕</button>
+        </div>
       </div>
-      <div class="modal-tabs">
+      <div class="modal-tabs" id="manageTabs">
         <button class="tab-btn active" data-tab="content">コンテンツ</button>
         <button class="tab-btn" data-tab="block">ブロック</button>
         <button class="tab-btn" data-tab="talk">トーク</button>
       </div>
       <div class="modal-body" id="manageModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Trash (Contents & Templates) -->
+  <div class="modal-backdrop" id="modalTrash">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">ゴミ箱（復元・完全削除）</div>
+        <button class="btn-icon" data-close="modalTrash">✕</button>
+      </div>
+      <div class="modal-tabs" id="trashTabs">
+        <button class="tab-btn active" data-trash-tab="contents">企画</button>
+        <button class="tab-btn" data-trash-tab="contentTemplates">コンテンツテンプレ</button>
+        <button class="tab-btn" data-trash-tab="blockTemplates">ブロックテンプレ</button>
+        <button class="tab-btn" data-trash-tab="talkTemplates">トークテンプレ</button>
+      </div>
+      <div class="modal-body" id="trashModalBody"></div>
     </div>
   </div>
 
@@ -2634,6 +2689,7 @@
       let blockFilterGroup = "すべて";
       let targetBlockIdForTalkTpl = null;
       let manageActiveTab = "content";
+      let trashActiveTab = "contents";
 
       // Teleprompter runtime state
       let tpFlatTalks = [];
@@ -2845,21 +2901,70 @@
         });
       }
 
+      function createDefaultTrash() {
+        return {
+          contents: [],
+          contentTemplates: [],
+          blockTemplates: [],
+          talkTemplates: []
+        };
+      }
+
+      function normalizeTrash(raw) {
+        const base = createDefaultTrash();
+        if (!raw || typeof raw !== "object") return base;
+        return {
+          contents: Array.isArray(raw.contents) ? raw.contents : [],
+          contentTemplates: Array.isArray(raw.contentTemplates) ? raw.contentTemplates : [],
+          blockTemplates: Array.isArray(raw.blockTemplates) ? raw.blockTemplates : [],
+          talkTemplates: Array.isArray(raw.talkTemplates) ? raw.talkTemplates : []
+        };
+      }
+
+      function getTrashTotalCount() {
+        const tr = state.trash || createDefaultTrash();
+        return (tr.contents || []).length +
+          (tr.contentTemplates || []).length +
+          (tr.blockTemplates || []).length +
+          (tr.talkTemplates || []).length;
+      }
+
+      function formatDeletedAt(isoStr) {
+        if (!isoStr) return "";
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return "";
+        const mo = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${d.getFullYear()}/${mo}/${day} ${hh}:${mm} 削除`;
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && Array.isArray(parsed.contents)) {
-              const contentTemplates = Array.isArray(parsed.contentTemplates) && parsed.contentTemplates.length ? parsed.contentTemplates : clone(DEFAULT_CONTENT_TEMPLATES);
+              const trash = normalizeTrash(parsed.trash);
+              const contentTemplates = Array.isArray(parsed.contentTemplates) && (parsed.contentTemplates.length || trash.contentTemplates.length)
+                ? parsed.contentTemplates
+                : clone(DEFAULT_CONTENT_TEMPLATES);
+              const blockTemplates = Array.isArray(parsed.blockTemplates) && (parsed.blockTemplates.length || trash.blockTemplates.length)
+                ? parsed.blockTemplates
+                : clone(DEFAULT_BLOCK_TEMPLATES);
+              const talkTemplates = Array.isArray(parsed.talkTemplates) && (parsed.talkTemplates.length || trash.talkTemplates.length)
+                ? parsed.talkTemplates
+                : clone(DEFAULT_TALK_TEMPLATES);
               const contents = normalizeContents(parsed.contents, contentTemplates);
               return {
                 contents,
                 activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
                 profile: normalizeProfile(parsed.profile),
+                trash,
                 contentTemplates,
-                blockTemplates: Array.isArray(parsed.blockTemplates) && parsed.blockTemplates.length ? parsed.blockTemplates : clone(DEFAULT_BLOCK_TEMPLATES),
-                talkTemplates: Array.isArray(parsed.talkTemplates) && parsed.talkTemplates.length ? parsed.talkTemplates : clone(DEFAULT_TALK_TEMPLATES)
+                blockTemplates,
+                talkTemplates
               };
             }
           }
@@ -2871,6 +2976,7 @@
           contents: [sample],
           activeContentId: sample.id,
           profile: createDefaultProfile(),
+          trash: createDefaultTrash(),
           contentTemplates: clone(DEFAULT_CONTENT_TEMPLATES),
           blockTemplates: clone(DEFAULT_BLOCK_TEMPLATES),
           talkTemplates: clone(DEFAULT_TALK_TEMPLATES)
@@ -2935,6 +3041,16 @@
         }
         if (topProfileBtn) {
           topProfileBtn.textContent = activeView === "profile" ? "← 企画へ戻る" : "プロフィール";
+        }
+        const trashBadge = document.getElementById("sidebarTrashBadge");
+        const trashCount = getTrashTotalCount();
+        if (trashBadge) {
+          trashBadge.textContent = `${trashCount}件`;
+          trashBadge.classList.toggle("amber", trashCount > 0);
+        }
+        const manageTrashBtn = document.getElementById("btnOpenTrashFromManage");
+        if (manageTrashBtn) {
+          manageTrashBtn.textContent = trashCount > 0 ? `ゴミ箱 (${trashCount})` : "ゴミ箱";
         }
 
         const list = document.getElementById("contentList");
@@ -3499,13 +3615,19 @@
         if (delBtn) {
           e.stopPropagation();
           const id = delBtn.getAttribute("data-delete-content");
-          state.contents = state.contents.filter((c) => c.id !== id);
-          if (state.activeContentId === id) {
-            state.activeContentId = state.contents[0] ? state.contents[0].id : null;
+          const idx = state.contents.findIndex((c) => c.id === id);
+          if (idx >= 0) {
+            const [removed] = state.contents.splice(idx, 1);
+            removed.deletedAt = new Date().toISOString();
+            if (!state.trash) state.trash = createDefaultTrash();
+            state.trash.contents.unshift(removed);
+            if (state.activeContentId === id) {
+              state.activeContentId = state.contents[0] ? state.contents[0].id : null;
+            }
+            saveState();
+            renderAll();
+            showToast(`「${removed.title || "無題の企画"}」をゴミ箱に移動しました`);
           }
-          saveState();
-          renderAll();
-          showToast("企画を削除しました");
           return;
         }
         const item = e.target.closest("[data-select-content]");
@@ -4922,9 +5044,9 @@
         }
       }
 
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
+      document.querySelectorAll("#manageTabs .tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll("#manageTabs .tab-btn").forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
           manageActiveTab = btn.getAttribute("data-tab");
           renderManageModal();
@@ -4994,25 +5116,218 @@
 
         const delC = e.target.closest("[data-del-ctpl]");
         if (delC) {
-          state.contentTemplates = state.contentTemplates.filter((x) => x.id !== delC.getAttribute("data-del-ctpl"));
-          saveState();
-          renderManageModal();
-          renderEditor();
+          const id = delC.getAttribute("data-del-ctpl");
+          const idx = state.contentTemplates.findIndex((x) => x.id === id);
+          if (idx >= 0) {
+            const [removed] = state.contentTemplates.splice(idx, 1);
+            removed.deletedAt = new Date().toISOString();
+            if (!state.trash) state.trash = createDefaultTrash();
+            state.trash.contentTemplates.unshift(removed);
+            saveState();
+            renderManageModal();
+            renderSidebar();
+            renderEditor();
+            showToast(`「${removed.name || "テンプレ"}」をゴミ箱に移動しました`);
+          }
           return;
         }
         const delB = e.target.closest("[data-del-btpl]");
         if (delB) {
-          state.blockTemplates = state.blockTemplates.filter((x) => x.id !== delB.getAttribute("data-del-btpl"));
-          saveState();
-          renderManageModal();
+          const id = delB.getAttribute("data-del-btpl");
+          const idx = state.blockTemplates.findIndex((x) => x.id === id);
+          if (idx >= 0) {
+            const [removed] = state.blockTemplates.splice(idx, 1);
+            removed.deletedAt = new Date().toISOString();
+            if (!state.trash) state.trash = createDefaultTrash();
+            state.trash.blockTemplates.unshift(removed);
+            saveState();
+            renderManageModal();
+            renderSidebar();
+            showToast(`「${removed.title || "ブロックテンプレ"}」をゴミ箱に移動しました`);
+          }
           return;
         }
         const delT = e.target.closest("[data-del-ttpl]");
         if (delT) {
-          state.talkTemplates = state.talkTemplates.filter((x) => x.id !== delT.getAttribute("data-del-ttpl"));
+          const id = delT.getAttribute("data-del-ttpl");
+          const idx = state.talkTemplates.findIndex((x) => x.id === id);
+          if (idx >= 0) {
+            const [removed] = state.talkTemplates.splice(idx, 1);
+            removed.deletedAt = new Date().toISOString();
+            if (!state.trash) state.trash = createDefaultTrash();
+            state.trash.talkTemplates.unshift(removed);
+            saveState();
+            renderManageModal();
+            renderSidebar();
+            renderEditor();
+            showToast(`「${removed.title || "トークテンプレ"}」をゴミ箱に移動しました`);
+          }
+        }
+      });
+
+      /* =====================================================================
+         Trash Modal (Contents / Content Tpl / Block Tpl / Talk Tpl)
+      ===================================================================== */
+      function renderTrashModal() {
+        if (!state.trash) state.trash = createDefaultTrash();
+        const tr = state.trash;
+        const tabLabels = {
+          contents: `企画 (${tr.contents.length})`,
+          contentTemplates: `コンテンツ (${tr.contentTemplates.length})`,
+          blockTemplates: `ブロック (${tr.blockTemplates.length})`,
+          talkTemplates: `トーク (${tr.talkTemplates.length})`
+        };
+        document.querySelectorAll("#trashTabs .tab-btn").forEach((btn) => {
+          const tKey = btn.getAttribute("data-trash-tab");
+          btn.textContent = tabLabels[tKey] || tKey;
+          btn.classList.toggle("active", tKey === trashActiveTab);
+        });
+
+        const body = document.getElementById("trashModalBody");
+        const items = Array.isArray(tr[trashActiveTab]) ? tr[trashActiveTab] : [];
+        const totalAll = getTrashTotalCount();
+
+        const toolbarHtml = totalAll > 0 ? `
+          <div class="trash-toolbar">
+            <span>ゴミ箱合計：<strong>${totalAll}件</strong>（復元すると元の場所に戻ります）</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${items.length ? `<button type="button" class="btn btn-xs btn-danger" id="btnEmptyTrashTab">このタブを空にする</button>` : ""}
+              <button type="button" class="btn btn-xs btn-danger" id="btnEmptyTrashAll">すべて空にする</button>
+            </div>
+          </div>
+        ` : "";
+
+        if (!items.length) {
+          body.innerHTML = `${toolbarHtml}<div class="empty-state">このカテゴリのゴミ箱は空です。</div>`;
+          return;
+        }
+
+        const listHtml = items.map((item) => {
+          let titleHtml = "";
+          let subHtml = "";
+          if (trashActiveTab === "contents") {
+            const tplBadge = item.templateName ? ` <span class="tpl-tag amber">${escapeHtml(item.templateName)}</span>` : "";
+            titleHtml = `${escapeHtml(item.title || "無題の企画")}${tplBadge}`;
+            subHtml = `${(item.blocks || []).length}ブロック`;
+          } else if (trashActiveTab === "contentTemplates") {
+            titleHtml = escapeHtml(item.name || "無題のテンプレ");
+            subHtml = `${escapeHtml(item.desc || "")}（${(item.blocks || []).length}ブロック）`;
+          } else if (trashActiveTab === "blockTemplates") {
+            titleHtml = `${escapeHtml(item.title || "無題のブロック")} <span class="tpl-tag">${escapeHtml(item.group || "カスタム")}</span>`;
+            subHtml = `役割：${escapeHtml(item.role || "-")} ・ ${Number(item.seconds) || 60}秒`;
+          } else {
+            titleHtml = escapeHtml(item.title || "無題のトーク");
+            subHtml = (item.items || []).map((i) => "・" + escapeHtml(i)).join(" / ");
+          }
+          const delAt = formatDeletedAt(item.deletedAt);
+          return `
+            <div class="manage-item">
+              <div style="min-width:0;">
+                <div style="font-weight:700; font-size:13px;">${titleHtml}</div>
+                ${subHtml ? `<div style="font-size:12px; color:var(--text-muted);">${subHtml}</div>` : ""}
+                ${delAt ? `<div class="trash-deleted-at">${escapeHtml(delAt)}</div>` : ""}
+              </div>
+              <div class="trash-item-actions">
+                <button type="button" class="btn btn-xs btn-blue" data-trash-restore="${escapeHtml(item.id)}">復元</button>
+                <button type="button" class="btn btn-xs btn-danger" data-trash-purge="${escapeHtml(item.id)}">完全削除</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        body.innerHTML = `${toolbarHtml}<div class="manage-list">${listHtml}</div>`;
+      }
+
+      function openTrashModal(initialTab = null) {
+        if (initialTab) {
+          trashActiveTab = initialTab;
+        } else if (state.trash) {
+          // If current tab is empty, auto-pick first non-empty tab for convenience
+          const curArr = state.trash[trashActiveTab] || [];
+          if (!curArr.length) {
+            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates"]
+              .find((k) => (state.trash[k] || []).length > 0);
+            if (firstNonEmpty) trashActiveTab = firstNonEmpty;
+          }
+        }
+        renderTrashModal();
+        openModal("modalTrash");
+      }
+
+      document.querySelectorAll("#trashTabs .tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          trashActiveTab = btn.getAttribute("data-trash-tab");
+          renderTrashModal();
+        });
+      });
+
+      document.getElementById("trashModalBody").addEventListener("click", (e) => {
+        if (!state.trash) state.trash = createDefaultTrash();
+
+        if (e.target.id === "btnEmptyTrashTab") {
+          const arr = state.trash[trashActiveTab] || [];
+          if (!arr.length) return;
+          if (!window.confirm(`このタブのゴミ箱（${arr.length}件）を完全に削除しますか？この操作は取り消せません。`)) return;
+          state.trash[trashActiveTab] = [];
           saveState();
-          renderManageModal();
-          renderEditor();
+          renderTrashModal();
+          renderSidebar();
+          showToast("このタブのゴミ箱を空にしました");
+          return;
+        }
+
+        if (e.target.id === "btnEmptyTrashAll") {
+          const total = getTrashTotalCount();
+          if (!total) return;
+          if (!window.confirm(`ゴミ箱のすべての項目（${total}件）を完全に削除しますか？この操作は取り消せません。`)) return;
+          state.trash = createDefaultTrash();
+          saveState();
+          renderTrashModal();
+          renderSidebar();
+          showToast("ゴミ箱をすべて空にしました");
+          return;
+        }
+
+        const restoreBtn = e.target.closest("[data-trash-restore]");
+        if (restoreBtn) {
+          const id = restoreBtn.getAttribute("data-trash-restore");
+          const bucket = state.trash[trashActiveTab] || [];
+          const idx = bucket.findIndex((x) => x.id === id);
+          if (idx < 0) return;
+          const [item] = bucket.splice(idx, 1);
+          delete item.deletedAt;
+
+          if (trashActiveTab === "contents") {
+            state.contents.unshift(item);
+            if (!state.activeContentId) state.activeContentId = item.id;
+            showToast(`企画「${item.title || "無題の企画"}」を復元しました`);
+          } else if (trashActiveTab === "contentTemplates") {
+            state.contentTemplates.unshift(item);
+            showToast(`コンテンツテンプレ「${item.name || "無題"}」を復元しました`);
+          } else if (trashActiveTab === "blockTemplates") {
+            state.blockTemplates.unshift(item);
+            showToast(`ブロックテンプレ「${item.title || "無題"}」を復元しました`);
+          } else if (trashActiveTab === "talkTemplates") {
+            state.talkTemplates.unshift(item);
+            showToast(`トークテンプレ「${item.title || "無題"}」を復元しました`);
+          }
+          saveState();
+          renderTrashModal();
+          renderAll();
+          return;
+        }
+
+        const purgeBtn = e.target.closest("[data-trash-purge]");
+        if (purgeBtn) {
+          const id = purgeBtn.getAttribute("data-trash-purge");
+          const bucket = state.trash[trashActiveTab] || [];
+          const idx = bucket.findIndex((x) => x.id === id);
+          if (idx < 0) return;
+          bucket.splice(idx, 1);
+          saveState();
+          renderTrashModal();
+          renderSidebar();
+          showToast("完全に削除しました");
         }
       });
 
@@ -5042,6 +5357,17 @@
       document.getElementById("btnTopProfile").addEventListener("click", () => {
         activeView = activeView === "profile" ? "content" : "profile";
         renderAll();
+      });
+
+      document.getElementById("btnOpenTrash").addEventListener("click", () => {
+        openTrashModal();
+        document.getElementById("sidebar").classList.remove("open");
+      });
+
+      document.getElementById("btnOpenTrashFromManage").addEventListener("click", () => {
+        const map = { content: "contentTemplates", block: "blockTemplates", talk: "talkTemplates" };
+        closeModal("modalManage");
+        openTrashModal(map[manageActiveTab] || "contentTemplates");
       });
 
       document.getElementById("btnOpenManage").addEventListener("click", () => {
@@ -5118,6 +5444,7 @@
               contents,
               activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
               profile: parsed.profile ? normalizeProfile(parsed.profile) : state.profile,
+              trash: parsed.trash ? normalizeTrash(parsed.trash) : state.trash,
               contentTemplates,
               blockTemplates: Array.isArray(parsed.blockTemplates) ? parsed.blockTemplates : state.blockTemplates,
               talkTemplates: Array.isArray(parsed.talkTemplates) ? parsed.talkTemplates : state.talkTemplates
