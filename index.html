@@ -1099,6 +1099,52 @@
       margin-top: 14px;
     }
 
+    .meta-field {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .meta-field .textarea {
+      flex: 1;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .field-label-row .field-label {
+      margin-bottom: 0;
+    }
+
+    .field-tpl-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .field-tpl-select {
+      width: auto;
+      max-width: 240px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .field-tpl-select-full {
+      width: 100%;
+      padding: 5px 9px;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
     .input, .textarea, .select {
       width: 100%;
       background: var(--surface-elevated);
@@ -1497,6 +1543,7 @@
       padding: 12px 20px 0;
       border-bottom: 1px solid var(--border);
       background: var(--surface-elevated);
+      flex-wrap: wrap;
     }
 
     .tab-btn {
@@ -1988,6 +2035,8 @@
         <button class="tab-btn active" data-tab="content">コンテンツ</button>
         <button class="tab-btn" data-tab="block">ブロック</button>
         <button class="tab-btn" data-tab="talk">トーク</button>
+        <button class="tab-btn" data-tab="target">ターゲット</button>
+        <button class="tab-btn" data-tab="goal">ゴール</button>
       </div>
       <div class="modal-body" id="manageModalBody"></div>
     </div>
@@ -2002,9 +2051,11 @@
       </div>
       <div class="modal-tabs" id="trashTabs">
         <button class="tab-btn active" data-trash-tab="contents">企画</button>
-        <button class="tab-btn" data-trash-tab="contentTemplates">コンテンツテンプレ</button>
-        <button class="tab-btn" data-trash-tab="blockTemplates">ブロックテンプレ</button>
-        <button class="tab-btn" data-trash-tab="talkTemplates">トークテンプレ</button>
+        <button class="tab-btn" data-trash-tab="contentTemplates">コンテンツ</button>
+        <button class="tab-btn" data-trash-tab="blockTemplates">ブロック</button>
+        <button class="tab-btn" data-trash-tab="talkTemplates">トーク</button>
+        <button class="tab-btn" data-trash-tab="targetTemplates">ターゲット</button>
+        <button class="tab-btn" data-trash-tab="goalTemplates">ゴール</button>
       </div>
       <div class="modal-body" id="trashModalBody"></div>
     </div>
@@ -2747,6 +2798,52 @@
         }
       ];
 
+      const DEFAULT_TARGET_TEMPLATES = [
+        {
+          id: "tgt_1",
+          label: "三日坊主で悩む30代会社員",
+          text: "朝活を始めたいが三日坊主で悩んでいる30代会社員"
+        },
+        {
+          id: "tgt_2",
+          label: "早起きをサボりがちな過去の自分",
+          text: "毎日が仕事と疲労で終わり、早起きをサボりがちな過去の自分のような30代"
+        },
+        {
+          id: "tgt_3",
+          label: "夜更かしスマホをやめたい人",
+          text: "つい夜更かししてスマホを見てしまい、翌朝後悔している人"
+        },
+        {
+          id: "tgt_4",
+          label: "自分の時間が取れていない人",
+          text: "仕事や家庭に追われて、自分のための時間がまったく取れていない人"
+        }
+      ];
+
+      const DEFAULT_GOAL_TEMPLATES = [
+        {
+          id: "gol_1",
+          label: "今夜の1アクションを決める",
+          text: "今夜スマホを置く場所を変えるなど、最初の1アクションを決めてもらう"
+        },
+        {
+          id: "gol_2",
+          label: "明日4時に起きる理由を取り戻す",
+          text: "「やめることの方が怖い」と気づき、明日また朝4時に起きる理由を取り戻してもらう"
+        },
+        {
+          id: "gol_3",
+          label: "完璧主義を手放して再開する",
+          text: "毎日完璧じゃなくても翌日に戻ればOKだと安心し、気楽に早起きを再開してもらう"
+        },
+        {
+          id: "gol_4",
+          label: "環境やコミュニティに興味を持つ",
+          text: "1人で頑張らず環境を使う選択肢に気づき、概要欄やコミュニティを覗いてみたくなる"
+        }
+      ];
+
       function createSampleContent() {
         return {
           id: uid(),
@@ -2838,6 +2935,8 @@
       let editingContentTplBlocks = [];
       let editingBlockTplId = null;
       let editingTalkTplId = null;
+      let editingTargetTplId = null;
+      let editingGoalTplId = null;
 
       // Teleprompter runtime state
       let tpFlatTalks = [];
@@ -3386,12 +3485,84 @@
         });
       }
 
+      function normalizeSimpleTextTemplates(arr) {
+        if (!Array.isArray(arr)) return [];
+        return arr
+          .map((item) => {
+            if (!item || typeof item !== "object") return null;
+            const text = String(item.text || "").trim();
+            if (!text) return null;
+            const label = String(item.label || "").trim();
+            return {
+              id: item.id || uid(),
+              label,
+              text
+            };
+          })
+          .filter(Boolean);
+      }
+
+      function getSimpleTextTplDisplay(tpl) {
+        const label = (tpl && tpl.label ? String(tpl.label).trim() : "");
+        const text = (tpl && tpl.text ? String(tpl.text).trim() : "");
+        if (label) return label;
+        return text.length > 34 ? text.slice(0, 34) + "…" : text;
+      }
+
+      function buildSimpleTextTplOptionsHtml(templates, placeholder) {
+        const list = Array.isArray(templates) ? templates : [];
+        return [
+          `<option value="">${escapeHtml(placeholder)}</option>`,
+          ...list.map((tpl) => `<option value="${escapeHtml(tpl.id)}">${escapeHtml(getSimpleTextTplDisplay(tpl))}</option>`)
+        ].join("");
+      }
+
+      function isTargetTextNew(text) {
+        const t = String(text || "").trim();
+        if (!t) return false;
+        return !(state.targetTemplates || []).some((tpl) => String(tpl.text || "").trim() === t);
+      }
+
+      function isGoalTextNew(text) {
+        const t = String(text || "").trim();
+        if (!t) return false;
+        return !(state.goalTemplates || []).some((tpl) => String(tpl.text || "").trim() === t);
+      }
+
+      function saveSimpleTextTemplate(kind, rawText) {
+        const cleanText = String(rawText || "").trim();
+        const isTarget = kind === "target";
+        const kindLabel = isTarget ? "ターゲット" : "ゴール";
+        if (!cleanText) {
+          showToast(`${kindLabel}を入力してください`);
+          return { saved: false, existed: false };
+        }
+        const listKey = isTarget ? "targetTemplates" : "goalTemplates";
+        if (!Array.isArray(state[listKey])) state[listKey] = [];
+        const existing = state[listKey].find((tpl) => String(tpl.text || "").trim() === cleanText);
+        if (existing) {
+          showToast(`同じ${kindLabel}テンプレがすでに保存されています`);
+          return { saved: false, existed: true, tpl: existing };
+        }
+        const newTpl = {
+          id: uid(),
+          label: "",
+          text: cleanText
+        };
+        state[listKey].unshift(newTpl);
+        saveState();
+        showToast(`${kindLabel}テンプレに保存しました`);
+        return { saved: true, existed: false, tpl: newTpl };
+      }
+
       function createDefaultTrash() {
         return {
           contents: [],
           contentTemplates: [],
           blockTemplates: [],
-          talkTemplates: []
+          talkTemplates: [],
+          targetTemplates: [],
+          goalTemplates: []
         };
       }
 
@@ -3402,7 +3573,9 @@
           contents: Array.isArray(raw.contents) ? raw.contents : [],
           contentTemplates: Array.isArray(raw.contentTemplates) ? raw.contentTemplates : [],
           blockTemplates: Array.isArray(raw.blockTemplates) ? raw.blockTemplates : [],
-          talkTemplates: Array.isArray(raw.talkTemplates) ? raw.talkTemplates : []
+          talkTemplates: Array.isArray(raw.talkTemplates) ? raw.talkTemplates : [],
+          targetTemplates: Array.isArray(raw.targetTemplates) ? raw.targetTemplates : [],
+          goalTemplates: Array.isArray(raw.goalTemplates) ? raw.goalTemplates : []
         };
       }
 
@@ -3411,7 +3584,9 @@
         return (tr.contents || []).length +
           (tr.contentTemplates || []).length +
           (tr.blockTemplates || []).length +
-          (tr.talkTemplates || []).length;
+          (tr.talkTemplates || []).length +
+          (tr.targetTemplates || []).length +
+          (tr.goalTemplates || []).length;
       }
 
       function formatDeletedAt(isoStr) {
@@ -3449,6 +3624,16 @@
                   : clone(DEFAULT_TALK_TEMPLATES),
                 blockTemplates
               );
+              const targetTemplates = normalizeSimpleTextTemplates(
+                Array.isArray(parsed.targetTemplates) && (parsed.targetTemplates.length || trash.targetTemplates.length)
+                  ? parsed.targetTemplates
+                  : clone(DEFAULT_TARGET_TEMPLATES)
+              );
+              const goalTemplates = normalizeSimpleTextTemplates(
+                Array.isArray(parsed.goalTemplates) && (parsed.goalTemplates.length || trash.goalTemplates.length)
+                  ? parsed.goalTemplates
+                  : clone(DEFAULT_GOAL_TEMPLATES)
+              );
               const contents = normalizeContents(parsed.contents, contentTemplates, blockTemplates);
               return {
                 contents,
@@ -3457,7 +3642,9 @@
                 trash,
                 contentTemplates,
                 blockTemplates,
-                talkTemplates
+                talkTemplates,
+                targetTemplates,
+                goalTemplates
               };
             }
           }
@@ -3473,7 +3660,9 @@
           trash: createDefaultTrash(),
           contentTemplates: normalizeContentTemplates(clone(DEFAULT_CONTENT_TEMPLATES), defaultBlocks),
           blockTemplates: defaultBlocks,
-          talkTemplates: clone(DEFAULT_TALK_TEMPLATES)
+          talkTemplates: clone(DEFAULT_TALK_TEMPLATES),
+          targetTemplates: clone(DEFAULT_TARGET_TEMPLATES),
+          goalTemplates: clone(DEFAULT_GOAL_TEMPLATES)
         };
       }
 
@@ -4011,16 +4200,36 @@
             </div>
             <input id="contentTitleInput" class="title-input" type="text" value="${escapeHtml(content.title)}" placeholder="例：4時起きを辞めたら失うもの" />
             <div class="meta-grid">
-              <div>
-                <label class="field-label" for="contentPunchlineInput">パンチライン</label>
+              <div class="meta-field">
+                <div class="field-label-row">
+                  <label class="field-label" for="contentPunchlineInput">パンチライン</label>
+                </div>
                 <textarea id="contentPunchlineInput" class="textarea" placeholder="この動画で一番伝えたい核の一言">${escapeHtml(content.punchline || "")}</textarea>
               </div>
-              <div>
-                <label class="field-label" for="contentTargetInput">ターゲット</label>
+              <div class="meta-field">
+                <div class="field-label-row">
+                  <label class="field-label" for="contentTargetInput">ターゲット</label>
+                  <button
+                    type="button"
+                    class="btn-save-tpl ${isTargetTextNew(content.target) ? "is-new" : ""}"
+                    id="btnSaveTargetTpl"
+                    title="このターゲットをテンプレとして保存"
+                  >★ テンプレ保存</button>
+                </div>
+                <select id="contentTargetTplSelect" class="select field-tpl-select-full" aria-label="ターゲットテンプレから選択">${buildSimpleTextTplOptionsHtml(state.targetTemplates, "テンプレから選ぶ...")}</select>
                 <textarea id="contentTargetInput" class="textarea" placeholder="誰に向けて話すか">${escapeHtml(content.target || "")}</textarea>
               </div>
-              <div>
-                <label class="field-label" for="contentGoalInput">ゴール</label>
+              <div class="meta-field">
+                <div class="field-label-row">
+                  <label class="field-label" for="contentGoalInput">ゴール</label>
+                  <button
+                    type="button"
+                    class="btn-save-tpl ${isGoalTextNew(content.goal) ? "is-new" : ""}"
+                    id="btnSaveGoalTpl"
+                    title="このゴールをテンプレとして保存"
+                  >★ テンプレ保存</button>
+                </div>
+                <select id="contentGoalTplSelect" class="select field-tpl-select-full" aria-label="ゴールテンプレから選択">${buildSimpleTextTplOptionsHtml(state.goalTemplates, "テンプレから選ぶ...")}</select>
                 <textarea id="contentGoalInput" class="textarea" placeholder="見終わった後にどうなってほしいか">${escapeHtml(content.goal || "")}</textarea>
               </div>
             </div>
@@ -4058,14 +4267,63 @@
           saveState();
           renderSidebar();
         });
-        document.getElementById("contentTargetInput").addEventListener("input", (e) => {
+        const targetInputEl = document.getElementById("contentTargetInput");
+        const targetTplSelectEl = document.getElementById("contentTargetTplSelect");
+        const saveTargetBtnEl = document.getElementById("btnSaveTargetTpl");
+        const goalInputEl = document.getElementById("contentGoalInput");
+        const goalTplSelectEl = document.getElementById("contentGoalTplSelect");
+        const saveGoalBtnEl = document.getElementById("btnSaveGoalTpl");
+
+        targetInputEl.addEventListener("input", (e) => {
           content.target = e.target.value;
           saveState();
+          if (saveTargetBtnEl) saveTargetBtnEl.classList.toggle("is-new", isTargetTextNew(content.target));
         });
-        document.getElementById("contentGoalInput").addEventListener("input", (e) => {
+        targetTplSelectEl.addEventListener("change", (e) => {
+          const tplId = e.target.value;
+          if (!tplId) return;
+          const tpl = (state.targetTemplates || []).find((x) => x.id === tplId);
+          if (tpl) {
+            content.target = tpl.text;
+            targetInputEl.value = tpl.text;
+            saveState();
+            if (saveTargetBtnEl) saveTargetBtnEl.classList.toggle("is-new", isTargetTextNew(content.target));
+          }
+          e.target.value = "";
+        });
+        saveTargetBtnEl.addEventListener("click", () => {
+          const res = saveSimpleTextTemplate("target", content.target);
+          if (res.saved) {
+            targetTplSelectEl.innerHTML = buildSimpleTextTplOptionsHtml(state.targetTemplates, "テンプレから選ぶ...");
+          }
+          saveTargetBtnEl.classList.toggle("is-new", isTargetTextNew(content.target));
+        });
+
+        goalInputEl.addEventListener("input", (e) => {
           content.goal = e.target.value;
           saveState();
+          if (saveGoalBtnEl) saveGoalBtnEl.classList.toggle("is-new", isGoalTextNew(content.goal));
         });
+        goalTplSelectEl.addEventListener("change", (e) => {
+          const tplId = e.target.value;
+          if (!tplId) return;
+          const tpl = (state.goalTemplates || []).find((x) => x.id === tplId);
+          if (tpl) {
+            content.goal = tpl.text;
+            goalInputEl.value = tpl.text;
+            saveState();
+            if (saveGoalBtnEl) saveGoalBtnEl.classList.toggle("is-new", isGoalTextNew(content.goal));
+          }
+          e.target.value = "";
+        });
+        saveGoalBtnEl.addEventListener("click", () => {
+          const res = saveSimpleTextTemplate("goal", content.goal);
+          if (res.saved) {
+            goalTplSelectEl.innerHTML = buildSimpleTextTplOptionsHtml(state.goalTemplates, "テンプレから選ぶ...");
+          }
+          saveGoalBtnEl.classList.toggle("is-new", isGoalTextNew(content.goal));
+        });
+
         document.getElementById("contentPunchlineInput").addEventListener("input", (e) => {
           content.punchline = e.target.value;
           saveState();
@@ -4928,11 +5186,33 @@
                 <input id="wizPunchlineInput" class="input" type="text" value="${escapeHtml(wizState.punchline)}" placeholder="例：早起きは気合じゃなく、夜の設計図で9割決まる。" />
               </div>
               <div>
-                <label class="field-label" for="wizTargetInput">ターゲット</label>
+                <div class="field-label-row">
+                  <label class="field-label" for="wizTargetInput">ターゲット</label>
+                  <div class="field-tpl-controls">
+                    <select id="wizTargetTplSelect" class="select field-tpl-select" aria-label="ターゲットテンプレから選択">${buildSimpleTextTplOptionsHtml(state.targetTemplates, "テンプレから選ぶ...")}</select>
+                    <button
+                      type="button"
+                      class="btn-save-tpl ${isTargetTextNew(wizState.target) ? "is-new" : ""}"
+                      id="btnWizSaveTargetTpl"
+                      title="入力したターゲットをテンプレとして保存"
+                    >★ テンプレ保存</button>
+                  </div>
+                </div>
                 <input id="wizTargetInput" class="input" type="text" value="${escapeHtml(wizState.target)}" placeholder="例：朝活を始めたいが三日坊主で悩んでいる30代会社員" />
               </div>
               <div>
-                <label class="field-label" for="wizGoalInput">ゴール</label>
+                <div class="field-label-row">
+                  <label class="field-label" for="wizGoalInput">ゴール</label>
+                  <div class="field-tpl-controls">
+                    <select id="wizGoalTplSelect" class="select field-tpl-select" aria-label="ゴールテンプレから選択">${buildSimpleTextTplOptionsHtml(state.goalTemplates, "テンプレから選ぶ...")}</select>
+                    <button
+                      type="button"
+                      class="btn-save-tpl ${isGoalTextNew(wizState.goal) ? "is-new" : ""}"
+                      id="btnWizSaveGoalTpl"
+                      title="入力したゴールをテンプレとして保存"
+                    >★ テンプレ保存</button>
+                  </div>
+                </div>
                 <input id="wizGoalInput" class="input" type="text" value="${escapeHtml(wizState.goal)}" placeholder="例：今夜スマホを置く場所を変えるなど、最初の1アクションを決めてもらう" />
               </div>
               <div>
@@ -4952,12 +5232,18 @@
           const targetInput = document.getElementById("wizTargetInput");
           const goalInput = document.getElementById("wizGoalInput");
           const memoInput = document.getElementById("wizMemoInput");
+          const wizTargetTplSelect = document.getElementById("wizTargetTplSelect");
+          const wizSaveTargetBtn = document.getElementById("btnWizSaveTargetTpl");
+          const wizGoalTplSelect = document.getElementById("wizGoalTplSelect");
+          const wizSaveGoalBtn = document.getElementById("btnWizSaveGoalTpl");
           const syncStep1Values = () => {
             wizState.title = titleInput.value;
             wizState.punchline = punchInput.value;
             wizState.target = targetInput.value;
             wizState.goal = goalInput.value;
             wizState.memo = memoInput.value;
+            if (wizSaveTargetBtn) wizSaveTargetBtn.classList.toggle("is-new", isTargetTextNew(wizState.target));
+            if (wizSaveGoalBtn) wizSaveGoalBtn.classList.toggle("is-new", isGoalTextNew(wizState.goal));
           };
           titleInput.focus();
           [titleInput, punchInput, targetInput, goalInput, memoInput].forEach((el) => {
@@ -4965,6 +5251,56 @@
             el.addEventListener("change", syncStep1Values);
             el.addEventListener("compositionend", syncStep1Values);
           });
+          if (wizTargetTplSelect) {
+            wizTargetTplSelect.addEventListener("change", (e) => {
+              const tplId = e.target.value;
+              if (!tplId) return;
+              const tpl = (state.targetTemplates || []).find((x) => x.id === tplId);
+              if (tpl) {
+                targetInput.value = tpl.text;
+                syncStep1Values();
+              }
+              e.target.value = "";
+            });
+          }
+          if (wizSaveTargetBtn) {
+            wizSaveTargetBtn.addEventListener("click", () => {
+              syncStep1Values();
+              const res = saveSimpleTextTemplate("target", wizState.target);
+              if (res.saved) {
+                if (wizTargetTplSelect) {
+                  wizTargetTplSelect.innerHTML = buildSimpleTextTplOptionsHtml(state.targetTemplates, "テンプレから選ぶ...");
+                }
+                if (activeView === "content") renderEditor();
+              }
+              wizSaveTargetBtn.classList.toggle("is-new", isTargetTextNew(wizState.target));
+            });
+          }
+          if (wizGoalTplSelect) {
+            wizGoalTplSelect.addEventListener("change", (e) => {
+              const tplId = e.target.value;
+              if (!tplId) return;
+              const tpl = (state.goalTemplates || []).find((x) => x.id === tplId);
+              if (tpl) {
+                goalInput.value = tpl.text;
+                syncStep1Values();
+              }
+              e.target.value = "";
+            });
+          }
+          if (wizSaveGoalBtn) {
+            wizSaveGoalBtn.addEventListener("click", () => {
+              syncStep1Values();
+              const res = saveSimpleTextTemplate("goal", wizState.goal);
+              if (res.saved) {
+                if (wizGoalTplSelect) {
+                  wizGoalTplSelect.innerHTML = buildSimpleTextTplOptionsHtml(state.goalTemplates, "テンプレから選ぶ...");
+                }
+                if (activeView === "content") renderEditor();
+              }
+              wizSaveGoalBtn.classList.toggle("is-new", isGoalTextNew(wizState.goal));
+            });
+          }
           titleInput.addEventListener("keydown", (e) => {
             if (e.key === "Enter" && !e.isComposing) {
               e.preventDefault();
@@ -5695,10 +6031,12 @@
         showToast(`「${tpl.title}」をトークに追加しました`);
       });
 
-      /* Template Management Modal (3 Tabs: Content / Block / Talk, Create & Edit) */
+      /* Template Management Modal (5 Tabs: Content / Block / Talk / Target / Goal, Create & Edit) */
       let manageContentDraft = null;
       let manageBlockDraft = null;
       let manageTalkDraft = null;
+      let manageTargetDraft = null;
+      let manageGoalDraft = null;
 
       function createDefaultContentDraft() {
         return {
@@ -5716,6 +6054,10 @@
         return { title: "", blockTagIds: [], itemsText: "" };
       }
 
+      function createDefaultSimpleTextDraft() {
+        return { label: "", text: "" };
+      }
+
       function resetManageEditState() {
         editingContentTplId = null;
         editingContentTplBlocks = [];
@@ -5724,6 +6066,20 @@
         manageBlockDraft = null;
         editingTalkTplId = null;
         manageTalkDraft = null;
+        editingTargetTplId = null;
+        manageTargetDraft = null;
+        editingGoalTplId = null;
+        manageGoalDraft = null;
+      }
+
+      function syncSimpleTextDraftFromDom(kind) {
+        const isTarget = kind === "target";
+        const draft = isTarget ? manageTargetDraft : manageGoalDraft;
+        if (!draft) return;
+        const labelEl = document.getElementById(isTarget ? "mTargetLabel" : "mGoalLabel");
+        const textEl = document.getElementById(isTarget ? "mTargetText" : "mGoalText");
+        if (labelEl) draft.label = labelEl.value;
+        if (textEl) draft.text = textEl.value;
       }
 
       function syncBlockDraftFromDom() {
@@ -5879,7 +6235,7 @@
               }).join("")}
             </div>
           `;
-        } else {
+        } else if (manageActiveTab === "talk") {
           if (!manageTalkDraft) {
             manageTalkDraft = createDefaultTalkDraft();
           }
@@ -5934,6 +6290,66 @@
                   </div>
                 `;
               }).join("")}
+            </div>
+          `;
+        } else if (manageActiveTab === "target") {
+          if (!manageTargetDraft) {
+            manageTargetDraft = createDefaultSimpleTextDraft();
+          }
+          const isEditing = Boolean(editingTargetTplId);
+          const list = state.targetTemplates || [];
+          body.innerHTML = `
+            <div class="tpl-form ${isEditing ? "is-editing" : ""}">
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `ターゲットテンプレを編集：${escapeHtml(getSimpleTextTplDisplay(manageTargetDraft))}` : "新しいターゲットテンプレを追加"}</div>
+              <input id="mTargetLabel" class="input" value="${escapeHtml(manageTargetDraft.label)}" placeholder="ラベル名（任意・例：三日坊主で悩む30代会社員）" />
+              <textarea id="mTargetText" class="textarea" rows="3" placeholder="ターゲットの内容（必須・例：朝活を始めたいが三日坊主で悩んでいる30代会社員）">${escapeHtml(manageTargetDraft.text)}</textarea>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-primary" id="btnSaveTargetTplManage">${isEditing ? "変更を保存" : "＋ ターゲットテンプレを追加"}</button>
+                ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
+              </div>
+            </div>
+            <div class="manage-list">
+              ${list.length ? list.map((tpl) => `
+                <div class="manage-item">
+                  <div style="min-width:0;">
+                    ${tpl.label ? `<div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.label)}</div><div style="font-size:12px; color:var(--text-muted);">${escapeHtml(tpl.text)}</div>` : `<div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.text)}</div>`}
+                  </div>
+                  <div class="manage-item-actions">
+                    <button type="button" class="btn btn-xs btn-blue" data-edit-target-tpl="${escapeHtml(tpl.id)}">編集</button>
+                    <button type="button" class="btn btn-xs btn-danger" data-del-target-tpl="${escapeHtml(tpl.id)}">削除</button>
+                  </div>
+                </div>
+              `).join("") : `<div class="empty-state">ターゲットテンプレがまだありません。上のフォームまたは企画画面の「★ テンプレ保存」から追加できます。</div>`}
+            </div>
+          `;
+        } else {
+          if (!manageGoalDraft) {
+            manageGoalDraft = createDefaultSimpleTextDraft();
+          }
+          const isEditing = Boolean(editingGoalTplId);
+          const list = state.goalTemplates || [];
+          body.innerHTML = `
+            <div class="tpl-form ${isEditing ? "is-editing" : ""}">
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `ゴールテンプレを編集：${escapeHtml(getSimpleTextTplDisplay(manageGoalDraft))}` : "新しいゴールテンプレを追加"}</div>
+              <input id="mGoalLabel" class="input" value="${escapeHtml(manageGoalDraft.label)}" placeholder="ラベル名（任意・例：今夜の1アクションを決める）" />
+              <textarea id="mGoalText" class="textarea" rows="3" placeholder="ゴールの内容（必須・例：今夜スマホを置く場所を変えるなど、最初の1アクションを決めてもらう）">${escapeHtml(manageGoalDraft.text)}</textarea>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-primary" id="btnSaveGoalTplManage">${isEditing ? "変更を保存" : "＋ ゴールテンプレを追加"}</button>
+                ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
+              </div>
+            </div>
+            <div class="manage-list">
+              ${list.length ? list.map((tpl) => `
+                <div class="manage-item">
+                  <div style="min-width:0;">
+                    ${tpl.label ? `<div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.label)}</div><div style="font-size:12px; color:var(--text-muted);">${escapeHtml(tpl.text)}</div>` : `<div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.text)}</div>`}
+                  </div>
+                  <div class="manage-item-actions">
+                    <button type="button" class="btn btn-xs btn-blue" data-edit-goal-tpl="${escapeHtml(tpl.id)}">編集</button>
+                    <button type="button" class="btn btn-xs btn-danger" data-del-goal-tpl="${escapeHtml(tpl.id)}">削除</button>
+                  </div>
+                </div>
+              `).join("") : `<div class="empty-state">ゴールテンプレがまだありません。上のフォームまたは企画画面の「★ テンプレ保存」から追加できます。</div>`}
             </div>
           `;
         }
@@ -6190,6 +6606,58 @@
           return;
         }
 
+        // Save (Add or Update) Target Template
+        if (e.target.id === "btnSaveTargetTplManage") {
+          syncSimpleTextDraftFromDom("target");
+          const label = (manageTargetDraft ? manageTargetDraft.label : "").trim();
+          const text = (manageTargetDraft ? manageTargetDraft.text : "").trim();
+          if (!text) return showToast("ターゲットの内容を入力してください");
+          if (!Array.isArray(state.targetTemplates)) state.targetTemplates = [];
+
+          if (editingTargetTplId) {
+            const target = state.targetTemplates.find((x) => x.id === editingTargetTplId);
+            if (target) {
+              target.label = label;
+              target.text = text;
+            }
+            showToast("ターゲットテンプレを更新しました");
+          } else {
+            state.targetTemplates.unshift({ id: uid(), label, text });
+            showToast("ターゲットテンプレを追加しました");
+          }
+          resetManageEditState();
+          saveState();
+          renderManageModal();
+          renderEditor();
+          return;
+        }
+
+        // Save (Add or Update) Goal Template
+        if (e.target.id === "btnSaveGoalTplManage") {
+          syncSimpleTextDraftFromDom("goal");
+          const label = (manageGoalDraft ? manageGoalDraft.label : "").trim();
+          const text = (manageGoalDraft ? manageGoalDraft.text : "").trim();
+          if (!text) return showToast("ゴールの内容を入力してください");
+          if (!Array.isArray(state.goalTemplates)) state.goalTemplates = [];
+
+          if (editingGoalTplId) {
+            const target = state.goalTemplates.find((x) => x.id === editingGoalTplId);
+            if (target) {
+              target.label = label;
+              target.text = text;
+            }
+            showToast("ゴールテンプレを更新しました");
+          } else {
+            state.goalTemplates.unshift({ id: uid(), label, text });
+            showToast("ゴールテンプレを追加しました");
+          }
+          resetManageEditState();
+          saveState();
+          renderManageModal();
+          renderEditor();
+          return;
+        }
+
         // Start Editing buttons
         const editC = e.target.closest("[data-edit-ctpl]");
         if (editC) {
@@ -6235,6 +6703,28 @@
               blockTagIds: getTalkBlockTagIds(tpl),
               itemsText: Array.isArray(tpl.items) ? tpl.items.join("\n") : ""
             };
+            renderManageModal();
+            body.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return;
+        }
+        const editTarget = e.target.closest("[data-edit-target-tpl]");
+        if (editTarget) {
+          const tpl = (state.targetTemplates || []).find((x) => x.id === editTarget.getAttribute("data-edit-target-tpl"));
+          if (tpl) {
+            editingTargetTplId = tpl.id;
+            manageTargetDraft = { label: tpl.label || "", text: tpl.text || "" };
+            renderManageModal();
+            body.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return;
+        }
+        const editGoal = e.target.closest("[data-edit-goal-tpl]");
+        if (editGoal) {
+          const tpl = (state.goalTemplates || []).find((x) => x.id === editGoal.getAttribute("data-edit-goal-tpl"));
+          if (tpl) {
+            editingGoalTplId = tpl.id;
+            manageGoalDraft = { label: tpl.label || "", text: tpl.text || "" };
             renderManageModal();
             body.scrollTo({ top: 0, behavior: "smooth" });
           }
@@ -6293,6 +6783,42 @@
             renderEditor();
             showToast(`「${removed.title || "トークテンプレ"}」をゴミ箱に移動しました`);
           }
+          return;
+        }
+        const delTarget = e.target.closest("[data-del-target-tpl]");
+        if (delTarget) {
+          const id = delTarget.getAttribute("data-del-target-tpl");
+          const idx = (state.targetTemplates || []).findIndex((x) => x.id === id);
+          if (idx >= 0) {
+            const [removed] = state.targetTemplates.splice(idx, 1);
+            removed.deletedAt = new Date().toISOString();
+            if (!state.trash) state.trash = createDefaultTrash();
+            state.trash.targetTemplates.unshift(removed);
+            if (editingTargetTplId === id) resetManageEditState();
+            saveState();
+            renderManageModal();
+            renderSidebar();
+            renderEditor();
+            showToast(`「${getSimpleTextTplDisplay(removed) || "ターゲットテンプレ"}」をゴミ箱に移動しました`);
+          }
+          return;
+        }
+        const delGoal = e.target.closest("[data-del-goal-tpl]");
+        if (delGoal) {
+          const id = delGoal.getAttribute("data-del-goal-tpl");
+          const idx = (state.goalTemplates || []).findIndex((x) => x.id === id);
+          if (idx >= 0) {
+            const [removed] = state.goalTemplates.splice(idx, 1);
+            removed.deletedAt = new Date().toISOString();
+            if (!state.trash) state.trash = createDefaultTrash();
+            state.trash.goalTemplates.unshift(removed);
+            if (editingGoalTplId === id) resetManageEditState();
+            saveState();
+            renderManageModal();
+            renderSidebar();
+            renderEditor();
+            showToast(`「${getSimpleTextTplDisplay(removed) || "ゴールテンプレ"}」をゴミ箱に移動しました`);
+          }
         }
       });
 
@@ -6306,7 +6832,9 @@
           contents: `企画 (${tr.contents.length})`,
           contentTemplates: `コンテンツ (${tr.contentTemplates.length})`,
           blockTemplates: `ブロック (${tr.blockTemplates.length})`,
-          talkTemplates: `トーク (${tr.talkTemplates.length})`
+          talkTemplates: `トーク (${tr.talkTemplates.length})`,
+          targetTemplates: `ターゲット (${(tr.targetTemplates || []).length})`,
+          goalTemplates: `ゴール (${(tr.goalTemplates || []).length})`
         };
         document.querySelectorAll("#trashTabs .tab-btn").forEach((btn) => {
           const tKey = btn.getAttribute("data-trash-tab");
@@ -6347,9 +6875,12 @@
             const bGroups = getBlockTemplateGroups(item);
             titleHtml = `${escapeHtml(item.title || "無題のブロック")} ${bGroups.map((g) => `<span class="tpl-tag">${escapeHtml(g)}</span>`).join(" ")}`;
             subHtml = `目安 ${Number(item.seconds) || 60}秒`;
-          } else {
+          } else if (trashActiveTab === "talkTemplates") {
             titleHtml = escapeHtml(item.title || "無題のトーク");
             subHtml = (item.items || []).map((i) => "・" + escapeHtml(i)).join(" / ");
+          } else {
+            titleHtml = escapeHtml(item.label || item.text || "無題のテンプレ");
+            subHtml = item.label ? escapeHtml(item.text || "") : "";
           }
           const delAt = formatDeletedAt(item.deletedAt);
           return `
@@ -6377,7 +6908,7 @@
           // If current tab is empty, auto-pick first non-empty tab for convenience
           const curArr = state.trash[trashActiveTab] || [];
           if (!curArr.length) {
-            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates"]
+            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "targetTemplates", "goalTemplates"]
               .find((k) => (state.trash[k] || []).length > 0);
             if (firstNonEmpty) trashActiveTab = firstNonEmpty;
           }
@@ -6442,6 +6973,14 @@
           } else if (trashActiveTab === "talkTemplates") {
             state.talkTemplates.unshift(item);
             showToast(`トークテンプレ「${item.title || "無題"}」を復元しました`);
+          } else if (trashActiveTab === "targetTemplates") {
+            if (!Array.isArray(state.targetTemplates)) state.targetTemplates = [];
+            state.targetTemplates.unshift(item);
+            showToast(`ターゲットテンプレ「${getSimpleTextTplDisplay(item) || "無題"}」を復元しました`);
+          } else if (trashActiveTab === "goalTemplates") {
+            if (!Array.isArray(state.goalTemplates)) state.goalTemplates = [];
+            state.goalTemplates.unshift(item);
+            showToast(`ゴールテンプレ「${getSimpleTextTplDisplay(item) || "無題"}」を復元しました`);
           }
           saveState();
           renderTrashModal();
@@ -6497,7 +7036,13 @@
       });
 
       document.getElementById("btnOpenTrashFromManage").addEventListener("click", () => {
-        const map = { content: "contentTemplates", block: "blockTemplates", talk: "talkTemplates" };
+        const map = {
+          content: "contentTemplates",
+          block: "blockTemplates",
+          talk: "talkTemplates",
+          target: "targetTemplates",
+          goal: "goalTemplates"
+        };
         closeModal("modalManage");
         openTrashModal(map[manageActiveTab] || "contentTemplates");
       });
@@ -6580,7 +7125,9 @@
               trash: parsed.trash ? normalizeTrash(parsed.trash) : state.trash,
               contentTemplates,
               blockTemplates,
-              talkTemplates: Array.isArray(parsed.talkTemplates) ? normalizeTalkTemplates(parsed.talkTemplates, blockTemplates) : state.talkTemplates
+              talkTemplates: Array.isArray(parsed.talkTemplates) ? normalizeTalkTemplates(parsed.talkTemplates, blockTemplates) : state.talkTemplates,
+              targetTemplates: Array.isArray(parsed.targetTemplates) ? normalizeSimpleTextTemplates(parsed.targetTemplates) : state.targetTemplates,
+              goalTemplates: Array.isArray(parsed.goalTemplates) ? normalizeSimpleTextTemplates(parsed.goalTemplates) : state.goalTemplates
             };
             saveState();
             renderAll();
