@@ -365,7 +365,7 @@
     }
 
     .episode-when-input {
-      width: 130px;
+      width: 152px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 7px;
@@ -2643,7 +2643,7 @@
       let tpInterval = null;
 
       let activeView = "content"; // "content" | "profile"
-      let profileFilterCat = "すべて";
+      let profileFilterCats = []; // empty = すべて, non-empty = OR multi-select
       let profileSearchQuery = "";
 
       function toBulletArray(val) {
@@ -2661,25 +2661,56 @@
         return [""];
       }
 
+      function normalizeEpisodeDate(val) {
+        const s = String(val || "").trim();
+        if (!s) return "";
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        const m = s.match(/^(\d{4})\s*(?:年|[-/.])\s*(\d{1,2})\s*(?:月|[-/.])\s*(\d{1,2})\s*日?$/);
+        if (m) {
+          const y = m[1];
+          const mo = String(Number(m[2])).padStart(2, "0");
+          const d = String(Number(m[3])).padStart(2, "0");
+          return `${y}-${mo}-${d}`;
+        }
+        return s;
+      }
+
+      function formatEpisodeDateLabel(whenStr) {
+        const s = String(whenStr || "").trim();
+        if (!s) return "";
+        const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (m) {
+          return `${Number(m[1])}年${Number(m[2])}月${Number(m[3])}日`;
+        }
+        return s;
+      }
+
       function parseWhenSortKey(whenStr) {
         const s = String(whenStr || "").trim();
         const ym = s.match(/(\d{4})/);
         if (!ym) return null;
         const year = Number(ym[1]);
         let month = 0;
-        const mNum = s.match(/\d{4}\s*(?:年|[-/.])\s*(\d{1,2})/);
-        if (mNum) {
-          month = Math.min(12, Math.max(1, Number(mNum[1])));
-        } else if (s.includes("春")) {
-          month = 3;
-        } else if (s.includes("夏")) {
-          month = 6;
-        } else if (s.includes("秋")) {
-          month = 9;
-        } else if (s.includes("冬")) {
-          month = 12;
+        let day = 0;
+        const full = s.match(/(\d{4})\s*(?:年|[-/.])\s*(\d{1,2})\s*(?:月|[-/.])\s*(\d{1,2})/);
+        if (full) {
+          month = Math.min(12, Math.max(1, Number(full[2])));
+          day = Math.min(31, Math.max(1, Number(full[3])));
+        } else {
+          const mNum = s.match(/\d{4}\s*(?:年|[-/.])\s*(\d{1,2})/);
+          if (mNum) {
+            month = Math.min(12, Math.max(1, Number(mNum[1])));
+          } else if (s.includes("春")) {
+            month = 3;
+          } else if (s.includes("夏")) {
+            month = 6;
+          } else if (s.includes("秋")) {
+            month = 9;
+          } else if (s.includes("冬")) {
+            month = 12;
+          }
         }
-        return year * 100 + month;
+        return year * 10000 + month * 100 + day;
       }
 
       function createDefaultProfile() {
@@ -2719,7 +2750,7 @@
         const episodes = Array.isArray(raw.episodes)
           ? raw.episodes.map((ep) => ({
               id: (ep && ep.id) || uid(),
-              when: String((ep && ep.when) || ""),
+              when: normalizeEpisodeDate((ep && ep.when) || ""),
               category: String((ep && ep.category) || ""),
               title: String((ep && ep.title) || ""),
               detail: String((ep && ep.detail) || ""),
@@ -2787,7 +2818,8 @@
         const aiEpisodes = (p.episodes || []).filter((ep) => ep.useForAi !== false && ((ep.title || "").trim() || (ep.detail || "").trim()));
         if (aiEpisodes.length) {
           const epLines = aiEpisodes.map((ep) => {
-            const meta = [ep.when.trim(), ep.category.trim()].filter(Boolean).join(" / ");
+            const whenLabel = formatEpisodeDateLabel(ep.when);
+            const meta = [whenLabel, ep.category.trim()].filter(Boolean).join(" / ");
             const head = meta ? `[${meta}] ` : "";
             const title = (ep.title || "").trim();
             const detail = (ep.detail || "").trim();
@@ -2967,7 +2999,7 @@
         const usedCats = Array.from(new Set(episodes.map((ep) => (ep.category || "").trim()).filter(Boolean)));
         const hasUncategorized = episodes.some((ep) => !(ep.category || "").trim());
         const filterCats = Array.from(new Set(["すべて", ...presetCats, ...usedCats, ...(hasUncategorized ? ["未分類"] : [])]));
-        if (!filterCats.includes(profileFilterCat)) profileFilterCat = "すべて";
+        profileFilterCats = profileFilterCats.filter((c) => c !== "すべて" && filterCats.includes(c));
 
         const countForCat = (cat) => {
           if (cat === "すべて") return episodes.length;
@@ -2978,11 +3010,13 @@
         const q = (profileSearchQuery || "").trim().toLowerCase();
         const filteredEpisodes = episodes.filter((ep) => {
           const epCat = (ep.category || "").trim();
-          const matchCat = profileFilterCat === "すべて"
+          const epDateLabel = formatEpisodeDateLabel(ep.when);
+          const matchCat = profileFilterCats.length === 0
             ? true
-            : (profileFilterCat === "未分類" ? !epCat : epCat === profileFilterCat);
+            : profileFilterCats.some((sel) => (sel === "未分類" ? !epCat : epCat === sel));
           const matchQ = !q ||
             (ep.when || "").toLowerCase().includes(q) ||
+            epDateLabel.toLowerCase().includes(q) ||
             epCat.toLowerCase().includes(q) ||
             (ep.title || "").toLowerCase().includes(q) ||
             (ep.detail || "").toLowerCase().includes(q);
@@ -3025,17 +3059,18 @@
         };
 
         const epCardsHtml = filteredEpisodes.map((ep) => {
-          const periodLabel = (ep.when || "").trim();
+          const periodLabel = formatEpisodeDateLabel(ep.when);
+          const isoDateVal = /^\d{4}-\d{2}-\d{2}$/.test((ep.when || "").trim()) ? ep.when.trim() : "";
           return `
             <div class="timeline-item" data-ep-card="${escapeHtml(ep.id)}">
               <span class="timeline-dot"></span>
               <div class="timeline-meta-row">
-                <span class="timeline-period-badge ${periodLabel ? "" : "empty"}" data-ep-period-badge="${escapeHtml(ep.id)}">${escapeHtml(periodLabel || "時期未設定")}</span>
+                <span class="timeline-period-badge ${periodLabel ? "" : "empty"}" data-ep-period-badge="${escapeHtml(ep.id)}">${escapeHtml(periodLabel || "日付未設定")}</span>
                 ${(ep.category || "").trim() ? `<span class="tpl-tag" data-ep-cat-badge="${escapeHtml(ep.id)}">${escapeHtml(ep.category.trim())}</span>` : `<span class="tpl-tag" data-ep-cat-badge="${escapeHtml(ep.id)}" style="display:none;"></span>`}
               </div>
               <div class="episode-card">
                 <div class="episode-header">
-                  <input type="text" class="episode-when-input" value="${escapeHtml(ep.when)}" placeholder="時期（例：2023年4月 / 高校時代）" data-ep-field="when" data-ep-id="${escapeHtml(ep.id)}" />
+                  <input type="date" class="episode-when-input" value="${escapeHtml(isoDateVal)}" aria-label="時期（日付）" data-ep-field="when" data-ep-id="${escapeHtml(ep.id)}" />
                   <input type="text" class="episode-cat-input" list="episodeCatPresets" value="${escapeHtml(ep.category)}" placeholder="カテゴリ（例：転機）" data-ep-field="category" data-ep-id="${escapeHtml(ep.id)}" />
                   <input type="text" class="episode-title-input" value="${escapeHtml(ep.title)}" placeholder="出来事の見出し（例：初めて朝4時起きに挑戦した）" data-ep-field="title" data-ep-id="${escapeHtml(ep.id)}" />
                   <div class="talk-controls">
@@ -3130,10 +3165,12 @@
               </div>
             </div>
             <div class="block-body">
-              <div class="filter-bar" style="margin-bottom:0;" aria-label="過去ログのカテゴリフィルター">
+              <div class="filter-bar" style="margin-bottom:0;" aria-label="過去ログのカテゴリフィルター（複数選択可）">
                 ${filterCats.map((cat) => {
                   const cnt = countForCat(cat);
-                  return `<button type="button" class="filter-chip ${profileFilterCat === cat ? "active" : ""}" data-prof-filter="${escapeHtml(cat)}">${escapeHtml(cat)}${cnt > 0 || cat === "すべて" ? ` (${cnt})` : ""}</button>`;
+                  const isActive = cat === "すべて" ? profileFilterCats.length === 0 : profileFilterCats.includes(cat);
+                  const prefix = (cat !== "すべて" && isActive) ? "✓ " : "";
+                  return `<button type="button" class="filter-chip ${isActive ? "active" : ""}" data-prof-filter="${escapeHtml(cat)}">${prefix}${escapeHtml(cat)}${cnt > 0 || cat === "すべて" ? ` (${cnt})` : ""}</button>`;
                 }).join("")}
               </div>
               <input type="text" id="profSearchInput" class="input" value="${escapeHtml(profileSearchQuery)}" placeholder="過去ログをキーワード検索（例：2023年、二度寝、冬、転職）" />
@@ -3194,10 +3231,11 @@
         document.getElementById("btnSortEpDesc").addEventListener("click", () => sortEpisodes("desc"));
 
         document.getElementById("btnAddEpisode").addEventListener("click", () => {
+          const singleCat = (profileFilterCats.length === 1 && profileFilterCats[0] !== "未分類") ? profileFilterCats[0] : "";
           const newEp = {
             id: uid(),
             when: "",
-            category: (profileFilterCat !== "すべて" && profileFilterCat !== "未分類") ? profileFilterCat : "",
+            category: singleCat,
             title: "",
             detail: "",
             useForAi: true
@@ -3523,9 +3561,9 @@
               if (epField === "when") {
                 const badge = editorEl.querySelector(`[data-ep-period-badge="${epId}"]`);
                 if (badge) {
-                  const trimmed = e.target.value.trim();
-                  badge.textContent = trimmed || "時期未設定";
-                  badge.classList.toggle("empty", !trimmed);
+                  const formatted = formatEpisodeDateLabel(e.target.value);
+                  badge.textContent = formatted || "日付未設定";
+                  badge.classList.toggle("empty", !formatted);
                 }
               } else if (epField === "category") {
                 const cBadge = editorEl.querySelector(`[data-ep-cat-badge="${epId}"]`);
@@ -3664,7 +3702,14 @@
           }
           const filterBtn = e.target.closest("[data-prof-filter]");
           if (filterBtn) {
-            profileFilterCat = filterBtn.getAttribute("data-prof-filter");
+            const cat = filterBtn.getAttribute("data-prof-filter");
+            if (cat === "すべて") {
+              profileFilterCats = [];
+            } else if (profileFilterCats.includes(cat)) {
+              profileFilterCats = profileFilterCats.filter((c) => c !== cat);
+            } else {
+              profileFilterCats = [...profileFilterCats, cat];
+            }
             renderProfilePage();
             return;
           }
