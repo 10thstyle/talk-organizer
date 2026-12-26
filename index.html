@@ -1762,11 +1762,9 @@
       <div class="sidebar-nav">
         <button class="sidebar-nav-btn" id="btnOpenProfile">
           <span>プロフィール</span>
-          <span class="tpl-tag" id="sidebarProfileBadge">未記入</span>
         </button>
         <button class="sidebar-nav-btn" id="btnOpenTrash">
           <span>ゴミ箱</span>
-          <span class="tpl-tag" id="sidebarTrashBadge">0件</span>
         </button>
       </div>
 
@@ -3021,36 +3019,12 @@
       ===================================================================== */
       function renderSidebar() {
         const profileBtn = document.getElementById("btnOpenProfile");
-        const profileBadge = document.getElementById("sidebarProfileBadge");
         const topProfileBtn = document.getElementById("btnTopProfile");
-        const pStats = getProfileStats();
         if (profileBtn) {
           profileBtn.classList.toggle("active", activeView === "profile");
         }
-        if (profileBadge) {
-          if (pStats.totalEpisodes > 0) {
-            profileBadge.textContent = `${pStats.totalEpisodes}件`;
-            profileBadge.classList.add("amber");
-          } else if (pStats.hasAny) {
-            profileBadge.textContent = "記入済";
-            profileBadge.classList.add("amber");
-          } else {
-            profileBadge.textContent = "未記入";
-            profileBadge.classList.remove("amber");
-          }
-        }
         if (topProfileBtn) {
           topProfileBtn.textContent = activeView === "profile" ? "← 企画へ戻る" : "プロフィール";
-        }
-        const trashBadge = document.getElementById("sidebarTrashBadge");
-        const trashCount = getTrashTotalCount();
-        if (trashBadge) {
-          trashBadge.textContent = `${trashCount}件`;
-          trashBadge.classList.toggle("amber", trashCount > 0);
-        }
-        const manageTrashBtn = document.getElementById("btnOpenTrashFromManage");
-        if (manageTrashBtn) {
-          manageTrashBtn.textContent = trashCount > 0 ? `ゴミ箱 (${trashCount})` : "ゴミ箱";
         }
 
         const list = document.getElementById("contentList");
