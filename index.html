@@ -2186,8 +2186,9 @@
       const GEMINI_MODEL_STORAGE = "toshiki_talk_organizer_gemini_model_v1";
       const GEMINI_MODELS = [
         { id: "gemini-2.5-flash", label: "gemini-2.5-flash（おすすめ・高速＆バランス）" },
-        { id: "gemini-2.5-pro", label: "gemini-2.5-pro（高品質・じっくり構成）" },
-        { id: "gemini-2.0-flash", label: "gemini-2.0-flash（軽量・高速）" }
+        { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite（超軽量・混雑回避向け）" },
+        { id: "gemini-2.0-flash", label: "gemini-2.0-flash（安定・高速）" },
+        { id: "gemini-2.5-pro", label: "gemini-2.5-pro（高品質・じっくり構成）" }
       ];
       let liveGeminiModels = [];
       let liveGeminiModelsKey = "";
@@ -2288,11 +2289,38 @@
         return usable;
       }
 
+      function getGeminiModelFamily(modelId) {
+        const low = String(modelId || "").toLowerCase();
+        const ver = (low.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || "other";
+        const tier = low.includes("flash-lite")
+          ? "flash-lite"
+          : (low.includes("flash") ? "flash" : (low.includes("pro") ? "pro" : "other"));
+        return `${ver}-${tier}`;
+      }
+
+      function pickDiverseFallbackModels(candidates, triedSet, failedModelId, maxCount = 4) {
+        const failedFamily = getGeminiModelFamily(failedModelId);
+        const remaining = (candidates || []).filter((m) => m && m.id && !triedSet.has(m.id));
+        const seenFamilies = new Set([failedFamily]);
+        const primary = [];
+        const secondary = [];
+        for (const m of remaining) {
+          const fam = getGeminiModelFamily(m.id);
+          if (!seenFamilies.has(fam)) {
+            seenFamilies.add(fam);
+            primary.push(m);
+          } else if (fam !== failedFamily) {
+            secondary.push(m);
+          }
+        }
+        return [...primary, ...secondary].slice(0, maxCount);
+      }
+
       function buildGeminiGenerationConfig(model, includeThinking = true) {
         const cfg = {
           responseMimeType: "application/json",
           temperature: 0.7,
-          maxOutputTokens: 2048
+          maxOutputTokens: 4096
         };
         if (!includeThinking) return cfg;
         const low = String(model || "").toLowerCase();
@@ -6020,6 +6048,9 @@
                   <button type="button" class="btn btn-danger" id="btnWizGeminiCancel" style="${wizState.isGenerating ? "" : "display:none;"}">キャンセル</button>
                 </div>
                 <div id="wizGeminiError" class="wiz-error" style="display:none;"></div>
+                <div id="wizGeminiErrorActions" style="display:none; margin-top:6px; gap:6px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-xs btn-blue" id="btnWizFallbackCopy">📋 プロンプトをコピーして手動貼り付けを開く</button>
+                </div>
 
                 <details class="wiz-prompt-details">
                   <summary>送信するプロンプトを確認・微調整する</summary>
@@ -6207,7 +6238,9 @@
             };
             let currentLabel = `${activeModel} で作成中...`;
 
+            const geminiErrorActions = document.getElementById("wizGeminiErrorActions");
             geminiError.style.display = "none";
+            if (geminiErrorActions) geminiErrorActions.style.display = "none";
             genBtn.disabled = true;
             if (cancelGenBtn) cancelGenBtn.style.display = "inline-flex";
             updateProgressText(currentLabel);
@@ -6216,42 +6249,46 @@
             try {
               let rawText;
               const initialModel = activeModel;
-              const getFallbackCandidates = async (excludeSet) => {
+              const getFallbackCandidates = async (excludeSet, failedModelId) => {
                 let candidates = (liveGeminiModels && liveGeminiModels.length) ? liveGeminiModels : [];
                 if (!candidates.length) {
                   try {
                     candidates = await fetchAvailableGeminiModels(activeKey);
                   } catch (_) {
-                    candidates = GEMINI_MODEL_OPTIONS;
+                    candidates = GEMINI_MODELS;
                   }
                 }
-                return candidates.filter((m) => m && m.id && !excludeSet.has(m.id));
+                const merged = [...candidates, ...GEMINI_MODELS];
+                const deduped = [];
+                const seen = new Set();
+                for (const m of merged) {
+                  if (m && m.id && !seen.has(m.id)) {
+                    seen.add(m.id);
+                    deduped.push(m);
+                  }
+                }
+                return pickDiverseFallbackModels(deduped, excludeSet, failedModelId, 4);
               };
 
               try {
                 rawText = await callGeminiApi(wizState.promptText, activeKey, activeModel, {
                   signal: wizAbortController.signal,
-                  timeoutMs: 45000
+                  timeoutMs: 30000
                 });
               } catch (firstErr) {
                 if (firstErr && firstErr.isAborted) throw firstErr;
 
-                if (firstErr && firstErr.status === 404) {
-                  currentLabel = "利用可能なモデルを確認して再試行中...";
-                  updateProgressText(currentLabel);
-                  const available = await fetchAvailableGeminiModels(activeKey);
-                  const fallback = available.find((m) => m.id !== activeModel);
-                  if (!fallback) throw firstErr;
-                  activeModel = fallback.id;
-                  saveGeminiModel(activeModel);
-                  currentLabel = `${activeModel} で作成中...`;
-                  updateProgressText(currentLabel);
-                  showToast(`モデルを「${activeModel}」に自動切替しました`);
-                  rawText = await callGeminiApi(wizState.promptText, activeKey, activeModel, {
-                    signal: wizAbortController.signal,
-                    timeoutMs: 45000
-                  });
-                } else if (firstErr && (firstErr.status === 503 || firstErr.status === 429)) {
+                const isRetryable = firstErr && (
+                  firstErr.status === 404 ||
+                  firstErr.status === 429 ||
+                  firstErr.status === 500 ||
+                  firstErr.status === 502 ||
+                  firstErr.status === 503 ||
+                  firstErr.status === 504 ||
+                  firstErr.isTimeout
+                );
+
+                if (isRetryable) {
                   const triedModels = new Set([activeModel]);
                   let lastErr = firstErr;
                   let succeeded = false;
@@ -6259,11 +6296,11 @@
                   if (firstErr.status === 503) {
                     currentLabel = `${activeModel} が混雑中のため再試行中...`;
                     updateProgressText(currentLabel);
-                    await sleepWithAbort(1500, wizAbortController.signal);
+                    await sleepWithAbort(1200, wizAbortController.signal);
                     try {
                       rawText = await callGeminiApi(wizState.promptText, activeKey, activeModel, {
                         signal: wizAbortController.signal,
-                        timeoutMs: 45000
+                        timeoutMs: 25000
                       });
                       succeeded = true;
                     } catch (retryErr) {
@@ -6272,20 +6309,23 @@
                     }
                   }
 
-                  if (!succeeded && lastErr && (lastErr.status === 503 || lastErr.status === 429 || lastErr.status === 404)) {
-                    const fallbacks = (await getFallbackCandidates(triedModels)).slice(0, 2);
+                  if (!succeeded) {
+                    const fallbacks = await getFallbackCandidates(triedModels, activeModel);
                     for (const fb of fallbacks) {
                       triedModels.add(fb.id);
-                      currentLabel = `混雑中のため ${fb.id} に自動切替して作成中...`;
+                      currentLabel = `別モデル（${fb.id}）へ自動切替して作成中...`;
                       updateProgressText(currentLabel);
                       try {
                         rawText = await callGeminiApi(wizState.promptText, activeKey, fb.id, {
                           signal: wizAbortController.signal,
-                          timeoutMs: 45000
+                          timeoutMs: 30000
                         });
                         activeModel = fb.id;
+                        if (firstErr.status === 404) {
+                          saveGeminiModel(fb.id);
+                        }
                         succeeded = true;
-                        showToast(`${initialModel} が混雑していたため、${fb.id} で作成しました`);
+                        showToast(`${initialModel} が利用できなかったため、${fb.id} で作成しました`);
                         break;
                       } catch (fbErr) {
                         if (fbErr && fbErr.isAborted) throw fbErr;
@@ -6318,9 +6358,22 @@
               if (!(err && err.isAborted)) {
                 geminiError.textContent = (err && err.message) || "生成中にエラーが発生しました。";
                 geminiError.style.display = "block";
+                if (geminiErrorActions) geminiErrorActions.style.display = "flex";
               }
             }
           });
+
+          const fallbackCopyBtn = document.getElementById("btnWizFallbackCopy");
+          if (fallbackCopyBtn) {
+            fallbackCopyBtn.addEventListener("click", () => {
+              copyTextToClipboard(wizState.promptText, "AI用プロンプトをコピーしました！GeminiやChatGPTの画面に貼り付けてください");
+              const manualDetails = document.getElementById("wizManualDetails");
+              if (manualDetails) {
+                manualDetails.open = true;
+                manualDetails.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              }
+            });
+          }
 
           document.getElementById("btnWizCopyPrompt").addEventListener("click", () => {
             copyTextToClipboard(wizState.promptText, "AI用プロンプトをコピーしました！ChatGPTやGeminiに貼り付けてください");
