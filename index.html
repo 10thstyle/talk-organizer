@@ -600,6 +600,18 @@
       text-overflow: ellipsis;
     }
 
+    .content-item-punchline {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
     .content-item-meta {
       font-size: 11px;
       color: var(--text-muted);
@@ -4133,10 +4145,12 @@
               : null;
             const tplBadge = tpl ? `<span class="tpl-tag amber">${escapeHtml(tpl.name)}</span>` : "";
             const updated = formatDraftUpdatedAt(d.updatedAt);
+            const draftPunch = (d.punchline || "").trim();
             return `
               <div class="content-item draft-item" data-open-draft="${escapeHtml(d.id)}" title="クリックして下書きから再開">
                 <div class="content-item-info">
                   <div class="content-item-title">${escapeHtml((d.title || "").trim() || "無題の下書き")}</div>
+                  ${draftPunch ? `<div class="content-item-punchline" title="${escapeHtml(draftPunch)}">${escapeHtml(draftPunch)}</div>` : ""}
                   <div class="content-item-meta">
                     <span class="tpl-tag blue">下書き</span>
                     ${tplBadge}
@@ -4157,10 +4171,12 @@
           const tplTagHtml = c.templateName
             ? `<span class="tpl-tag amber">${escapeHtml(c.templateName)}</span>`
             : "";
+          const punch = (c.punchline || "").trim();
           return `
             <div class="content-item ${isActive ? "active" : ""}" data-select-content="${escapeHtml(c.id)}">
               <div class="content-item-info">
                 <div class="content-item-title">${escapeHtml(c.title || "無題のトーク")}</div>
+                ${punch ? `<div class="content-item-punchline" title="${escapeHtml(punch)}">${escapeHtml(punch)}</div>` : ""}
                 <div class="content-item-meta">${tplTagHtml}<span>${totalBlocks}ブロック ・ 約${formatTime(totalSec)}</span></div>
               </div>
               <button class="btn-icon btn-danger" title="削除" data-delete-content="${escapeHtml(c.id)}">✕</button>
@@ -4765,6 +4781,7 @@
         document.getElementById("contentPunchlineInput").addEventListener("input", (e) => {
           content.punchline = e.target.value;
           saveState();
+          renderSidebar();
         });
 
         document.getElementById("btnAddBlankBlock").addEventListener("click", () => {
