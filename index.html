@@ -629,11 +629,99 @@
     }
 
     .sidebar-footer {
+      margin-top: auto;
       padding: 12px 14px;
       border-top: 1px solid var(--border);
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
+    }
+
+    /* Talk List View */
+    .talk-list-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .talk-list-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+      padding: 0 2px;
+    }
+
+    .talk-list-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color var(--transition), background var(--transition), transform var(--transition);
+    }
+
+    .talk-list-card:hover {
+      border-color: var(--accent);
+      background: var(--surface-elevated);
+    }
+
+    .talk-list-card.active {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: var(--accent-soft);
+    }
+
+    .talk-list-card.draft {
+      border: 1px dashed rgba(59, 130, 246, 0.5);
+      background: rgba(59, 130, 246, 0.05);
+    }
+
+    .talk-list-card.draft:hover {
+      border-color: var(--blue);
+      background: rgba(59, 130, 246, 0.11);
+    }
+
+    .talk-list-card-main {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .talk-list-card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .talk-list-card-punchline {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .talk-list-card-punchline.empty {
+      opacity: 0.55;
+      font-style: italic;
+    }
+
+    .talk-list-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
     }
 
     /* Main Workspace */
@@ -2038,6 +2126,9 @@
       </div>
 
       <div class="sidebar-nav">
+        <button class="sidebar-nav-btn" id="btnOpenTalkList">
+          <span>トーク一覧</span>
+        </button>
         <button class="sidebar-nav-btn" id="btnOpenProfile">
           <span>プロフィール</span>
         </button>
@@ -2045,8 +2136,6 @@
           <span>ゴミ箱</span>
         </button>
       </div>
-
-      <div class="content-list" id="contentList"></div>
 
       <div class="sidebar-footer">
         <button class="btn btn-sm" id="btnExportJson">出力(JSON)</button>
@@ -2059,14 +2148,14 @@
     <main class="main">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="btn btn-sm mobile-menu-btn" id="btnToggleSidebar">☰ トーク一覧</button>
+          <button class="btn btn-sm mobile-menu-btn" id="btnToggleSidebar">☰ メニュー</button>
           <div class="summary-pills" id="summaryPills"></div>
         </div>
         <div class="topbar-actions">
+          <button class="btn btn-sm" id="btnTopTalkList">トーク一覧</button>
           <button class="btn btn-sm" id="btnTopProfile">プロフィール</button>
           <button class="btn btn-sm" id="btnToggleTheme">ライト切替</button>
           <button class="btn btn-sm" id="btnOpenManage">⚙ テンプレ管理</button>
-          <button class="btn btn-sm" id="btnCopyText">テキストコピー</button>
           <button class="btn btn-sm btn-primary" id="btnStartTeleprompter">▶ カンペモード</button>
         </div>
       </header>
@@ -3179,7 +3268,8 @@
       /* =====================================================================
          App State & Persistence
       ===================================================================== */
-      let state = loadState();
+      let state = null;
+      state = loadState();
       let blockFilterGroups = [];
       let talkFilterTags = [];
       let targetBlockIdForTalkTpl = null;
@@ -3199,7 +3289,8 @@
       let tpSeconds = 0;
       let tpInterval = null;
 
-      let activeView = "content"; // "content" | "profile"
+      let activeView = "content"; // "content" | "list" | "profile"
+      let talkListSearchQuery = "";
       let profileFilterCats = []; // empty = すべて, non-empty = OR multi-select
       let profileSearchQuery = "";
 
@@ -3795,7 +3886,7 @@
           }
           const blocks = (c.blocks || []).map((b) => {
             const roles = getBlockRoles(b);
-            const matchedIds = findMatchingBlockTemplateIdsForBlock(b, templateName, bts);
+            const matchedIds = findMatchingBlockTemplateIdsForBlock(b, templateName, bts, contentTemplates);
             return {
               ...b,
               blockTemplateId: b.blockTemplateId || matchedIds[0] || "",
@@ -4065,6 +4156,10 @@
           }
         } catch (e) {
           console.warn("Failed to load state:", e);
+          try {
+            const rawBackup = localStorage.getItem(STORAGE_KEY);
+            if (rawBackup) localStorage.setItem(STORAGE_KEY + "_recovery", rawBackup);
+          } catch (_) {}
         }
         const sample = createSampleContent();
         const rawDefaultContents = clone(DEFAULT_CONTENT_TEMPLATES);
@@ -4122,68 +4217,22 @@
          Rendering: Sidebar & Top Summary
       ===================================================================== */
       function renderSidebar() {
+        const talkListBtn = document.getElementById("btnOpenTalkList");
+        const topTalkListBtn = document.getElementById("btnTopTalkList");
         const profileBtn = document.getElementById("btnOpenProfile");
         const topProfileBtn = document.getElementById("btnTopProfile");
+        if (talkListBtn) {
+          talkListBtn.classList.toggle("active", activeView === "list");
+        }
+        if (topTalkListBtn) {
+          topTalkListBtn.textContent = activeView === "list" ? "← エディタへ戻る" : "トーク一覧";
+        }
         if (profileBtn) {
           profileBtn.classList.toggle("active", activeView === "profile");
         }
         if (topProfileBtn) {
           topProfileBtn.textContent = activeView === "profile" ? "← トークへ戻る" : "プロフィール";
         }
-
-        const list = document.getElementById("contentList");
-        const drafts = Array.isArray(state.talkDrafts) ? state.talkDrafts : [];
-        if (!state.contents.length && !drafts.length) {
-          list.innerHTML = `<div class="empty-state">トークがありません。「＋ 新規トークを作成」から始めましょう。</div>`;
-          return;
-        }
-        const draftsHtml = drafts.length ? `
-          <div class="sidebar-section-label">下書き</div>
-          ${drafts.map((d) => {
-            const tpl = d.selectedTplId && d.selectedTplId !== "__none__"
-              ? (state.contentTemplates || []).find((t) => t.id === d.selectedTplId)
-              : null;
-            const tplBadge = tpl ? `<span class="tpl-tag amber">${escapeHtml(tpl.name)}</span>` : "";
-            const updated = formatDraftUpdatedAt(d.updatedAt);
-            const draftPunch = (d.punchline || "").trim();
-            return `
-              <div class="content-item draft-item" data-open-draft="${escapeHtml(d.id)}" title="クリックして下書きから再開">
-                <div class="content-item-info">
-                  <div class="content-item-title">${escapeHtml((d.title || "").trim() || "無題の下書き")}</div>
-                  ${draftPunch ? `<div class="content-item-punchline" title="${escapeHtml(draftPunch)}">${escapeHtml(draftPunch)}</div>` : ""}
-                  <div class="content-item-meta">
-                    <span class="tpl-tag blue">下書き</span>
-                    ${tplBadge}
-                    ${updated ? `<span>${escapeHtml(updated)}</span>` : ""}
-                  </div>
-                </div>
-                <button class="btn-icon btn-danger" title="下書きを削除" data-delete-draft="${escapeHtml(d.id)}">✕</button>
-              </div>
-            `;
-          }).join("")}
-          ${state.contents.length ? `<div class="sidebar-section-label" style="margin-top:6px;">トーク</div>` : ""}
-        ` : "";
-
-        const contentsHtml = state.contents.map((c) => {
-          const isActive = activeView === "content" && c.id === state.activeContentId;
-          const totalBlocks = (c.blocks || []).length;
-          const totalSec = (c.blocks || []).reduce((sum, b) => sum + (Number(b.seconds) || 0), 0);
-          const tplTagHtml = c.templateName
-            ? `<span class="tpl-tag amber">${escapeHtml(c.templateName)}</span>`
-            : "";
-          const punch = (c.punchline || "").trim();
-          return `
-            <div class="content-item ${isActive ? "active" : ""}" data-select-content="${escapeHtml(c.id)}">
-              <div class="content-item-info">
-                <div class="content-item-title">${escapeHtml(c.title || "無題のトーク")}</div>
-                ${punch ? `<div class="content-item-punchline" title="${escapeHtml(punch)}">${escapeHtml(punch)}</div>` : ""}
-                <div class="content-item-meta">${tplTagHtml}<span>${totalBlocks}ブロック ・ 約${formatTime(totalSec)}</span></div>
-              </div>
-              <button class="btn-icon btn-danger" title="削除" data-delete-content="${escapeHtml(c.id)}">✕</button>
-            </div>
-          `;
-        }).join("");
-        list.innerHTML = draftsHtml + contentsHtml;
       }
 
       function renderSummary() {
@@ -4197,6 +4246,16 @@
           `;
           return;
         }
+        if (activeView === "list") {
+          const talkCnt = (state.contents || []).length;
+          const draftCnt = (state.talkDrafts || []).length;
+          pills.innerHTML = `
+            <span class="pill pill-tpl"><strong>トーク一覧</strong></span>
+            <span class="pill">トーク <strong>${talkCnt}</strong></span>
+            ${draftCnt ? `<span class="pill">下書き <strong>${draftCnt}</strong></span>` : ""}
+          `;
+          return;
+        }
         const content = getActiveContent();
         if (!content) {
           pills.innerHTML = "";
@@ -4206,7 +4265,7 @@
         const talkCount = (content.blocks || []).reduce((sum, b) => sum + (b.talks || []).length, 0);
         const totalSec = (content.blocks || []).reduce((sum, b) => sum + (Number(b.seconds) || 0), 0);
         const tplPillHtml = content.templateName
-          ? `<span class="pill pill-tpl">テンプレ <strong>${escapeHtml(content.templateName)}</strong></span>`
+          ? `<span class="pill pill-tpl">フロー <strong>${escapeHtml(content.templateName)}</strong></span>`
           : "";
         pills.innerHTML = `
           ${tplPillHtml}
@@ -4214,6 +4273,120 @@
           <span class="pill">コンテンツ <strong>${talkCount}</strong></span>
           <span class="pill">目安 <strong>${formatTime(totalSec)}</strong></span>
         `;
+      }
+
+      function renderTalkListPage() {
+        const editor = document.getElementById("editor");
+        const q = (talkListSearchQuery || "").trim().toLowerCase();
+        const drafts = (state.talkDrafts || []).filter((d) => {
+          if (!q) return true;
+          return (d.title || "").toLowerCase().includes(q) ||
+            (d.punchline || "").toLowerCase().includes(q) ||
+            (d.memo || "").toLowerCase().includes(q);
+        });
+        const talks = (state.contents || []).filter((c) => {
+          if (!q) return true;
+          return (c.title || "").toLowerCase().includes(q) ||
+            (c.punchline || "").toLowerCase().includes(q) ||
+            (c.templateName || "").toLowerCase().includes(q);
+        });
+
+        const draftsHtml = drafts.length ? `
+          <div class="talk-list-section">
+            <div class="talk-list-section-title">下書き（${drafts.length}件）</div>
+            ${drafts.map((d) => {
+              const tpl = d.selectedTplId && d.selectedTplId !== "__none__"
+                ? (state.contentTemplates || []).find((t) => t.id === d.selectedTplId)
+                : null;
+              const tplBadge = tpl ? `<span class="tpl-tag amber">${escapeHtml(tpl.name)}</span>` : "";
+              const updated = formatDraftUpdatedAt(d.updatedAt);
+              const punch = (d.punchline || "").trim();
+              return `
+                <div class="talk-list-card draft" data-open-draft="${escapeHtml(d.id)}" title="クリックして下書きから再開">
+                  <div class="talk-list-card-main">
+                    <div class="talk-list-card-title">${escapeHtml((d.title || "").trim() || "無題の下書き")}</div>
+                    <div class="talk-list-card-punchline ${punch ? "" : "empty"}">${punch ? escapeHtml(punch) : "パンチライン未設定"}</div>
+                    <div class="talk-list-card-meta">
+                      <span class="tpl-tag blue">下書き</span>
+                      ${tplBadge}
+                      ${updated ? `<span>${escapeHtml(updated)}</span>` : ""}
+                    </div>
+                  </div>
+                  <button type="button" class="btn-icon btn-danger" title="下書きを削除" data-delete-draft="${escapeHtml(d.id)}">✕</button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : "";
+
+        const talksHtml = talks.length ? `
+          <div class="talk-list-section">
+            ${drafts.length ? `<div class="talk-list-section-title">トーク（${talks.length}件）</div>` : ""}
+            ${talks.map((c) => {
+              const isActive = c.id === state.activeContentId;
+              const totalBlocks = (c.blocks || []).length;
+              const totalSec = (c.blocks || []).reduce((sum, b) => sum + (Number(b.seconds) || 0), 0);
+              const tplBadge = c.templateName
+                ? `<span class="tpl-tag amber">${escapeHtml(c.templateName)}</span>`
+                : "";
+              const punch = (c.punchline || "").trim();
+              return `
+                <div class="talk-list-card ${isActive ? "active" : ""}" data-select-content="${escapeHtml(c.id)}">
+                  <div class="talk-list-card-main">
+                    <div class="talk-list-card-title">${escapeHtml(c.title || "無題のトーク")}</div>
+                    <div class="talk-list-card-punchline ${punch ? "" : "empty"}">${punch ? escapeHtml(punch) : "パンチライン未設定"}</div>
+                    <div class="talk-list-card-meta">
+                      ${tplBadge}
+                      <span>${totalBlocks}ブロック ・ 約${formatTime(totalSec)}</span>
+                    </div>
+                  </div>
+                  <button type="button" class="btn-icon btn-danger" title="ゴミ箱に移動" data-delete-content="${escapeHtml(c.id)}">✕</button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        ` : `<div class="content-header-card empty-state">${(state.contents || []).length ? "キーワードに一致するトークがありません。" : "トークがありません。「＋ 新規トークを作成」から始めましょう。"}</div>`;
+
+        editor.innerHTML = `
+          <div class="content-header-card">
+            <div class="profile-page-head">
+              <div class="profile-page-title">
+                <span>トーク一覧</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                ${state.activeContentId ? `<button type="button" class="btn btn-sm" id="btnBackToEditorFromList">← 編集中のトークに戻る</button>` : ""}
+                <button type="button" class="btn btn-sm btn-primary" id="btnNewTalkFromList">＋ 新規トークを作成</button>
+              </div>
+            </div>
+            <input type="text" id="talkListSearchInput" class="input" style="margin-top:12px;" value="${escapeHtml(talkListSearchQuery)}" placeholder="トーク名・パンチライン・フローで検索..." />
+          </div>
+          ${draftsHtml}
+          ${talksHtml}
+        `;
+
+        const backBtn = document.getElementById("btnBackToEditorFromList");
+        if (backBtn) {
+          backBtn.addEventListener("click", () => {
+            activeView = "content";
+            renderAll();
+          });
+        }
+        const newBtn = document.getElementById("btnNewTalkFromList");
+        if (newBtn) {
+          newBtn.addEventListener("click", () => openCreateWizard("create"));
+        }
+        const searchEl = document.getElementById("talkListSearchInput");
+        if (searchEl) {
+          searchEl.addEventListener("input", (e) => {
+            talkListSearchQuery = e.target.value;
+            renderTalkListPage();
+            const nextEl = document.getElementById("talkListSearchInput");
+            if (nextEl) {
+              nextEl.focus();
+              nextEl.setSelectionRange(nextEl.value.length, nextEl.value.length);
+            }
+          });
+        }
       }
 
       function renderProfilePage() {
@@ -4494,6 +4667,10 @@
       function renderEditor() {
         if (activeView === "profile") {
           renderProfilePage();
+          return;
+        }
+        if (activeView === "list") {
+          renderTalkListPage();
           return;
         }
         const editor = document.getElementById("editor");
@@ -4807,63 +4984,8 @@
       }
 
       /* =====================================================================
-         Delegated Events: Sidebar & Editor
+         Delegated Events: Editor (Talk List / Profile / Talk Editor)
       ===================================================================== */
-      document.getElementById("contentList").addEventListener("click", (e) => {
-        const delDraftBtn = e.target.closest("[data-delete-draft]");
-        if (delDraftBtn) {
-          e.stopPropagation();
-          const dId = delDraftBtn.getAttribute("data-delete-draft");
-          const drafts = Array.isArray(state.talkDrafts) ? state.talkDrafts : [];
-          const idx = drafts.findIndex((d) => d.id === dId);
-          if (idx >= 0) {
-            const [removed] = drafts.splice(idx, 1);
-            state.talkDrafts = drafts;
-            saveState();
-            renderSidebar();
-            showToast(`下書き「${(removed.title || "").trim() || "無題の下書き"}」を削除しました`);
-          }
-          return;
-        }
-        const openDraftItem = e.target.closest("[data-open-draft]");
-        if (openDraftItem) {
-          const dId = openDraftItem.getAttribute("data-open-draft");
-          const draft = (state.talkDrafts || []).find((d) => d.id === dId);
-          if (draft) {
-            openCreateWizard("create", null, draft);
-            document.getElementById("sidebar").classList.remove("open");
-          }
-          return;
-        }
-        const delBtn = e.target.closest("[data-delete-content]");
-        if (delBtn) {
-          e.stopPropagation();
-          const id = delBtn.getAttribute("data-delete-content");
-          const idx = state.contents.findIndex((c) => c.id === id);
-          if (idx >= 0) {
-            const [removed] = state.contents.splice(idx, 1);
-            removed.deletedAt = new Date().toISOString();
-            if (!state.trash) state.trash = createDefaultTrash();
-            state.trash.contents.unshift(removed);
-            if (state.activeContentId === id) {
-              state.activeContentId = state.contents[0] ? state.contents[0].id : null;
-            }
-            saveState();
-            renderAll();
-            showToast(`「${removed.title || "無題のトーク"}」をゴミ箱に移動しました`);
-          }
-          return;
-        }
-        const item = e.target.closest("[data-select-content]");
-        if (item) {
-          state.activeContentId = item.getAttribute("data-select-content");
-          activeView = "content";
-          saveState();
-          renderAll();
-          document.getElementById("sidebar").classList.remove("open");
-        }
-      });
-
       const editorEl = document.getElementById("editor");
 
       function addTagIdToTalk(blockId, talkId, blockTemplateId, refocus) {
@@ -4885,6 +5007,7 @@
       }
 
       editorEl.addEventListener("change", (e) => {
+        if (activeView === "list") return;
         if (activeView === "profile") {
           const aiEpId = e.target.getAttribute("data-ep-ai");
           if (aiEpId) {
@@ -4909,6 +5032,7 @@
       });
 
       editorEl.addEventListener("input", (e) => {
+        if (activeView === "list") return;
         if (activeView === "profile") {
           const profBulletKey = e.target.getAttribute("data-prof-bullet-key");
           if (profBulletKey) {
@@ -5030,6 +5154,59 @@
       });
 
       editorEl.addEventListener("click", (e) => {
+        if (activeView === "list") {
+          const delDraftBtn = e.target.closest("[data-delete-draft]");
+          if (delDraftBtn) {
+            e.stopPropagation();
+            const dId = delDraftBtn.getAttribute("data-delete-draft");
+            const drafts = Array.isArray(state.talkDrafts) ? state.talkDrafts : [];
+            const idx = drafts.findIndex((d) => d.id === dId);
+            if (idx >= 0) {
+              const [removed] = drafts.splice(idx, 1);
+              state.talkDrafts = drafts;
+              saveState();
+              renderAll();
+              showToast(`下書き「${(removed.title || "").trim() || "無題の下書き"}」を削除しました`);
+            }
+            return;
+          }
+          const openDraftItem = e.target.closest("[data-open-draft]");
+          if (openDraftItem) {
+            const dId = openDraftItem.getAttribute("data-open-draft");
+            const draft = (state.talkDrafts || []).find((d) => d.id === dId);
+            if (draft) {
+              openCreateWizard("create", null, draft);
+            }
+            return;
+          }
+          const delBtn = e.target.closest("[data-delete-content]");
+          if (delBtn) {
+            e.stopPropagation();
+            const id = delBtn.getAttribute("data-delete-content");
+            const idx = state.contents.findIndex((c) => c.id === id);
+            if (idx >= 0) {
+              const [removed] = state.contents.splice(idx, 1);
+              removed.deletedAt = new Date().toISOString();
+              if (!state.trash) state.trash = createDefaultTrash();
+              state.trash.contents.unshift(removed);
+              if (state.activeContentId === id) {
+                state.activeContentId = state.contents[0] ? state.contents[0].id : null;
+              }
+              saveState();
+              renderAll();
+              showToast(`「${removed.title || "無題のトーク"}」をゴミ箱に移動しました`);
+            }
+            return;
+          }
+          const item = e.target.closest("[data-select-content]");
+          if (item) {
+            state.activeContentId = item.getAttribute("data-select-content");
+            activeView = "content";
+            saveState();
+            renderAll();
+          }
+          return;
+        }
         if (activeView === "profile") {
           const addProfBulletBtn = e.target.closest("[data-add-prof-bullet]");
           if (addProfBulletBtn) {
@@ -5434,7 +5611,7 @@
         state.talkDrafts.unshift(draftPayload);
         wizState.draftId = draftPayload.id;
         saveState();
-        renderSidebar();
+        renderAll();
         closeModal("modalCreateWizard");
         const label = draftPayload.title.trim() || "無題の下書き";
         showToast(`「${label}」を下書き保存しました`);
@@ -7849,6 +8026,17 @@
         document.getElementById("sidebar").classList.remove("open");
       });
 
+      document.getElementById("btnOpenTalkList").addEventListener("click", () => {
+        activeView = "list";
+        renderAll();
+        document.getElementById("sidebar").classList.remove("open");
+      });
+
+      document.getElementById("btnTopTalkList").addEventListener("click", () => {
+        activeView = activeView === "list" ? "content" : "list";
+        renderAll();
+      });
+
       document.getElementById("btnOpenProfile").addEventListener("click", () => {
         activeView = "profile";
         renderAll();
@@ -7880,39 +8068,6 @@
       document.getElementById("btnOpenManage").addEventListener("click", () => {
         renderManageModal();
         openModal("modalManage");
-      });
-
-      /* Copy Plain Text Outline (or Profile text when viewing Profile page) */
-      document.getElementById("btnCopyText").addEventListener("click", () => {
-        if (activeView === "profile") {
-          const text = buildProfileContextText();
-          if (!text) {
-            showToast("コピーするプロフィール情報がまだ記入されていません");
-            return;
-          }
-          copyTextToClipboard(text, "プロフィールをコピーしました");
-          return;
-        }
-        const content = getActiveContent();
-        if (!content) return;
-        const lines = [];
-        lines.push(`【${content.title || "無題"}】`);
-        if (content.templateName) lines.push(`フロー：${content.templateName}`);
-        if (content.target) lines.push(`ターゲット：${content.target}`);
-        if (content.goal) lines.push(`ゴール：${content.goal}`);
-        if (content.punchline) lines.push(`パンチライン：${content.punchline}`);
-        lines.push("");
-        (content.blocks || []).forEach((b, idx) => {
-          lines.push(`■ ${idx + 1}. ${b.title} [${Number(b.seconds) || 0}秒]`);
-          (b.talks || []).forEach((t) => {
-            lines.push(`  ▼ ${t.title || "無題のコンテンツ"}`);
-            (t.items || []).filter((s) => s.trim() !== "").forEach((item) => {
-              lines.push(`    ・${item}`);
-            });
-          });
-          lines.push("");
-        });
-        copyTextToClipboard(lines.join("\n"), "構成テキストをコピーしました");
       });
 
       /* Export / Import JSON */
