@@ -102,32 +102,25 @@
       width: 100%;
     }
 
-    /* Sidebar */
-    .sidebar {
-      width: 280px;
-      min-width: 280px;
-      background: var(--bg-sidebar);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-
-    .brand {
-      padding: 18px 18px 14px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .brand-title {
-      display: flex;
+    .topbar-brand {
+      display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 16px;
-      font-weight: 700;
+      padding: 4px 10px 4px 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 800;
       letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition);
+    }
+
+    .topbar-brand:hover {
+      background: var(--surface-hover);
+      border-color: var(--border);
     }
 
     .brand-dot {
@@ -139,26 +132,21 @@
       flex-shrink: 0;
     }
 
-    .brand-sub {
-      margin-top: 4px;
-      font-size: 12px;
-      color: var(--text-muted);
+    .btn.nav-active {
+      background: var(--accent-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--accent);
     }
 
-    .sidebar-actions {
-      padding: 12px 14px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .sidebar-nav {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
+    .home-backup-bar {
       display: flex;
-      flex-direction: column;
-      gap: 4px;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
     }
 
     .trash-toolbar {
@@ -187,32 +175,6 @@
       font-size: 11px;
       color: var(--text-subtle);
       margin-top: 2px;
-    }
-
-    .sidebar-nav-btn {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 9px 12px;
-      border-radius: var(--radius-sm);
-      border: 1px solid transparent;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
-      background: transparent;
-      text-align: left;
-    }
-
-    .sidebar-nav-btn:hover {
-      background: var(--surface-hover);
-    }
-
-    .sidebar-nav-btn.active {
-      background: var(--accent-soft);
-      border-color: rgba(245, 158, 11, 0.35);
-      color: var(--accent);
     }
 
     /* Profile Page */
@@ -2082,23 +2044,6 @@
         grid-template-columns: 1fr;
       }
 
-      .sidebar {
-        position: fixed;
-        left: 0;
-        top: 0;
-        transform: translateX(-100%);
-        transition: transform 0.2s ease;
-        box-shadow: var(--shadow);
-      }
-
-      .sidebar.open {
-        transform: translateX(0);
-      }
-
-      .mobile-menu-btn {
-        display: inline-flex;
-      }
-
       .editor {
         padding: 16px 14px 80px;
       }
@@ -2111,51 +2056,24 @@
 </head>
 <body>
   <div class="app">
-    <!-- Left Sidebar -->
-    <aside class="sidebar" id="sidebar">
-      <div class="brand">
-        <div class="brand-title">
-          <span class="brand-dot"></span>
-          <span>4時起きトシキ</span>
-        </div>
-        <div class="brand-sub">トーク構成＆撮影用カンペ</div>
-      </div>
-
-      <div class="sidebar-actions">
-        <button class="btn btn-sm btn-primary" id="btnNewContent">＋ 新規トークを作成</button>
-      </div>
-
-      <div class="sidebar-nav">
-        <button class="sidebar-nav-btn" id="btnOpenTalkList">
-          <span>トーク一覧</span>
-        </button>
-        <button class="sidebar-nav-btn" id="btnOpenProfile">
-          <span>プロフィール</span>
-        </button>
-        <button class="sidebar-nav-btn" id="btnOpenTrash">
-          <span>ゴミ箱</span>
-        </button>
-      </div>
-
-      <div class="sidebar-footer">
-        <button class="btn btn-sm" id="btnExportJson">出力(JSON)</button>
-        <button class="btn btn-sm" id="btnImportJson">読込(JSON)</button>
-        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" />
-      </div>
-    </aside>
+    <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" />
 
     <!-- Main Workspace -->
     <main class="main">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="btn btn-sm mobile-menu-btn" id="btnToggleSidebar">☰ メニュー</button>
+          <button type="button" class="topbar-brand" id="topbarBrand" title="ホームを表示">
+            <span class="brand-dot"></span>
+            <span id="topbarActivityName">4時起きトシキ</span>
+          </button>
           <div class="summary-pills" id="summaryPills"></div>
         </div>
         <div class="topbar-actions">
-          <button class="btn btn-sm" id="btnTopTalkList">トーク一覧</button>
+          <button class="btn btn-sm" id="btnTopHome">ホーム</button>
           <button class="btn btn-sm" id="btnTopProfile">プロフィール</button>
           <button class="btn btn-sm" id="btnToggleTheme">ライト切替</button>
           <button class="btn btn-sm" id="btnOpenManage">⚙ テンプレ管理</button>
+          <button class="btn btn-sm" id="btnOpenTrash">ゴミ箱</button>
           <button class="btn btn-sm btn-primary" id="btnStartTeleprompter">▶ カンペモード</button>
         </div>
       </header>
@@ -3289,7 +3207,7 @@
       let tpSeconds = 0;
       let tpInterval = null;
 
-      let activeView = "content"; // "content" | "list" | "profile"
+      let activeView = "list"; // "list" (ホーム) | "content" | "profile"
       let talkListSearchQuery = "";
       let profileFilterCats = []; // empty = すべて, non-empty = OR multi-select
       let profileSearchQuery = "";
@@ -3364,11 +3282,9 @@
       function createDefaultProfile() {
         return {
           name: "",
+          realName: "",
           birthDate: "",
           gender: "",
-          location: "",
-          occupation: "",
-          family: "",
           bio: [""],
           values: [""],
           ngRules: [""],
@@ -3407,11 +3323,9 @@
           : [];
         return {
           name: String(raw.name || ""),
+          realName: String(raw.realName || ""),
           birthDate: String(raw.birthDate || ""),
           gender: String(raw.gender || ""),
-          location: String(raw.location || ""),
-          occupation: String(raw.occupation || ""),
-          family: String(raw.family || ""),
           bio: toBulletArray(raw.bio),
           values: toBulletArray(raw.values),
           ngRules: toBulletArray(raw.ngRules),
@@ -3423,7 +3337,7 @@
         const p = state.profile || createDefaultProfile();
         const episodes = Array.isArray(p.episodes) ? p.episodes : [];
         const aiEpisodes = episodes.filter((ep) => ep.useForAi !== false && ((ep.title || "").trim() || (ep.detail || "").trim()));
-        const basicStrings = [p.name, p.birthDate, p.gender, p.location, p.occupation, p.family];
+        const basicStrings = [p.name, p.realName, p.birthDate, p.gender];
         const hasBasic = basicStrings.some((v) => String(v || "").trim() !== "");
         const hasBullets = [p.bio, p.values, p.ngRules].some((arr) =>
           toBulletArray(arr).some((s) => s.trim() !== "")
@@ -3439,15 +3353,13 @@
         const p = state.profile || createDefaultProfile();
         const sections = [];
         const basicLines = [];
-        if ((p.name || "").trim()) basicLines.push(`- 名前・活動名：${p.name.trim()}`);
+        if ((p.name || "").trim()) basicLines.push(`- 活動名：${p.name.trim()}`);
+        if ((p.realName || "").trim()) basicLines.push(`- 名前：${p.realName.trim()}`);
         if ((p.birthDate || "").trim()) {
           const age = calcAgeFromBirthDate(p.birthDate);
           basicLines.push(`- 生年月日：${p.birthDate.trim()}${age !== null ? `（現在 ${age}歳）` : ""}`);
         }
         if ((p.gender || "").trim()) basicLines.push(`- 性別：${p.gender.trim()}`);
-        if ((p.location || "").trim()) basicLines.push(`- 住まい：${p.location.trim()}`);
-        if ((p.occupation || "").trim()) basicLines.push(`- 職業・仕事：${p.occupation.trim()}`);
-        if ((p.family || "").trim()) basicLines.push(`- 家族構成：${p.family.trim()}`);
         if (basicLines.length) {
           sections.push(`■ 基本プロフィール\n${basicLines.join("\n")}`);
         }
@@ -4217,21 +4129,20 @@
          Rendering: Sidebar & Top Summary
       ===================================================================== */
       function renderSidebar() {
-        const talkListBtn = document.getElementById("btnOpenTalkList");
-        const topTalkListBtn = document.getElementById("btnTopTalkList");
-        const profileBtn = document.getElementById("btnOpenProfile");
+        const activityNameEl = document.getElementById("topbarActivityName");
+        if (activityNameEl) {
+          const actName = (state && state.profile && state.profile.name ? String(state.profile.name).trim() : "");
+          activityNameEl.textContent = actName || "4時起きトシキ";
+        }
+        const topHomeBtn = document.getElementById("btnTopHome");
         const topProfileBtn = document.getElementById("btnTopProfile");
-        if (talkListBtn) {
-          talkListBtn.classList.toggle("active", activeView === "list");
-        }
-        if (topTalkListBtn) {
-          topTalkListBtn.textContent = activeView === "list" ? "← エディタへ戻る" : "トーク一覧";
-        }
-        if (profileBtn) {
-          profileBtn.classList.toggle("active", activeView === "profile");
+        if (topHomeBtn) {
+          topHomeBtn.classList.toggle("nav-active", activeView === "list");
+          topHomeBtn.textContent = "ホーム";
         }
         if (topProfileBtn) {
-          topProfileBtn.textContent = activeView === "profile" ? "← トークへ戻る" : "プロフィール";
+          topProfileBtn.classList.toggle("nav-active", activeView === "profile");
+          topProfileBtn.textContent = "プロフィール";
         }
       }
 
@@ -4250,7 +4161,7 @@
           const talkCnt = (state.contents || []).length;
           const draftCnt = (state.talkDrafts || []).length;
           pills.innerHTML = `
-            <span class="pill pill-tpl"><strong>トーク一覧</strong></span>
+            <span class="pill pill-tpl"><strong>ホーム</strong></span>
             <span class="pill">トーク <strong>${talkCnt}</strong></span>
             ${draftCnt ? `<span class="pill">下書き <strong>${draftCnt}</strong></span>` : ""}
           `;
@@ -4351,17 +4262,21 @@
           <div class="content-header-card">
             <div class="profile-page-head">
               <div class="profile-page-title">
-                <span>トーク一覧</span>
+                <span>ホーム</span>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 ${state.activeContentId ? `<button type="button" class="btn btn-sm" id="btnBackToEditorFromList">← 編集中のトークに戻る</button>` : ""}
-                <button type="button" class="btn btn-sm btn-primary" id="btnNewTalkFromList">＋ 新規トークを作成</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnNewTalkFromList">＋ 新規トーク作成</button>
               </div>
             </div>
             <input type="text" id="talkListSearchInput" class="input" style="margin-top:12px;" value="${escapeHtml(talkListSearchQuery)}" placeholder="トーク名・パンチライン・フローで検索..." />
           </div>
           ${draftsHtml}
           ${talksHtml}
+          <div class="home-backup-bar">
+            <button type="button" class="btn btn-xs" id="btnExportJson">出力(JSON)</button>
+            <button type="button" class="btn btn-xs" id="btnImportJson">読込(JSON)</button>
+          </div>
         `;
 
         const backBtn = document.getElementById("btnBackToEditorFromList");
@@ -4374,6 +4289,16 @@
         const newBtn = document.getElementById("btnNewTalkFromList");
         if (newBtn) {
           newBtn.addEventListener("click", () => openCreateWizard("create"));
+        }
+        const exportBtn = document.getElementById("btnExportJson");
+        if (exportBtn) {
+          exportBtn.addEventListener("click", exportStateAsJson);
+        }
+        const importBtn = document.getElementById("btnImportJson");
+        if (importBtn) {
+          importBtn.addEventListener("click", () => {
+            document.getElementById("importFileInput").click();
+          });
         }
         const searchEl = document.getElementById("talkListSearchInput");
         if (searchEl) {
@@ -4510,8 +4435,12 @@
             <div class="profile-fields">
               <div class="profile-basic-grid">
                 <div>
-                  <label class="field-label" for="profNameInput">名前・活動名</label>
-                  <input id="profNameInput" class="input" type="text" value="${escapeHtml(p.name)}" placeholder="例：トシキ（4時起きトシキ）" />
+                  <label class="field-label" for="profNameInput">活動名</label>
+                  <input id="profNameInput" class="input" type="text" value="${escapeHtml(p.name)}" placeholder="例：4時起きトシキ" />
+                </div>
+                <div>
+                  <label class="field-label" for="profRealNameInput">名前</label>
+                  <input id="profRealNameInput" class="input" type="text" value="${escapeHtml(p.realName || "")}" placeholder="例：トシキ" />
                 </div>
                 <div>
                   <label class="field-label" for="profBirthDateInput">
@@ -4528,18 +4457,6 @@
                     <option value="その他" ${p.gender === "その他" ? "selected" : ""}>その他</option>
                     <option value="非公開" ${p.gender === "非公開" ? "selected" : ""}>非公開</option>
                   </select>
-                </div>
-                <div>
-                  <label class="field-label" for="profLocationInput">住まい</label>
-                  <input id="profLocationInput" class="input" type="text" value="${escapeHtml(p.location)}" placeholder="例：東京都（出身：大阪）" />
-                </div>
-                <div>
-                  <label class="field-label" for="profOccupationInput">職業・仕事</label>
-                  <input id="profOccupationInput" class="input" type="text" value="${escapeHtml(p.occupation)}" placeholder="例：会社員（IT系）／フリーランス" />
-                </div>
-                <div>
-                  <label class="field-label" for="profFamilyInput">家族構成</label>
-                  <input id="profFamilyInput" class="input" type="text" value="${escapeHtml(p.family)}" placeholder="例：妻・子ども1人／一人暮らし" />
                 </div>
               </div>
               <div class="profile-fields-2">
@@ -4596,6 +4513,7 @@
           });
         };
         bindProfileField("profNameInput", "name");
+        bindProfileField("profRealNameInput", "realName");
         bindProfileField("profBirthDateInput", "birthDate", "input", (val) => {
           const badge = document.getElementById("profAgeBadge");
           if (!badge) return;
@@ -4608,9 +4526,6 @@
           }
         });
         bindProfileField("profGenderSelect", "gender", "change");
-        bindProfileField("profLocationInput", "location");
-        bindProfileField("profOccupationInput", "occupation");
-        bindProfileField("profFamilyInput", "family");
 
         const sortEpisodes = (dir) => {
           if (p.episodes.length < 2) return;
@@ -8010,47 +7925,47 @@
       });
 
       /* =====================================================================
-         Topbar & Sidebar Buttons
+         Topbar Buttons & JSON Backup
       ===================================================================== */
+      function exportStateAsJson() {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `4jioki_talk_backup_${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast("JSONバックアップを出力しました");
+        } catch (_) {
+          showToast("出力に失敗しました");
+        }
+      }
+
+      document.getElementById("topbarBrand").addEventListener("click", () => {
+        activeView = "list";
+        renderAll();
+      });
+
       document.getElementById("btnToggleTheme").addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-theme") || "dark";
         applyTheme(cur === "dark" ? "light" : "dark");
       });
 
-      document.getElementById("btnToggleSidebar").addEventListener("click", () => {
-        document.getElementById("sidebar").classList.toggle("open");
-      });
-
-      document.getElementById("btnNewContent").addEventListener("click", () => {
-        openCreateWizard("create");
-        document.getElementById("sidebar").classList.remove("open");
-      });
-
-      document.getElementById("btnOpenTalkList").addEventListener("click", () => {
+      document.getElementById("btnTopHome").addEventListener("click", () => {
         activeView = "list";
         renderAll();
-        document.getElementById("sidebar").classList.remove("open");
-      });
-
-      document.getElementById("btnTopTalkList").addEventListener("click", () => {
-        activeView = activeView === "list" ? "content" : "list";
-        renderAll();
-      });
-
-      document.getElementById("btnOpenProfile").addEventListener("click", () => {
-        activeView = "profile";
-        renderAll();
-        document.getElementById("sidebar").classList.remove("open");
       });
 
       document.getElementById("btnTopProfile").addEventListener("click", () => {
-        activeView = activeView === "profile" ? "content" : "profile";
+        activeView = "profile";
         renderAll();
       });
 
       document.getElementById("btnOpenTrash").addEventListener("click", () => {
         openTrashModal();
-        document.getElementById("sidebar").classList.remove("open");
       });
 
       document.getElementById("btnOpenTrashFromManage").addEventListener("click", () => {
@@ -8068,28 +7983,6 @@
       document.getElementById("btnOpenManage").addEventListener("click", () => {
         renderManageModal();
         openModal("modalManage");
-      });
-
-      /* Export / Import JSON */
-      document.getElementById("btnExportJson").addEventListener("click", () => {
-        try {
-          const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `4jioki_talk_backup_${new Date().toISOString().slice(0, 10)}.json`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          URL.revokeObjectURL(url);
-          showToast("JSONバックアップを出力しました");
-        } catch (_) {
-          showToast("出力に失敗しました");
-        }
-      });
-
-      document.getElementById("btnImportJson").addEventListener("click", () => {
-        document.getElementById("importFileInput").click();
       });
 
       document.getElementById("importFileInput").addEventListener("change", (e) => {
