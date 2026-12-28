@@ -505,6 +505,88 @@
       border-color: rgba(245, 158, 11, 0.35);
     }
 
+    .content-item.draft-item {
+      border: 1px dashed rgba(59, 130, 246, 0.45);
+      background: rgba(59, 130, 246, 0.06);
+    }
+
+    .content-item.draft-item:hover {
+      background: rgba(59, 130, 246, 0.13);
+      border-color: var(--blue);
+    }
+
+    .tpl-tag.blue {
+      background: rgba(59, 130, 246, 0.14);
+      border-color: rgba(59, 130, 246, 0.38);
+      color: var(--blue);
+    }
+
+    .sidebar-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 4px 6px 2px;
+      letter-spacing: 0.03em;
+    }
+
+    .wiz-drafts-bar {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .wiz-drafts-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .wiz-drafts-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .wiz-draft-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      cursor: pointer;
+      max-width: 100%;
+    }
+
+    .wiz-draft-chip:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .wiz-draft-chip.active {
+      border-color: var(--blue);
+      background: rgba(59, 130, 246, 0.14);
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    .wiz-draft-chip-title {
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .content-item-info {
       min-width: 0;
       flex: 1;
@@ -2058,6 +2140,7 @@
         <button class="tab-btn" data-trash-tab="talkTemplates">コンテンツ</button>
         <button class="tab-btn" data-trash-tab="targetTemplates">ターゲット</button>
         <button class="tab-btn" data-trash-tab="goalTemplates">ゴール</button>
+        <button class="tab-btn" data-trash-tab="episodes">過去ログ</button>
       </div>
       <div class="modal-body" id="trashModalBody"></div>
     </div>
@@ -3781,7 +3864,8 @@
           blockTemplates: [],
           talkTemplates: [],
           targetTemplates: [],
-          goalTemplates: []
+          goalTemplates: [],
+          episodes: []
         };
       }
 
@@ -3794,7 +3878,8 @@
           blockTemplates: Array.isArray(raw.blockTemplates) ? raw.blockTemplates : [],
           talkTemplates: Array.isArray(raw.talkTemplates) ? raw.talkTemplates : [],
           targetTemplates: Array.isArray(raw.targetTemplates) ? raw.targetTemplates : [],
-          goalTemplates: Array.isArray(raw.goalTemplates) ? raw.goalTemplates : []
+          goalTemplates: Array.isArray(raw.goalTemplates) ? raw.goalTemplates : [],
+          episodes: Array.isArray(raw.episodes) ? raw.episodes : []
         };
       }
 
@@ -3805,7 +3890,47 @@
           (tr.blockTemplates || []).length +
           (tr.talkTemplates || []).length +
           (tr.targetTemplates || []).length +
-          (tr.goalTemplates || []).length;
+          (tr.goalTemplates || []).length +
+          (tr.episodes || []).length;
+      }
+
+      function normalizeTalkDrafts(arr) {
+        if (!Array.isArray(arr)) return [];
+        return arr
+          .map((d) => {
+            if (!d || typeof d !== "object") return null;
+            const title = String(d.title || "");
+            const punchline = String(d.punchline || "");
+            const target = String(d.target || "");
+            const goal = String(d.goal || "");
+            const memo = String(d.memo || "");
+            if (![title, punchline, target, goal, memo].some((s) => s.trim() !== "")) return null;
+            const stepNum = Number(d.step);
+            return {
+              id: d.id || uid(),
+              step: (stepNum >= 1 && stepNum <= 3) ? stepNum : 1,
+              title,
+              punchline,
+              target,
+              goal,
+              memo,
+              selectedTplId: String(d.selectedTplId || "__none__"),
+              useProfile: d.useProfile === false ? false : true,
+              updatedAt: d.updatedAt || new Date().toISOString()
+            };
+          })
+          .filter(Boolean);
+      }
+
+      function formatDraftUpdatedAt(isoStr) {
+        if (!isoStr) return "";
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return "";
+        const mo = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return `${mo}/${day} ${hh}:${mm}`;
       }
 
       function formatDeletedAt(isoStr) {
@@ -3882,6 +4007,7 @@
               const seeded = applySeedProfileEpisodesIfNeeded(profile);
               const loaded = {
                 contents,
+                talkDrafts: normalizeTalkDrafts(parsed.talkDrafts),
                 activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
                 profile,
                 trash,
@@ -3907,6 +4033,7 @@
         applySeedProfileEpisodesIfNeeded(profile);
         return {
           contents: [sample],
+          talkDrafts: [],
           activeContentId: sample.id,
           profile,
           trash: createDefaultTrash(),
@@ -3965,11 +4092,37 @@
         }
 
         const list = document.getElementById("contentList");
-        if (!state.contents.length) {
+        const drafts = Array.isArray(state.talkDrafts) ? state.talkDrafts : [];
+        if (!state.contents.length && !drafts.length) {
           list.innerHTML = `<div class="empty-state">トークがありません。「＋ 新規トークを作成」から始めましょう。</div>`;
           return;
         }
-        list.innerHTML = state.contents.map((c) => {
+        const draftsHtml = drafts.length ? `
+          <div class="sidebar-section-label">下書き</div>
+          ${drafts.map((d) => {
+            const tpl = d.selectedTplId && d.selectedTplId !== "__none__"
+              ? (state.contentTemplates || []).find((t) => t.id === d.selectedTplId)
+              : null;
+            const tplBadge = tpl ? `<span class="tpl-tag amber">${escapeHtml(tpl.name)}</span>` : "";
+            const updated = formatDraftUpdatedAt(d.updatedAt);
+            return `
+              <div class="content-item draft-item" data-open-draft="${escapeHtml(d.id)}" title="クリックして下書きから再開">
+                <div class="content-item-info">
+                  <div class="content-item-title">${escapeHtml((d.title || "").trim() || "無題の下書き")}</div>
+                  <div class="content-item-meta">
+                    <span class="tpl-tag blue">下書き</span>
+                    ${tplBadge}
+                    ${updated ? `<span>${escapeHtml(updated)}</span>` : ""}
+                  </div>
+                </div>
+                <button class="btn-icon btn-danger" title="下書きを削除" data-delete-draft="${escapeHtml(d.id)}">✕</button>
+              </div>
+            `;
+          }).join("")}
+          ${state.contents.length ? `<div class="sidebar-section-label" style="margin-top:6px;">トーク</div>` : ""}
+        ` : "";
+
+        const contentsHtml = state.contents.map((c) => {
           const isActive = activeView === "content" && c.id === state.activeContentId;
           const totalBlocks = (c.blocks || []).length;
           const totalSec = (c.blocks || []).reduce((sum, b) => sum + (Number(b.seconds) || 0), 0);
@@ -3986,6 +4139,7 @@
             </div>
           `;
         }).join("");
+        list.innerHTML = draftsHtml + contentsHtml;
       }
 
       function renderSummary() {
@@ -4188,6 +4342,7 @@
               <div class="timeline-head-actions">
                 <button type="button" class="btn btn-xs" id="btnSortEpAsc" title="時期の古い順に並べ替え">↑ 古い順</button>
                 <button type="button" class="btn btn-xs" id="btnSortEpDesc" title="時期の新しい順に並べ替え">↓ 新しい順</button>
+                <button type="button" class="btn btn-xs" id="btnOpenEpisodeTrash" title="削除した過去ログを復元">ゴミ箱</button>
                 <button type="button" class="btn btn-sm btn-primary" id="btnAddEpisode">＋ 出来事を追加</button>
               </div>
             </div>
@@ -4257,6 +4412,9 @@
         document.getElementById("btnSortEpAsc").addEventListener("click", () => sortEpisodes("asc"));
         document.getElementById("btnSortEpDesc").addEventListener("click", () => sortEpisodes("desc"));
 
+        document.getElementById("btnOpenEpisodeTrash").addEventListener("click", () => {
+          openTrashModal("episodes");
+        });
         document.getElementById("btnAddEpisode").addEventListener("click", () => {
           const singleCat = (profileFilterCats.length === 1 && profileFilterCats[0] !== "未分類") ? profileFilterCats[0] : "";
           const newEp = {
@@ -4607,6 +4765,31 @@
          Delegated Events: Sidebar & Editor
       ===================================================================== */
       document.getElementById("contentList").addEventListener("click", (e) => {
+        const delDraftBtn = e.target.closest("[data-delete-draft]");
+        if (delDraftBtn) {
+          e.stopPropagation();
+          const dId = delDraftBtn.getAttribute("data-delete-draft");
+          const drafts = Array.isArray(state.talkDrafts) ? state.talkDrafts : [];
+          const idx = drafts.findIndex((d) => d.id === dId);
+          if (idx >= 0) {
+            const [removed] = drafts.splice(idx, 1);
+            state.talkDrafts = drafts;
+            saveState();
+            renderSidebar();
+            showToast(`下書き「${(removed.title || "").trim() || "無題の下書き"}」を削除しました`);
+          }
+          return;
+        }
+        const openDraftItem = e.target.closest("[data-open-draft]");
+        if (openDraftItem) {
+          const dId = openDraftItem.getAttribute("data-open-draft");
+          const draft = (state.talkDrafts || []).find((d) => d.id === dId);
+          if (draft) {
+            openCreateWizard("create", null, draft);
+            document.getElementById("sidebar").classList.remove("open");
+          }
+          return;
+        }
         const delBtn = e.target.closest("[data-delete-content]");
         if (delBtn) {
           e.stopPropagation();
@@ -4874,10 +5057,18 @@
           const delEpBtn = e.target.closest("[data-del-ep]");
           if (delEpBtn) {
             const epId = delEpBtn.getAttribute("data-del-ep");
-            state.profile.episodes = (state.profile.episodes || []).filter((x) => x.id !== epId);
-            saveState();
-            renderAll();
-            showToast("エピソードを削除しました");
+            const eps = state.profile.episodes || [];
+            const idx = eps.findIndex((x) => x.id === epId);
+            if (idx >= 0) {
+              const [removed] = eps.splice(idx, 1);
+              removed.deletedAt = new Date().toISOString();
+              if (!state.trash) state.trash = createDefaultTrash();
+              if (!Array.isArray(state.trash.episodes)) state.trash.episodes = [];
+              state.trash.episodes.unshift(removed);
+              saveState();
+              renderAll();
+              showToast(`「${removed.title || "無題の過去ログ"}」をゴミ箱に移動しました`);
+            }
             return;
           }
           return;
@@ -5154,8 +5345,56 @@
         aiRaw: "",
         promptText: "",
         targetContentId: null,
+        draftId: null,
         isGenerating: false
       };
+
+      function saveCurrentWizardAsDraft() {
+        if (wizState.mode !== "create") return false;
+        const tEl = document.getElementById("wizTitleInput");
+        const pEl = document.getElementById("wizPunchlineInput");
+        const tgEl = document.getElementById("wizTargetInput");
+        const gEl = document.getElementById("wizGoalInput");
+        const mEl = document.getElementById("wizMemoInput");
+        if (tEl) wizState.title = tEl.value;
+        if (pEl) wizState.punchline = pEl.value;
+        if (tgEl) wizState.target = tgEl.value;
+        if (gEl) wizState.goal = gEl.value;
+        if (mEl) wizState.memo = mEl.value;
+
+        const hasAny = [wizState.title, wizState.punchline, wizState.target, wizState.goal, wizState.memo]
+          .some((s) => String(s || "").trim() !== "");
+        if (!hasAny) {
+          showToast("下書き保存する内容を入力してください");
+          return false;
+        }
+        if (!Array.isArray(state.talkDrafts)) state.talkDrafts = [];
+        const now = new Date().toISOString();
+        const draftPayload = {
+          id: wizState.draftId || uid(),
+          step: (wizState.step >= 1 && wizState.step <= 3) ? wizState.step : 1,
+          title: String(wizState.title || ""),
+          punchline: String(wizState.punchline || ""),
+          target: String(wizState.target || ""),
+          goal: String(wizState.goal || ""),
+          memo: String(wizState.memo || ""),
+          selectedTplId: String(wizState.selectedTplId || "__none__"),
+          useProfile: wizState.useProfile !== false,
+          updatedAt: now
+        };
+        const existingIdx = state.talkDrafts.findIndex((d) => d.id === draftPayload.id);
+        if (existingIdx >= 0) {
+          state.talkDrafts.splice(existingIdx, 1);
+        }
+        state.talkDrafts.unshift(draftPayload);
+        wizState.draftId = draftPayload.id;
+        saveState();
+        renderSidebar();
+        closeModal("modalCreateWizard");
+        const label = draftPayload.title.trim() || "無題の下書き";
+        showToast(`「${label}」を下書き保存しました`);
+        return true;
+      }
 
       function getSelectedWizardTemplate() {
         if (!wizState.selectedTplId || wizState.selectedTplId === "__none__") return null;
@@ -5387,6 +5626,9 @@
           blocks
         };
         state.contents.unshift(newContent);
+        if (wizState.draftId && Array.isArray(state.talkDrafts)) {
+          state.talkDrafts = state.talkDrafts.filter((d) => d.id !== wizState.draftId);
+        }
         state.activeContentId = newContent.id;
         activeView = "content";
         saveState();
@@ -5410,7 +5652,7 @@
           modalTitle.textContent = "AIでトーク内容を作成・反映";
           stepper.style.display = "none";
         } else {
-          modalTitle.textContent = "新規トークを作成";
+          modalTitle.textContent = wizState.draftId ? "新規トークを作成（下書き編集中）" : "新規トークを作成";
           stepper.style.display = "grid";
           const steps = [
             { num: 1, label: "トーク情報入力" },
@@ -5430,8 +5672,27 @@
         }
 
         if (wizState.step === 1) {
+          const drafts = Array.isArray(state.talkDrafts) ? state.talkDrafts : [];
+          const draftsBarHtml = drafts.length ? `
+            <div class="wiz-drafts-bar">
+              <div class="wiz-drafts-head">
+                <span>保存済みの下書き（クリックで読み込み）</span>
+                ${wizState.draftId ? `<button type="button" class="btn btn-xs" id="btnWizResetDraft">新規作成に戻す</button>` : ""}
+              </div>
+              <div class="wiz-drafts-list">
+                ${drafts.map((d) => `
+                  <span class="wiz-draft-chip ${wizState.draftId === d.id ? "active" : ""}" data-wiz-load-draft="${escapeHtml(d.id)}">
+                    <span class="wiz-draft-chip-title">${escapeHtml((d.title || "").trim() || "無題の下書き")}</span>
+                    <button type="button" class="talk-tag-remove" title="下書きを削除" data-wiz-del-draft="${escapeHtml(d.id)}">×</button>
+                  </span>
+                `).join("")}
+              </div>
+            </div>
+          ` : "";
+
           body.innerHTML = `
             <div class="wiz-section">
+              ${draftsBarHtml}
               <div>
                 <label class="field-label" for="wizTitleInput">トークタイトル（必須）</label>
                 <input id="wizTitleInput" class="title-input" type="text" value="${escapeHtml(wizState.title)}" placeholder="例：4時起きを3年続けて人生が変わった理由" />
@@ -5477,6 +5738,7 @@
               <div class="wiz-footer">
                 <button class="btn" data-close="modalCreateWizard">キャンセル</button>
                 <div class="wiz-footer-right">
+                  <button type="button" class="btn" id="btnWizSaveDraft">下書き保存</button>
                   <button class="btn btn-primary" id="btnWizToStep2">次へ：フローを選ぶ →</button>
                 </div>
               </div>
@@ -5563,6 +5825,38 @@
               document.getElementById("btnWizToStep2").click();
             }
           });
+          const resetDraftBtn = document.getElementById("btnWizResetDraft");
+          if (resetDraftBtn) {
+            resetDraftBtn.addEventListener("click", () => {
+              openCreateWizard("create", null, null);
+            });
+          }
+          body.querySelectorAll("[data-wiz-del-draft]").forEach((btn) => {
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              const dId = btn.getAttribute("data-wiz-del-draft");
+              state.talkDrafts = (state.talkDrafts || []).filter((d) => d.id !== dId);
+              if (wizState.draftId === dId) wizState.draftId = null;
+              saveState();
+              renderSidebar();
+              renderWizard();
+              showToast("下書きを削除しました");
+            });
+          });
+          body.querySelectorAll("[data-wiz-load-draft]").forEach((chip) => {
+            chip.addEventListener("click", () => {
+              const dId = chip.getAttribute("data-wiz-load-draft");
+              const draft = (state.talkDrafts || []).find((d) => d.id === dId);
+              if (draft) openCreateWizard("create", null, draft);
+            });
+          });
+          const saveDraftBtn1 = document.getElementById("btnWizSaveDraft");
+          if (saveDraftBtn1) {
+            saveDraftBtn1.addEventListener("click", () => {
+              syncStep1Values();
+              saveCurrentWizardAsDraft();
+            });
+          }
           document.getElementById("btnWizToStep2").addEventListener("click", () => {
             syncStep1Values();
             if (!wizState.title.trim()) {
@@ -5610,6 +5904,7 @@
               <div class="wiz-footer">
                 <button class="btn" id="btnWizBackTo1">← タイトルに戻る</button>
                 <div class="wiz-footer-right">
+                  <button type="button" class="btn" id="btnWizSaveDraft">下書き保存</button>
                   <button class="btn" id="btnWizCreateDirect">フローのまま作成</button>
                   <button class="btn btn-primary" id="btnWizToStep3">次へ：AIでトークを作る →</button>
                 </div>
@@ -5627,6 +5922,10 @@
             wizState.step = 1;
             renderWizard();
           });
+          const saveDraftBtn2 = document.getElementById("btnWizSaveDraft");
+          if (saveDraftBtn2) {
+            saveDraftBtn2.addEventListener("click", saveCurrentWizardAsDraft);
+          }
           document.getElementById("btnWizCreateDirect").addEventListener("click", () => {
             createContentFromWizard(null);
           });
@@ -5749,6 +6048,7 @@
                   ? `<button class="btn" data-close="modalCreateWizard">キャンセル</button>`
                   : `<button class="btn" id="btnWizBackTo2">← フローに戻る</button>`}
                 <div class="wiz-footer-right">
+                  ${wizState.mode === "create" ? `<button type="button" class="btn" id="btnWizSaveDraft">下書き保存</button>` : ""}
                   ${wizState.mode === "create" ? `<button class="btn" id="btnWizCreateDirectFrom3">AIなしで作成</button>` : ""}
                 </div>
               </div>
@@ -6034,6 +6334,11 @@
             });
           }
 
+          const saveDraftBtn3 = document.getElementById("btnWizSaveDraft");
+          if (saveDraftBtn3) {
+            saveDraftBtn3.addEventListener("click", saveCurrentWizardAsDraft);
+          }
+
           const skipAiBtn = document.getElementById("btnWizCreateDirectFrom3");
           if (skipAiBtn) {
             skipAiBtn.addEventListener("click", () => createContentFromWizard(null));
@@ -6066,7 +6371,7 @@
         }
       });
 
-      function openCreateWizard(mode = "create", existingContent = null) {
+      function openCreateWizard(mode = "create", existingContent = null, draft = null) {
         if (mode === "update" && existingContent) {
           const matchedTpl = state.contentTemplates.find((t) => t.name === existingContent.templateName);
           wizState = {
@@ -6082,6 +6387,7 @@
             aiRaw: "",
             promptText: "",
             targetContentId: existingContent.id,
+            draftId: null,
             isGenerating: false
           };
           wizState.promptText = buildAiPrompt(wizState.title, matchedTpl || null, "", true, {
@@ -6089,6 +6395,39 @@
             target: wizState.target,
             goal: wizState.goal
           });
+        } else if (draft && typeof draft === "object") {
+          const validTpl = draft.selectedTplId === "__none__"
+            ? "__none__"
+            : (state.contentTemplates.some((t) => t.id === draft.selectedTplId)
+                ? draft.selectedTplId
+                : (state.contentTemplates[0] ? state.contentTemplates[0].id : "__none__"));
+          const targetStep = (draft.step >= 1 && draft.step <= 3 && String(draft.title || "").trim())
+            ? draft.step
+            : 1;
+          wizState = {
+            mode: "create",
+            step: targetStep,
+            title: String(draft.title || ""),
+            punchline: String(draft.punchline || ""),
+            target: String(draft.target || ""),
+            goal: String(draft.goal || ""),
+            memo: String(draft.memo || ""),
+            selectedTplId: validTpl,
+            useProfile: draft.useProfile !== false,
+            aiRaw: "",
+            promptText: "",
+            targetContentId: null,
+            draftId: draft.id || null,
+            isGenerating: false
+          };
+          if (wizState.step === 3) {
+            const tpl = getSelectedWizardTemplate();
+            wizState.promptText = buildAiPrompt(wizState.title, tpl, wizState.memo, wizState.useProfile, {
+              punchline: wizState.punchline,
+              target: wizState.target,
+              goal: wizState.goal
+            });
+          }
         } else {
           wizState = {
             mode: "create",
@@ -6103,6 +6442,7 @@
             aiRaw: "",
             promptText: "",
             targetContentId: null,
+            draftId: null,
             isGenerating: false
           };
         }
@@ -7228,7 +7568,8 @@
           blockTemplates: `ブロック (${tr.blockTemplates.length})`,
           talkTemplates: `コンテンツ (${tr.talkTemplates.length})`,
           targetTemplates: `ターゲット (${(tr.targetTemplates || []).length})`,
-          goalTemplates: `ゴール (${(tr.goalTemplates || []).length})`
+          goalTemplates: `ゴール (${(tr.goalTemplates || []).length})`,
+          episodes: `過去ログ (${(tr.episodes || []).length})`
         };
         document.querySelectorAll("#trashTabs .tab-btn").forEach((btn) => {
           const tKey = btn.getAttribute("data-trash-tab");
@@ -7273,6 +7614,11 @@
           } else if (trashActiveTab === "talkTemplates") {
             titleHtml = escapeHtml(item.title || "無題のコンテンツ");
             subHtml = (item.items || []).map((i) => "・" + escapeHtml(i)).join(" / ");
+          } else if (trashActiveTab === "episodes") {
+            const epDate = formatEpisodeDateLabel(item.when);
+            const epCat = (item.category || "").trim();
+            titleHtml = `${epDate ? `<span class="tpl-tag amber">${escapeHtml(epDate)}</span> ` : ""}${epCat ? `<span class="tpl-tag">${escapeHtml(epCat)}</span> ` : ""}${escapeHtml(item.title || "無題の過去ログ")}`;
+            subHtml = escapeHtml(item.detail || "");
           } else {
             titleHtml = escapeHtml(item.text || item.label || "無題のテンプレ");
             subHtml = "";
@@ -7303,7 +7649,7 @@
           // If current tab is empty, auto-pick first non-empty tab for convenience
           const curArr = state.trash[trashActiveTab] || [];
           if (!curArr.length) {
-            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "targetTemplates", "goalTemplates"]
+            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "targetTemplates", "goalTemplates", "episodes"]
               .find((k) => (state.trash[k] || []).length > 0);
             if (firstNonEmpty) trashActiveTab = firstNonEmpty;
           }
@@ -7383,6 +7729,18 @@
               state.goalTemplates.unshift(normGoal);
               showToast(`ゴールテンプレ「${getSimpleTextTplDisplay(normGoal) || "無題"}」を復元しました`);
             }
+          } else if (trashActiveTab === "episodes") {
+            if (!state.profile) state.profile = createDefaultProfile();
+            if (!Array.isArray(state.profile.episodes)) state.profile.episodes = [];
+            state.profile.episodes.unshift({
+              id: item.id || uid(),
+              when: normalizeEpisodeDate(item.when || ""),
+              category: String(item.category || ""),
+              title: String(item.title || ""),
+              detail: String(item.detail || ""),
+              useForAi: item.useForAi === false ? false : true
+            });
+            showToast(`過去ログ「${item.title || "無題の過去ログ"}」を復元しました`);
           }
           saveState();
           renderTrashModal();
@@ -7529,6 +7887,7 @@
             const contents = normalizeContents(parsed.contents, contentTemplates, blockTemplates);
             state = {
               contents,
+              talkDrafts: Array.isArray(parsed.talkDrafts) ? normalizeTalkDrafts(parsed.talkDrafts) : (state.talkDrafts || []),
               activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
               profile: parsed.profile ? normalizeProfile(parsed.profile) : state.profile,
               trash: parsed.trash ? normalizeTrash(parsed.trash) : state.trash,
