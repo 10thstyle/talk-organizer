@@ -306,17 +306,6 @@
       gap: 8px;
     }
 
-    .home-backup-bar {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 18px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-
     .trash-toolbar {
       display: flex;
       align-items: center;
@@ -2224,8 +2213,6 @@
 </head>
 <body>
   <div class="app">
-    <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" />
-
     <!-- Main Workspace -->
     <main class="main">
       <header class="topbar">
@@ -4643,10 +4630,6 @@
           </div>
           ${draftsHtml}
           ${talksHtml}
-          <div class="home-backup-bar">
-            <button type="button" class="btn btn-xs" id="btnExportJson">出力(JSON)</button>
-            <button type="button" class="btn btn-xs" id="btnImportJson">読込(JSON)</button>
-          </div>
         `;
 
         const backBtn = document.getElementById("btnBackToEditorFromList");
@@ -4659,16 +4642,6 @@
         const newBtn = document.getElementById("btnNewTalkFromList");
         if (newBtn) {
           newBtn.addEventListener("click", () => openCreateWizard("create"));
-        }
-        const exportBtn = document.getElementById("btnExportJson");
-        if (exportBtn) {
-          exportBtn.addEventListener("click", exportStateAsJson);
-        }
-        const importBtn = document.getElementById("btnImportJson");
-        if (importBtn) {
-          importBtn.addEventListener("click", () => {
-            document.getElementById("importFileInput").click();
-          });
         }
         const searchEl = document.getElementById("talkListSearchInput");
         if (searchEl) {
@@ -8300,25 +8273,8 @@
       });
 
       /* =====================================================================
-         Topbar Buttons & JSON Backup
+         Topbar & Right Drawer Menu Buttons
       ===================================================================== */
-      function exportStateAsJson() {
-        try {
-          const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `4jioki_talk_backup_${new Date().toISOString().slice(0, 10)}.json`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          URL.revokeObjectURL(url);
-          showToast("JSONバックアップを出力しました");
-        } catch (_) {
-          showToast("出力に失敗しました");
-        }
-      }
-
       function openRightDrawer() {
         const drawer = document.getElementById("rightDrawer");
         const backdrop = document.getElementById("rightDrawerBackdrop");
@@ -8791,47 +8747,6 @@
         closeRightDrawer();
         renderManageModal();
         openModal("modalManage");
-      });
-
-      document.getElementById("importFileInput").addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const parsed = JSON.parse(String(reader.result));
-            if (!parsed || !Array.isArray(parsed.contents)) throw new Error("Invalid format");
-            const rawContentTemplates = Array.isArray(parsed.contentTemplates)
-              ? parsed.contentTemplates.map((ct) => ({ ...ct, id: ct.id || uid() }))
-              : state.contentTemplates;
-            const blockTemplates = Array.isArray(parsed.blockTemplates)
-              ? normalizeBlockTemplates(parsed.blockTemplates, rawContentTemplates)
-              : state.blockTemplates;
-            const contentTemplates = Array.isArray(parsed.contentTemplates)
-              ? normalizeContentTemplates(rawContentTemplates, blockTemplates)
-              : state.contentTemplates;
-            const contents = normalizeContents(parsed.contents, contentTemplates, blockTemplates);
-            state = {
-              contents,
-              talkDrafts: Array.isArray(parsed.talkDrafts) ? normalizeTalkDrafts(parsed.talkDrafts) : (state.talkDrafts || []),
-              activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
-              profile: parsed.profile ? normalizeProfile(parsed.profile) : state.profile,
-              trash: parsed.trash ? normalizeTrash(parsed.trash) : state.trash,
-              contentTemplates,
-              blockTemplates,
-              talkTemplates: Array.isArray(parsed.talkTemplates) ? normalizeTalkTemplates(parsed.talkTemplates, blockTemplates) : state.talkTemplates,
-              targetTemplates: Array.isArray(parsed.targetTemplates) ? normalizeSimpleTextTemplates(parsed.targetTemplates) : state.targetTemplates,
-              goalTemplates: Array.isArray(parsed.goalTemplates) ? normalizeSimpleTextTemplates(parsed.goalTemplates) : state.goalTemplates
-            };
-            saveState();
-            renderAll();
-            showToast("JSONバックアップを読み込みました");
-          } catch (_) {
-            showToast("JSONの形式が正しくありません");
-          }
-          e.target.value = "";
-        };
-        reader.readAsText(file);
       });
 
       /* =====================================================================
