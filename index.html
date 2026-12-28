@@ -138,6 +138,89 @@
       color: var(--accent);
     }
 
+    /* Right Slide-out Menu Sidebar */
+    .right-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .right-drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .right-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 260px;
+      max-width: 82vw;
+      z-index: 65;
+      background: var(--bg-sidebar);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.22s ease;
+    }
+
+    .right-drawer.open {
+      transform: translateX(0);
+    }
+
+    .right-drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .right-drawer-nav {
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .right-drawer-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition), color var(--transition);
+    }
+
+    .right-drawer-item:hover {
+      background: var(--surface-hover);
+    }
+
+    .right-drawer-item.nav-active {
+      background: var(--accent-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--accent);
+    }
+
     .sync-dot {
       width: 7px;
       height: 7px;
@@ -2138,19 +2221,30 @@
           <div class="summary-pills" id="summaryPills"></div>
         </div>
         <div class="topbar-actions">
-          <button class="btn btn-sm" id="btnTopHome">ホーム</button>
           <button class="btn btn-sm" id="btnTopProfile">プロフィール</button>
-          <button class="btn btn-sm" id="btnToggleTheme">ライト切替</button>
-          <button class="btn btn-sm" id="btnOpenManage">⚙ テンプレ管理</button>
-          <button class="btn btn-sm" id="btnOpenTrash">ゴミ箱</button>
-          <button class="btn btn-sm" id="btnOpenSync" title="GitHub GistでPC・スマホ自動同期"><span class="sync-dot" id="syncStatusDot"></span><span>同期</span></button>
-          <button class="btn btn-sm btn-primary" id="btnStartTeleprompter">▶ カンペモード</button>
+          <button class="btn btn-sm" id="btnOpenRightDrawer" aria-label="メニューを開く">☰ メニュー</button>
         </div>
       </header>
 
       <div class="editor" id="editor"></div>
     </main>
   </div>
+
+  <!-- Right Slide-out Menu Sidebar -->
+  <div class="right-drawer-backdrop" id="rightDrawerBackdrop"></div>
+  <aside class="right-drawer" id="rightDrawer" aria-label="メニュー">
+    <div class="right-drawer-header">
+      <span>メニュー</span>
+      <button type="button" class="btn-icon" id="btnCloseRightDrawer" aria-label="メニューを閉じる">✕</button>
+    </div>
+    <nav class="right-drawer-nav">
+      <button type="button" class="right-drawer-item" id="btnTopHome">ホーム</button>
+      <button type="button" class="right-drawer-item" id="btnOpenManage">テンプレ</button>
+      <button type="button" class="right-drawer-item" id="btnOpenTrash">ゴミ箱</button>
+      <button type="button" class="right-drawer-item" id="btnOpenSync" title="GitHub GistでPC・スマホ自動同期"><span class="sync-dot" id="syncStatusDot"></span><span>同期</span></button>
+      <button type="button" class="right-drawer-item" id="btnToggleTheme">ライト切替</button>
+    </nav>
+  </aside>
 
   <!-- Modal: Create Content Wizard (Title -> Template -> AI Talk Generation) -->
   <div class="modal-backdrop" id="modalCreateWizard">
@@ -2198,7 +2292,7 @@
   <div class="modal-backdrop" id="modalManage">
     <div class="modal">
       <div class="modal-header">
-        <div class="modal-title">⚙ テンプレ管理</div>
+        <div class="modal-title">⚙ テンプレ</div>
         <div style="display:flex; align-items:center; gap:6px;">
           <button class="btn btn-xs" id="btnOpenTrashFromManage">ゴミ箱</button>
           <button class="btn-icon" data-close="modalManage">✕</button>
@@ -4969,7 +5063,8 @@
               </div>
               <div class="content-header-controls">
                 <select id="contentTemplateTagSelect" class="select content-tpl-select" aria-label="フローテンプレのタグ">${tplOptionsHtml}</select>
-                <button class="btn btn-xs btn-blue" id="btnAiForCurrent" title="このトークのタイトルとフローテンプレでAI用プロンプトを作成・反映">AIでトーク作成</button>
+                <button type="button" class="btn btn-xs btn-blue" id="btnAiForCurrent" title="このトークのタイトルとフローテンプレでAI用プロンプトを作成・反映">AIでトーク作成</button>
+                <button type="button" class="btn btn-xs btn-primary" id="btnStartTeleprompter">▶ カンペモード</button>
               </div>
             </div>
             <input id="contentTitleInput" class="title-input" type="text" value="${escapeHtml(content.title)}" placeholder="例：4時起きを辞めたら失うもの" />
@@ -5036,6 +5131,10 @@
         document.getElementById("btnAiForCurrent").addEventListener("click", () => {
           openCreateWizard("update", content);
         });
+        const startTpBtn = document.getElementById("btnStartTeleprompter");
+        if (startTpBtn) {
+          startTpBtn.addEventListener("click", openTeleprompter);
+        }
         document.getElementById("contentTitleInput").addEventListener("input", (e) => {
           content.title = e.target.value;
           saveState();
@@ -8172,7 +8271,30 @@
         }
       }
 
+      function openRightDrawer() {
+        const drawer = document.getElementById("rightDrawer");
+        const backdrop = document.getElementById("rightDrawerBackdrop");
+        if (drawer) drawer.classList.add("open");
+        if (backdrop) backdrop.classList.add("open");
+      }
+
+      function closeRightDrawer() {
+        const drawer = document.getElementById("rightDrawer");
+        const backdrop = document.getElementById("rightDrawerBackdrop");
+        if (drawer) drawer.classList.remove("open");
+        if (backdrop) backdrop.classList.remove("open");
+      }
+
+      document.getElementById("btnOpenRightDrawer").addEventListener("click", () => {
+        const drawer = document.getElementById("rightDrawer");
+        if (drawer && drawer.classList.contains("open")) closeRightDrawer();
+        else openRightDrawer();
+      });
+      document.getElementById("btnCloseRightDrawer").addEventListener("click", closeRightDrawer);
+      document.getElementById("rightDrawerBackdrop").addEventListener("click", closeRightDrawer);
+
       document.getElementById("topbarBrand").addEventListener("click", () => {
+        closeRightDrawer();
         activeView = "list";
         renderAll();
       });
@@ -8183,16 +8305,19 @@
       });
 
       document.getElementById("btnTopHome").addEventListener("click", () => {
+        closeRightDrawer();
         activeView = "list";
         renderAll();
       });
 
       document.getElementById("btnTopProfile").addEventListener("click", () => {
+        closeRightDrawer();
         activeView = "profile";
         renderAll();
       });
 
       document.getElementById("btnOpenTrash").addEventListener("click", () => {
+        closeRightDrawer();
         openTrashModal();
       });
 
@@ -8590,6 +8715,7 @@
       }
 
       document.getElementById("btnOpenSync").addEventListener("click", () => {
+        closeRightDrawer();
         renderSyncModal();
         openModal("modalSync");
       });
@@ -8614,6 +8740,7 @@
       });
 
       document.getElementById("btnOpenManage").addEventListener("click", () => {
+        closeRightDrawer();
         renderManageModal();
         openModal("modalManage");
       });
@@ -8739,7 +8866,6 @@
         }
       }
 
-      document.getElementById("btnStartTeleprompter").addEventListener("click", openTeleprompter);
       document.getElementById("tpClose").addEventListener("click", closeTeleprompter);
 
       document.getElementById("tpInner").addEventListener("click", (e) => {
@@ -8777,6 +8903,13 @@
       });
 
       document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          const drawer = document.getElementById("rightDrawer");
+          if (drawer && drawer.classList.contains("open")) {
+            closeRightDrawer();
+            return;
+          }
+        }
         const tpOpen = document.getElementById("teleprompter").classList.contains("open");
         if (!tpOpen) return;
         if (e.key === "Escape") {
