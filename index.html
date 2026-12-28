@@ -138,6 +138,75 @@
       color: var(--accent);
     }
 
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-subtle);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .sync-dot.connected {
+      background: #22c55e;
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.55);
+    }
+
+    .sync-dot.syncing {
+      background: var(--accent);
+      box-shadow: 0 0 6px rgba(245, 158, 11, 0.65);
+    }
+
+    .sync-dot.error {
+      background: #ef4444;
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
+    }
+
+    .sync-status-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    .sync-status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sync-steps-box {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    .sync-steps-box ol {
+      margin: 6px 0 0;
+      padding-left: 1.3em;
+    }
+
+    .sync-steps-box a {
+      color: var(--blue);
+      text-decoration: underline;
+    }
+
+    .sync-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
     .home-backup-bar {
       display: flex;
       align-items: center;
@@ -2074,6 +2143,7 @@
           <button class="btn btn-sm" id="btnToggleTheme">ライト切替</button>
           <button class="btn btn-sm" id="btnOpenManage">⚙ テンプレ管理</button>
           <button class="btn btn-sm" id="btnOpenTrash">ゴミ箱</button>
+          <button class="btn btn-sm" id="btnOpenSync" title="GitHub GistでPC・スマホ自動同期"><span class="sync-dot" id="syncStatusDot"></span><span>同期</span></button>
           <button class="btn btn-sm btn-primary" id="btnStartTeleprompter">▶ カンペモード</button>
         </div>
       </header>
@@ -2165,6 +2235,17 @@
     </div>
   </div>
 
+  <!-- Modal: Cloud Sync (Secret GitHub Gist) -->
+  <div class="modal-backdrop" id="modalSync">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">☁ PC・スマホ自動同期（非公開 GitHub Gist）</div>
+        <button class="btn-icon" data-close="modalSync">✕</button>
+      </div>
+      <div class="modal-body" id="syncModalBody"></div>
+    </div>
+  </div>
+
   <!-- Teleprompter Mode -->
   <div class="teleprompter" id="teleprompter">
     <div class="tp-topbar">
@@ -2203,6 +2284,144 @@
       const THEME_KEY = "toshiki_talk_organizer_theme_v3";
       const GEMINI_KEY_STORAGE = "toshiki_talk_organizer_gemini_key_v1";
       const GEMINI_MODEL_STORAGE = "toshiki_talk_organizer_gemini_model_v1";
+      const GIST_TOKEN_STORAGE = "toshiki_talk_organizer_gist_token_v1";
+      const GIST_ID_STORAGE = "toshiki_talk_organizer_gist_id_v1";
+      const GIST_LAST_SYNC_STORAGE = "toshiki_talk_organizer_gist_last_sync_v1";
+      const GIST_AUTO_SYNC_STORAGE = "toshiki_talk_organizer_gist_auto_sync_v1";
+      const GIST_SYNC_FILENAME = "toshiki_talk_organizer_sync.json";
+      const GIST_SYNC_DESC = "Talk Organizer Cloud Sync (Private)";
+
+      let syncUiState = "idle"; // "idle" | "syncing" | "ok" | "error"
+      let syncLastError = "";
+      let syncDebounceTimer = null;
+      let syncDirtyLocal = false;
+      let syncInFlight = false;
+      let syncLastAutoPullAt = 0;
+
+      function loadGistToken() {
+        try { return localStorage.getItem(GIST_TOKEN_STORAGE) || ""; } catch (_) { return ""; }
+      }
+      function saveGistToken(tok) {
+        try {
+          const clean = String(tok || "").trim();
+          if (clean) localStorage.setItem(GIST_TOKEN_STORAGE, clean);
+          else localStorage.removeItem(GIST_TOKEN_STORAGE);
+        } catch (_) {}
+      }
+      function loadGistId() {
+        try { return localStorage.getItem(GIST_ID_STORAGE) || ""; } catch (_) { return ""; }
+      }
+      function saveGistId(id) {
+        try {
+          const clean = String(id || "").trim();
+          if (clean) localStorage.setItem(GIST_ID_STORAGE, clean);
+          else localStorage.removeItem(GIST_ID_STORAGE);
+        } catch (_) {}
+      }
+      function loadGistLastSync() {
+        try { return localStorage.getItem(GIST_LAST_SYNC_STORAGE) || ""; } catch (_) { return ""; }
+      }
+      function saveGistLastSync(iso) {
+        try {
+          if (iso) localStorage.setItem(GIST_LAST_SYNC_STORAGE, iso);
+          else localStorage.removeItem(GIST_LAST_SYNC_STORAGE);
+        } catch (_) {}
+      }
+      function loadGistAutoSync() {
+        try { return localStorage.getItem(GIST_AUTO_SYNC_STORAGE) !== "0"; } catch (_) { return true; }
+      }
+      function saveGistAutoSync(enabled) {
+        try { localStorage.setItem(GIST_AUTO_SYNC_STORAGE, enabled ? "1" : "0"); } catch (_) {}
+      }
+      function isGistConnected() {
+        return Boolean(loadGistToken() && loadGistId());
+      }
+
+      function buildGistHeaders(token, withJson = false) {
+        const h = {
+          "Accept": "application/vnd.github+json",
+          "Authorization": `Bearer ${String(token || "").trim()}`
+        };
+        if (withJson) h["Content-Type"] = "application/json";
+        return h;
+      }
+
+      async function githubGistFetch(url, token, options = {}) {
+        const res = await fetch(url, {
+          ...options,
+          cache: "no-store",
+          headers: buildGistHeaders(token, Boolean(options.body))
+        });
+        if (!res.ok) {
+          let detail = "";
+          try {
+            const j = await res.json();
+            detail = (j && j.message) || "";
+          } catch (_) {}
+          let msg;
+          if (res.status === 401 || res.status === 403) {
+            msg = `GitHubトークンが無効か、gist 権限がありません（HTTP ${res.status}）${detail ? ": " + detail : ""}`;
+          } else if (res.status === 404) {
+            msg = `同期先のGistが見つかりません（HTTP 404）。再接続してください。`;
+          } else {
+            msg = `GitHub Gist エラー（HTTP ${res.status}）${detail ? ": " + detail : ""}`;
+          }
+          const err = new Error(msg);
+          err.status = res.status;
+          throw err;
+        }
+        return res.json();
+      }
+
+      async function findExistingSyncGist(token) {
+        const list = await githubGistFetch("https://api.github.com/gists?per_page=100", token, { method: "GET" });
+        if (!Array.isArray(list)) return null;
+        return list.find((g) => g && g.files && Object.prototype.hasOwnProperty.call(g.files, GIST_SYNC_FILENAME)) || null;
+      }
+
+      async function readSyncGistData(token, gistId) {
+        const gist = await githubGistFetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, token, { method: "GET" });
+        const fileObj = gist && gist.files && gist.files[GIST_SYNC_FILENAME];
+        if (!fileObj) {
+          throw new Error(`Gist内に ${GIST_SYNC_FILENAME} が見つかりませんでした。`);
+        }
+        let rawText = fileObj.content || "";
+        if (fileObj.truncated && fileObj.raw_url) {
+          const rawRes = await fetch(fileObj.raw_url, { cache: "no-store" });
+          if (!rawRes.ok) throw new Error(`同期データの取得に失敗しました（HTTP ${rawRes.status}）`);
+          rawText = await rawRes.text();
+        }
+        const parsed = JSON.parse(rawText);
+        if (!parsed || !Array.isArray(parsed.contents)) {
+          throw new Error("クラウド上の同期データ形式が正しくありません。");
+        }
+        return { gist, data: parsed };
+      }
+
+      async function createNewSyncGist(token, payloadObj) {
+        const body = JSON.stringify({
+          description: GIST_SYNC_DESC,
+          public: false,
+          files: {
+            [GIST_SYNC_FILENAME]: {
+              content: JSON.stringify(payloadObj, null, 2)
+            }
+          }
+        });
+        return githubGistFetch("https://api.github.com/gists", token, { method: "POST", body });
+      }
+
+      async function updateSyncGist(token, gistId, payloadObj) {
+        const body = JSON.stringify({
+          description: GIST_SYNC_DESC,
+          files: {
+            [GIST_SYNC_FILENAME]: {
+              content: JSON.stringify(payloadObj, null, 2)
+            }
+          }
+        });
+        return githubGistFetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, token, { method: "PATCH", body });
+      }
       const GEMINI_MODELS = [
         { id: "gemini-2.5-flash", label: "gemini-2.5-flash（おすすめ・高速＆バランス）" },
         { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite（超軽量・混雑回避向け）" },
@@ -4058,7 +4277,8 @@
                 blockTemplates,
                 talkTemplates,
                 targetTemplates,
-                goalTemplates
+                goalTemplates,
+                updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : ""
               };
               if (seeded) {
                 try { localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded)); } catch (_) {}
@@ -4088,15 +4308,23 @@
           blockTemplates: defaultBlocks,
           talkTemplates: clone(DEFAULT_TALK_TEMPLATES),
           targetTemplates: clone(DEFAULT_TARGET_TEMPLATES),
-          goalTemplates: clone(DEFAULT_GOAL_TEMPLATES)
+          goalTemplates: clone(DEFAULT_GOAL_TEMPLATES),
+          updatedAt: ""
         };
       }
 
-      function saveState() {
+      function saveState(options = {}) {
         try {
+          if (!options.skipTimestamp && state) {
+            state.updatedAt = new Date().toISOString();
+          }
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
           console.warn("Failed to save state:", e);
+        }
+        if (!options.skipSync && typeof scheduleAutoGistPush === "function") {
+          syncDirtyLocal = true;
+          scheduleAutoGistPush();
         }
       }
 
@@ -7968,6 +8196,411 @@
         openTrashModal();
       });
 
+      /* =====================================================================
+         Cloud Sync Modal & Auto-Sync Engine (Secret GitHub Gist)
+      ===================================================================== */
+      function buildSyncPayload() {
+        return {
+          contents: state.contents || [],
+          talkDrafts: state.talkDrafts || [],
+          activeContentId: state.activeContentId || null,
+          profile: state.profile || createDefaultProfile(),
+          trash: state.trash || createDefaultTrash(),
+          contentTemplates: state.contentTemplates || [],
+          blockTemplates: state.blockTemplates || [],
+          talkTemplates: state.talkTemplates || [],
+          targetTemplates: state.targetTemplates || [],
+          goalTemplates: state.goalTemplates || [],
+          updatedAt: state.updatedAt || new Date().toISOString()
+        };
+      }
+
+      function applyRemoteSyncState(parsed) {
+        const rawContentTemplates = Array.isArray(parsed.contentTemplates)
+          ? parsed.contentTemplates.map((ct) => ({ ...ct, id: ct.id || uid() }))
+          : state.contentTemplates;
+        const blockTemplates = Array.isArray(parsed.blockTemplates)
+          ? normalizeBlockTemplates(parsed.blockTemplates, rawContentTemplates)
+          : state.blockTemplates;
+        const contentTemplates = Array.isArray(parsed.contentTemplates)
+          ? normalizeContentTemplates(rawContentTemplates, blockTemplates)
+          : state.contentTemplates;
+        const contents = normalizeContents(parsed.contents, contentTemplates, blockTemplates);
+        const nextActiveId = parsed.activeContentId && contents.some((c) => c.id === parsed.activeContentId)
+          ? parsed.activeContentId
+          : (contents[0] ? contents[0].id : null);
+
+        state = {
+          contents,
+          talkDrafts: Array.isArray(parsed.talkDrafts) ? normalizeTalkDrafts(parsed.talkDrafts) : [],
+          activeContentId: nextActiveId,
+          profile: parsed.profile ? normalizeProfile(parsed.profile) : state.profile,
+          trash: parsed.trash ? normalizeTrash(parsed.trash) : state.trash,
+          contentTemplates,
+          blockTemplates,
+          talkTemplates: Array.isArray(parsed.talkTemplates) ? normalizeTalkTemplates(parsed.talkTemplates, blockTemplates) : state.talkTemplates,
+          targetTemplates: Array.isArray(parsed.targetTemplates) ? normalizeSimpleTextTemplates(parsed.targetTemplates) : state.targetTemplates,
+          goalTemplates: Array.isArray(parsed.goalTemplates) ? normalizeSimpleTextTemplates(parsed.goalTemplates) : state.goalTemplates,
+          updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : new Date().toISOString()
+        };
+        try { localStorage.setItem(PROFILE_SEED_FLAG_KEY, "1"); } catch (_) {}
+        syncDirtyLocal = false;
+        saveState({ skipSync: true, skipTimestamp: true });
+        renderAll();
+      }
+
+      function updateSyncDot() {
+        const dot = document.getElementById("syncStatusDot");
+        if (!dot) return;
+        dot.classList.remove("connected", "syncing", "error");
+        if (syncUiState === "syncing") {
+          dot.classList.add("syncing");
+        } else if (syncUiState === "error") {
+          dot.classList.add("error");
+        } else if (isGistConnected()) {
+          dot.classList.add("connected");
+        }
+      }
+
+      function formatSyncTimestamp(isoStr) {
+        if (!isoStr) return "未同期";
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return "未同期";
+        const mo = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        const ss = String(d.getSeconds()).padStart(2, "0");
+        return `${d.getFullYear()}/${mo}/${day} ${hh}:${mm}:${ss}`;
+      }
+
+      function scheduleAutoGistPush() {
+        if (!isGistConnected() || !loadGistAutoSync()) return;
+        if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = setTimeout(() => {
+          syncDebounceTimer = null;
+          pushStateToGist({ silent: true });
+        }, 2500);
+      }
+
+      async function pushStateToGist(opts = {}) {
+        const token = loadGistToken();
+        const gistId = loadGistId();
+        if (!token || !gistId) {
+          if (!opts.silent) showToast("まずGitHubトークンを入力して接続してください");
+          return false;
+        }
+        if (syncInFlight) {
+          if (opts.silent) scheduleAutoGistPush();
+          return false;
+        }
+        syncInFlight = true;
+        syncUiState = "syncing";
+        syncLastError = "";
+        updateSyncDot();
+        if (document.getElementById("modalSync").classList.contains("open")) renderSyncModal();
+
+        try {
+          if (!state.updatedAt) state.updatedAt = new Date().toISOString();
+          const payload = buildSyncPayload();
+          await updateSyncGist(token, gistId, payload);
+          const now = new Date().toISOString();
+          saveGistLastSync(now);
+          syncDirtyLocal = false;
+          syncUiState = "ok";
+          updateSyncDot();
+          if (!opts.silent) showToast("クラウド（非公開Gist）へ保存しました");
+          return true;
+        } catch (err) {
+          syncUiState = "error";
+          syncLastError = (err && err.message) || "クラウド保存に失敗しました";
+          updateSyncDot();
+          if (!opts.silent) showToast(syncLastError);
+          return false;
+        } finally {
+          syncInFlight = false;
+          if (document.getElementById("modalSync").classList.contains("open")) renderSyncModal();
+        }
+      }
+
+      async function pullStateFromGist(opts = {}) {
+        const token = loadGistToken();
+        const gistId = loadGistId();
+        if (!token || !gistId) {
+          if (!opts.silent) showToast("まずGitHubトークンを入力して接続してください");
+          return false;
+        }
+        if (syncInFlight) return false;
+        syncInFlight = true;
+        syncUiState = "syncing";
+        syncLastError = "";
+        updateSyncDot();
+        if (document.getElementById("modalSync").classList.contains("open")) renderSyncModal();
+
+        try {
+          const { data } = await readSyncGistData(token, gistId);
+          const remoteTs = data && data.updatedAt ? Date.parse(data.updatedAt) : 0;
+          const localTs = state && state.updatedAt ? Date.parse(state.updatedAt) : 0;
+
+          if (opts.onlyIfNewer) {
+            if (!remoteTs || (localTs && remoteTs <= localTs)) {
+              syncUiState = "ok";
+              updateSyncDot();
+              if (syncDirtyLocal && loadGistAutoSync()) {
+                syncInFlight = false;
+                await pushStateToGist({ silent: true });
+                return true;
+              }
+              return false;
+            }
+          } else if (!opts.force && localTs && remoteTs && localTs > remoteTs) {
+            const ok = window.confirm("この端末のデータの方がクラウドより新しいようです。クラウドのデータで上書きしてよろしいですか？");
+            if (!ok) {
+              syncUiState = "ok";
+              updateSyncDot();
+              return false;
+            }
+          }
+
+          applyRemoteSyncState(data);
+          saveGistLastSync(new Date().toISOString());
+          syncUiState = "ok";
+          updateSyncDot();
+          showToast(opts.onlyIfNewer ? "クラウドから最新データを自動同期しました" : "クラウドから最新データを読み込みました");
+          return true;
+        } catch (err) {
+          syncUiState = "error";
+          syncLastError = (err && err.message) || "クラウド読み込みに失敗しました";
+          updateSyncDot();
+          if (!opts.silent) showToast(syncLastError);
+          return false;
+        } finally {
+          syncInFlight = false;
+          if (document.getElementById("modalSync").classList.contains("open")) renderSyncModal();
+        }
+      }
+
+      async function connectAndSyncGist(rawToken, rawGistId = "") {
+        const token = String(rawToken || "").trim();
+        if (!token) {
+          syncLastError = "GitHubトークンを入力してください。";
+          renderSyncModal();
+          return;
+        }
+        if (syncInFlight) return;
+        syncInFlight = true;
+        syncUiState = "syncing";
+        syncLastError = "";
+        updateSyncDot();
+        renderSyncModal();
+
+        try {
+          let targetGistId = String(rawGistId || "").trim();
+          let existingGist = null;
+
+          if (!targetGistId) {
+            existingGist = await findExistingSyncGist(token);
+            if (existingGist && existingGist.id) {
+              targetGistId = existingGist.id;
+            }
+          }
+
+          if (targetGistId) {
+            const { data } = await readSyncGistData(token, targetGistId);
+            saveGistToken(token);
+            saveGistId(targetGistId);
+
+            const hasLocalEdits = Boolean(state && state.updatedAt);
+            let shouldPull = true;
+            if (hasLocalEdits) {
+              shouldPull = window.confirm(
+                "クラウド上に保存済みのデータが見つかりました。\n\n" +
+                "OK：クラウドのデータをこの端末に読み込む（別端末からの同期におすすめ）\n" +
+                "キャンセル：この端末のデータでクラウドを上書き保存する"
+              );
+            }
+
+            if (shouldPull) {
+              applyRemoteSyncState(data);
+              saveGistLastSync(new Date().toISOString());
+              syncUiState = "ok";
+              updateSyncDot();
+              showToast("クラウドの同期データを読み込み、連携を完了しました");
+            } else {
+              if (!state.updatedAt) state.updatedAt = new Date().toISOString();
+              await updateSyncGist(token, targetGistId, buildSyncPayload());
+              saveGistLastSync(new Date().toISOString());
+              syncDirtyLocal = false;
+              syncUiState = "ok";
+              updateSyncDot();
+              showToast("この端末のデータをクラウドへ保存し、連携を完了しました");
+            }
+          } else {
+            if (!state.updatedAt) state.updatedAt = new Date().toISOString();
+            const created = await createNewSyncGist(token, buildSyncPayload());
+            saveGistToken(token);
+            saveGistId(created.id);
+            saveGistLastSync(new Date().toISOString());
+            syncDirtyLocal = false;
+            syncUiState = "ok";
+            updateSyncDot();
+            showToast("非公開Gistを作成して同期を開始しました！");
+          }
+        } catch (err) {
+          syncUiState = "error";
+          syncLastError = (err && err.message) || "接続に失敗しました";
+          updateSyncDot();
+        } finally {
+          syncInFlight = false;
+          renderSyncModal();
+        }
+      }
+
+      function triggerAutoPullOnFocus() {
+        if (!isGistConnected() || !loadGistAutoSync() || syncInFlight) return;
+        const now = Date.now();
+        if (now - syncLastAutoPullAt < 10000) return;
+        syncLastAutoPullAt = now;
+        pullStateFromGist({ onlyIfNewer: true, silent: true });
+      }
+
+      function renderSyncModal() {
+        const body = document.getElementById("syncModalBody");
+        if (!body) return;
+        const token = loadGistToken();
+        const gistId = loadGistId();
+        const connected = Boolean(token && gistId);
+        const autoSync = loadGistAutoSync();
+        const lastSync = formatSyncTimestamp(loadGistLastSync());
+        const statusLabel = syncUiState === "syncing"
+          ? "同期中..."
+          : (syncUiState === "error"
+            ? "同期エラー"
+            : (connected ? "連携済み（非公開Gist）" : "未連携"));
+        const dotCls = syncUiState === "syncing"
+          ? "syncing"
+          : (syncUiState === "error" ? "error" : (connected ? "connected" : ""));
+
+        body.innerHTML = `
+          <div class="wiz-section">
+            <div class="sync-status-card">
+              <div class="sync-status-row">
+                <div style="display:flex; align-items:center; gap:8px; font-weight:700;">
+                  <span class="sync-dot ${dotCls}"></span>
+                  <span>${escapeHtml(statusLabel)}</span>
+                </div>
+                <span style="font-size:12px; color:var(--text-muted);">最終同期：${escapeHtml(lastSync)}</span>
+              </div>
+              ${connected ? `
+                <div style="font-size:12px; color:var(--text-muted); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  <span>保存先：非公開Gist（<code>${escapeHtml(gistId.slice(0, 12))}...</code>）</span>
+                  <a href="https://gist.github.com/${encodeURIComponent(gistId)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);">GitHubで確認 ↗</a>
+                </div>
+              ` : ""}
+              ${syncLastError ? `<div class="wiz-error" style="margin-top:4px;">${escapeHtml(syncLastError)}</div>` : ""}
+            </div>
+
+            <div class="tpl-form">
+              <div style="font-size:13px; font-weight:700;">GitHub トークン設定（PC・スマホ共通）</div>
+              <div class="wiz-key-row">
+                <input id="syncTokenInput" class="input" type="password" value="${escapeHtml(token)}" placeholder="ghp_... または github_pat_... を貼り付け" autocomplete="off" />
+                <button type="button" class="btn btn-sm" id="btnToggleSyncToken">表示</button>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <button type="button" class="btn btn-sm btn-primary" id="btnConnectSync" ${syncInFlight ? "disabled" : ""}>${syncInFlight ? "接続中..." : (connected ? "再接続・Gistを再検出" : "接続して同期を開始")}</button>
+                ${connected ? `<button type="button" class="btn btn-sm btn-danger" id="btnDisconnectSync" ${syncInFlight ? "disabled" : ""}>この端末の連携を解除</button>` : ""}
+              </div>
+              ${connected ? `
+                <label class="inline-check" style="margin-top:2px;">
+                  <input type="checkbox" id="syncAutoCheck" ${autoSync ? "checked" : ""} />
+                  <span>編集時に自動でクラウド保存＆画面復帰時に最新データを自動取得する</span>
+                </label>
+              ` : ""}
+            </div>
+
+            ${connected ? `
+              <div class="sync-actions-grid">
+                <button type="button" class="btn btn-sm btn-blue" id="btnSyncPullNow" ${syncInFlight ? "disabled" : ""}>⬇ クラウドから最新を取得</button>
+                <button type="button" class="btn btn-sm" id="btnSyncPushNow" ${syncInFlight ? "disabled" : ""}>⬆ この端末のデータを保存</button>
+              </div>
+            ` : ""}
+
+            <div class="sync-steps-box">
+              <strong style="color:var(--text);">初回セットアップ（1分で完了・完全無料）</strong>
+              <ol>
+                <li><a href="https://github.com/settings/tokens/new?scopes=gist&description=TalkOrganizerSync" target="_blank" rel="noopener noreferrer">GitHubトークン発行ページを開く ↗</a>（<code>gist</code> 権限だけ自動でチェックされます）</li>
+                <li>有効期限を「No expiration（無期限）」等にして一番下の <strong>Generate token</strong> を押し、出た文字列（<code>ghp_...</code>）をコピー</li>
+                <li>上の欄に貼り付けて <strong>「接続して同期を開始」</strong> を押す（非公開Gistが自動作成されます）</li>
+                <li><strong>スマホ側</strong>でも同じトークンを貼って「接続して同期を開始」を押せば、自動で同じ非公開Gistを見つけて同期されます！</li>
+              </ol>
+              <div style="margin-top:6px; font-size:11px;">※トークンはこのブラウザ内のみに保存され、同期データやGitHub公開リポジトリには一切含まれません。Gemini APIキーも同期データには含まれません。</div>
+            </div>
+          </div>
+        `;
+
+        const tokenInput = document.getElementById("syncTokenInput");
+        const toggleBtn = document.getElementById("btnToggleSyncToken");
+        if (toggleBtn && tokenInput) {
+          toggleBtn.addEventListener("click", () => {
+            const isPw = tokenInput.type === "password";
+            tokenInput.type = isPw ? "text" : "password";
+            toggleBtn.textContent = isPw ? "隠す" : "表示";
+          });
+        }
+        const connectBtn = document.getElementById("btnConnectSync");
+        if (connectBtn) {
+          connectBtn.addEventListener("click", () => {
+            connectAndSyncGist(tokenInput ? tokenInput.value : "");
+          });
+        }
+        const disconnectBtn = document.getElementById("btnDisconnectSync");
+        if (disconnectBtn) {
+          disconnectBtn.addEventListener("click", () => {
+            if (!window.confirm("この端末の同期連携を解除しますか？（クラウド上のGistデータやこの端末のデータ自体は消えません）")) return;
+            if (syncDebounceTimer) {
+              clearTimeout(syncDebounceTimer);
+              syncDebounceTimer = null;
+            }
+            saveGistToken("");
+            saveGistId("");
+            saveGistLastSync("");
+            syncUiState = "idle";
+            syncLastError = "";
+            syncDirtyLocal = false;
+            updateSyncDot();
+            renderSyncModal();
+            showToast("同期連携を解除しました");
+          });
+        }
+        const autoCheck = document.getElementById("syncAutoCheck");
+        if (autoCheck) {
+          autoCheck.addEventListener("change", (e) => {
+            saveGistAutoSync(!!e.target.checked);
+            showToast(e.target.checked ? "自動同期をONにしました" : "自動同期をOFFにしました（手動同期のみ）");
+          });
+        }
+        const pullBtn = document.getElementById("btnSyncPullNow");
+        if (pullBtn) {
+          pullBtn.addEventListener("click", () => pullStateFromGist({ onlyIfNewer: false, silent: false }));
+        }
+        const pushBtn = document.getElementById("btnSyncPushNow");
+        if (pushBtn) {
+          pushBtn.addEventListener("click", () => pushStateToGist({ silent: false }));
+        }
+      }
+
+      document.getElementById("btnOpenSync").addEventListener("click", () => {
+        renderSyncModal();
+        openModal("modalSync");
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          triggerAutoPullOnFocus();
+        }
+      });
+      window.addEventListener("focus", triggerAutoPullOnFocus);
+
       document.getElementById("btnOpenTrashFromManage").addEventListener("click", () => {
         const map = {
           content: "contentTemplates",
@@ -8157,8 +8790,13 @@
         }
       });
 
-      /* Initial Render */
+      /* Initial Render & Startup Auto-Sync */
       renderAll();
+      updateSyncDot();
+      if (isGistConnected() && loadGistAutoSync()) {
+        syncLastAutoPullAt = Date.now();
+        pullStateFromGist({ onlyIfNewer: true, silent: true });
+      }
     })();
   </script>
 </body>
