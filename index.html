@@ -2889,6 +2889,146 @@
         };
       }
 
+      const PROFILE_SEED_FLAG_KEY = "toshiki_talk_organizer_profile_ep_seed_v1";
+      const SEED_PROFILE_EPISODES = [
+        {
+          id: "ep_seed_01",
+          when: "2012-04-01",
+          category: "日常・ルーティン",
+          title: "名古屋市内の高校に通い始める",
+          detail: "名古屋市内の高校へ進学し、高校生活をスタート。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_02",
+          when: "2014-06-01",
+          category: "転機",
+          title: "人生初の朝活を開始（偏差値40から一般受験へ）",
+          detail: "偏差値40くらいの状態から、朝の時間を一般受験の勉強にフォーカスして人生初の朝活を開始。「学歴は一生ものになる」と思い、後悔しないよう名の知れた大学を目指して努力した。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_03",
+          when: "2015-04-01",
+          category: "成功体験",
+          title: "関西学院大学に入学・寮生活をスタート",
+          detail: "関西では名の知れた関西学院大学に入学できて嬉しく、キャンパスライフにワクワクしていた。生活費を抑えるため寮生活を開始。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_04",
+          when: "",
+          category: "失敗談",
+          title: "大学時代の優越感と努力からの逃避",
+          detail: "寮生に一般受験組が少なかったことだけで優越感に浸り、同じ学部でも「将来自分が一番成功する」と勘違い。大学のネームバリューだけで就職できると思い込み、努力を怠った。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_05",
+          when: "",
+          category: "失敗談",
+          title: "就職活動での惨敗と「負け組」の自覚",
+          detail: "自分の大学以上のネームバリューがあり努力している就活生に全く太刀打ちできず、努力から逃げた負債に直面。立て直して1社から内定を得たものの夢だった大企業は叶わず、「大学時代も朝活していれば」と深く後悔し、努力から逃げた負け組だと認識した。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_06",
+          when: "2019-04-01",
+          category: "仕事",
+          title: "関西学院大学を卒業し、ベンチャー企業へ就職",
+          detail: "2019年3月31日に関西学院大学を卒業し、4月1日にベンチャー企業へ入社。大学時代に背負った負債を返そうと意気込んで社会人生活をスタート。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_07",
+          when: "",
+          category: "失敗談",
+          title: "同期内での安心感とリベンジ精神の喪失",
+          detail: "同期約35人の中で全体4番目・関関同立/MARCH約10人の中で3番目ほどの評価。「阪大・東大院卒の1人には勝てなくて仕方ない」と言い訳を作る癖がつき、居心地の良さや大企業組と大差ない初任給から現状に甘んじた。日々の業務をこなすだけでキャリアアップに繋がらず、土日は日中テニス・夜はゲーム三昧で資格取得などの努力は一切しなかった。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_08",
+          when: "2024-12-01",
+          category: "転機",
+          title: "元寮生4人との再会（年収1000万円超との差に衝撃）",
+          detail: "就職から約5年後、同じ大学を卒業した元寮生4人と再会。1人が年収1000万円オーバーだったことに強い悔しさを感じ、食事の味もしないほど衝撃を受けた。就職後も年収が上がらずずっと負け続けていた現実に気づく。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_09",
+          when: "",
+          category: "失敗談",
+          title: "仕事終わりの勉強が1週間も続かず挫折",
+          detail: "年収を上げるため転職を決意し、TOEICともう1つの資格勉強を開始。しかし仕事終わりは疲労で気合いだけでは続かず、1週間も持たずに挫折した。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_10",
+          when: "",
+          category: "転機",
+          title: "朝活を再開（6時起き・朝2時間の勉強習慣）",
+          detail: "一番勉強に集中できた高校の受験期を思い出し、生活を見直して朝活を再開。体内時計を戻すのに約1ヶ月苦労しつつ、6時起きで朝2時間勉強して出社する習慣を（毎日ではないものの）約半年継続した。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_11",
+          when: "2025-03-01",
+          category: "成功体験",
+          title: "目標にしていた資格を取得",
+          detail: "朝活での勉強を積み上げ、目標としていた資格に合格。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_12",
+          when: "2025-05-31",
+          category: "成功体験",
+          title: "TOEIC 885点を達成",
+          detail: "朝活の継続でTOEIC 885点を取得。受験勉強に燃えていた高校生の頃の自分を取り戻せたと実感した。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_13",
+          when: "2025-06-01",
+          category: "仕事",
+          title: "転職活動に本腰を入れ、面接のPDCAを回す",
+          detail: "履歴書・職務経歴書の作成、企業研究、面接対策を本格開始。実践面接を経てPDCAを回し、本番で使えるスキルへと昇華させた。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_14",
+          when: "2025-10-01",
+          category: "成功体験",
+          title: "現在の会社から内定を獲得",
+          detail: "本腰を入れた転職活動の結果、現在（2026年12月時点）在籍している企業の内定を獲得。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_15",
+          when: "2026-02-01",
+          category: "仕事",
+          title: "転職先に入社（20代で年収600万円以上を達成）",
+          detail: "年収600万円以上で労働契約を結び入社。ライバルの足元には及び、20代で全国平均以上の年収に達した満足感と自信を得た。これまでできなかった貯金も月15万円ほど可能に。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_16",
+          when: "2026-05-01",
+          category: "成功体験",
+          title: "夢だった3LDK新築マンションを契約・彼女もできる",
+          detail: "3ヶ月の労働実績を積み、夢だった3LDKの新築マンションの不動産売買契約を締結。年収アップで自信がついた結果、彼女もできた。",
+          useForAi: true
+        },
+        {
+          id: "ep_seed_17",
+          when: "",
+          category: "日常・ルーティン",
+          title: "現在も早起きで自己研鑽を継続・発信へ",
+          detail: "転職後はより高いレベルを求められており、仕事に食らいつくため朝の時間で自己研鑽を継続中。「人生を良い方向へ導いてくれた唯一のライフハックは早起き」と実感しており、挫折や乗り越えるテクニックも含めて視聴者にシェアしていきたい。",
+          useForAi: true
+        }
+      ];
+
       /* =====================================================================
          App State & Persistence
       ===================================================================== */
@@ -3649,6 +3789,26 @@
         return `${d.getFullYear()}/${mo}/${day} ${hh}:${mm} 削除`;
       }
 
+      function applySeedProfileEpisodesIfNeeded(profile) {
+        let alreadySeeded = false;
+        try {
+          alreadySeeded = localStorage.getItem(PROFILE_SEED_FLAG_KEY) === "1";
+        } catch (_) {}
+        if (alreadySeeded) return false;
+        if (!Array.isArray(profile.episodes)) profile.episodes = [];
+        const existingIds = new Set(profile.episodes.map((ep) => ep && ep.id).filter(Boolean));
+        const toAdd = SEED_PROFILE_EPISODES
+          .filter((ep) => !existingIds.has(ep.id))
+          .map((ep) => clone(ep));
+        if (toAdd.length) {
+          profile.episodes = [...profile.episodes, ...toAdd];
+        }
+        try {
+          localStorage.setItem(PROFILE_SEED_FLAG_KEY, "1");
+        } catch (_) {}
+        return toAdd.length > 0;
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -3688,10 +3848,12 @@
                   : clone(DEFAULT_GOAL_TEMPLATES)
               );
               const contents = normalizeContents(parsed.contents, contentTemplates, blockTemplates);
-              return {
+              const profile = normalizeProfile(parsed.profile);
+              const seeded = applySeedProfileEpisodesIfNeeded(profile);
+              const loaded = {
                 contents,
                 activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
-                profile: normalizeProfile(parsed.profile),
+                profile,
                 trash,
                 contentTemplates,
                 blockTemplates,
@@ -3699,6 +3861,10 @@
                 targetTemplates,
                 goalTemplates
               };
+              if (seeded) {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded)); } catch (_) {}
+              }
+              return loaded;
             }
           }
         } catch (e) {
@@ -3707,10 +3873,12 @@
         const sample = createSampleContent();
         const rawDefaultContents = clone(DEFAULT_CONTENT_TEMPLATES);
         const defaultBlocks = normalizeBlockTemplates(clone(DEFAULT_BLOCK_TEMPLATES), rawDefaultContents);
+        const profile = createDefaultProfile();
+        applySeedProfileEpisodesIfNeeded(profile);
         return {
           contents: [sample],
           activeContentId: sample.id,
-          profile: createDefaultProfile(),
+          profile,
           trash: createDefaultTrash(),
           contentTemplates: normalizeContentTemplates(rawDefaultContents, defaultBlocks),
           blockTemplates: defaultBlocks,
