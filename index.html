@@ -3755,8 +3755,14 @@
         if (!Array.isArray(state[listKey])) state[listKey] = [];
         const existing = state[listKey].find((tpl) => String(tpl.text || "").trim() === cleanText);
         if (existing) {
-          showToast(`同じ${kindLabel}テンプレがすでに保存されています`);
-          return { saved: false, existed: true, tpl: existing };
+          if (!window.confirm(`同じ名前の${kindLabel}テンプレ「${cleanText}」がすでにあります。上書きしますか？`)) {
+            return { saved: false, existed: true, tpl: existing };
+          }
+          existing.text = cleanText;
+          delete existing.label;
+          saveState();
+          showToast(`${kindLabel}テンプレ「${cleanText}」を上書きしました`);
+          return { saved: true, existed: true, overwritten: true, tpl: existing };
         }
         const newTpl = {
           id: uid(),
@@ -4915,11 +4921,14 @@
           const cleanTagIds = talkTagIds.length ? talkTagIds : findMatchingBlockTemplateIdsForBlock(block, content.templateName);
           const existing = state.talkTemplates.find((tpl) => (tpl.title || "").trim() === cleanTitle);
           if (existing) {
+            if (!window.confirm(`同じ名前のコンテンツテンプレ「${cleanTitle}」がすでにあります。上書きしますか？`)) {
+              return;
+            }
             existing.items = cleanItems.length ? cleanItems : [""];
             existing.blockTagIds = cleanTagIds;
             delete existing.blockTags;
             delete existing.blockTag;
-            showToast(`「${cleanTitle}」のコンテンツテンプレを更新しました`);
+            showToast(`コンテンツテンプレ「${cleanTitle}」を上書きしました`);
           } else {
             state.talkTemplates.unshift({
               id: uid(),
@@ -6760,7 +6769,41 @@
           return;
         }
 
-        // Save (Add or Update) Content Template
+        // Helper: remap IDs cleanly when overwriting an existing template during edit
+        const remapFlowTemplateId = (oldId, newId) => {
+          if (!oldId || !newId || oldId === newId) return;
+          (state.blockTemplates || []).forEach((bt) => {
+            if (Array.isArray(bt.contentTagIds) && bt.contentTagIds.includes(oldId)) {
+              bt.contentTagIds = Array.from(new Set(bt.contentTagIds.map((id) => (id === oldId ? newId : id))));
+            }
+          });
+        };
+
+        const remapBlockTemplateId = (oldId, newId) => {
+          if (!oldId || !newId || oldId === newId) return;
+          (state.contentTemplates || []).forEach((ct) => {
+            (ct.blocks || []).forEach((b) => {
+              if (b.blockTemplateId === oldId) b.blockTemplateId = newId;
+            });
+          });
+          (state.talkTemplates || []).forEach((tt) => {
+            if (Array.isArray(tt.blockTagIds) && tt.blockTagIds.includes(oldId)) {
+              tt.blockTagIds = Array.from(new Set(tt.blockTagIds.map((id) => (id === oldId ? newId : id))));
+            }
+          });
+          (state.contents || []).forEach((c) => {
+            (c.blocks || []).forEach((b) => {
+              if (b.blockTemplateId === oldId) b.blockTemplateId = newId;
+              (b.talks || []).forEach((t) => {
+                if (Array.isArray(t.blockTagIds) && t.blockTagIds.includes(oldId)) {
+                  t.blockTagIds = Array.from(new Set(t.blockTagIds.map((id) => (id === oldId ? newId : id))));
+                }
+              });
+            });
+          });
+        };
+
+        // Save (Add or Update / Overwrite same name) Content Template
         if (e.target.id === "btnSaveContentTpl") {
           syncContentDraftFromDom();
           const name = (manageContentDraft.name || "").trim();
@@ -6778,7 +6821,25 @@
             return showToast("構成ブロックを1つ以上選択してください");
           }
 
-          if (editingContentTplId) {
+          const duplicate = state.contentTemplates.find(
+            (x) => (x.name || "").trim() === name && x.id !== editingContentTplId
+          );
+          if (duplicate) {
+            if (!window.confirm(`同じ名前のフローテンプレ「${name}」がすでにあります。上書きしますか？`)) {
+              return;
+            }
+            duplicate.name = name;
+            duplicate.desc = (manageContentDraft.desc || "").trim();
+            delete duplicate.target;
+            delete duplicate.goal;
+            delete duplicate.punchline;
+            duplicate.blocks = finalBlocks;
+            if (editingContentTplId) {
+              remapFlowTemplateId(editingContentTplId, duplicate.id);
+              state.contentTemplates = state.contentTemplates.filter((x) => x.id !== editingContentTplId);
+            }
+            showToast(`フローテンプレ「${name}」を上書きしました`);
+          } else if (editingContentTplId) {
             const target = state.contentTemplates.find((x) => x.id === editingContentTplId);
             if (target) {
               target.name = name;
@@ -6805,7 +6866,7 @@
           return;
         }
 
-        // Save (Add or Update) Block Template
+        // Save (Add or Update / Overwrite same name) Block Template
         if (e.target.id === "btnSaveBlockTpl") {
           syncBlockDraftFromDom();
           const title = (manageBlockDraft ? manageBlockDraft.title : "").trim();
@@ -6814,7 +6875,28 @@
           const seconds = Number(manageBlockDraft ? manageBlockDraft.seconds : 60) || 60;
           const desc = (manageBlockDraft ? manageBlockDraft.desc : "").trim();
 
-          if (editingBlockTplId) {
+          const duplicate = state.blockTemplates.find(
+            (x) => (x.title || "").trim() === title && x.id !== editingBlockTplId
+          );
+          if (duplicate) {
+            if (!window.confirm(`同じ名前のブロックテンプレ「${title}」がすでにあります。上書きしますか？`)) {
+              return;
+            }
+            duplicate.title = title;
+            duplicate.contentTagIds = contentTagIds;
+            duplicate.seconds = seconds;
+            duplicate.desc = desc;
+            delete duplicate.groups;
+            delete duplicate.group;
+            delete duplicate.roles;
+            delete duplicate.role;
+            delete duplicate.talks;
+            if (editingBlockTplId) {
+              remapBlockTemplateId(editingBlockTplId, duplicate.id);
+              state.blockTemplates = state.blockTemplates.filter((x) => x.id !== editingBlockTplId);
+            }
+            showToast(`ブロックテンプレ「${title}」を上書きしました`);
+          } else if (editingBlockTplId) {
             const target = state.blockTemplates.find((x) => x.id === editingBlockTplId);
             if (target) {
               target.title = title;
@@ -6845,7 +6927,7 @@
           return;
         }
 
-        // Save (Add or Update) Talk Template
+        // Save (Add or Update / Overwrite same name) Talk Template
         if (e.target.id === "btnSaveTalkTpl") {
           syncTalkDraftFromDom();
           const title = (manageTalkDraft ? manageTalkDraft.title : "").trim();
@@ -6855,7 +6937,23 @@
             .split("\n").map((s) => s.trim()).filter(Boolean);
           const cleanItems = items.length ? items : [""];
 
-          if (editingTalkTplId) {
+          const duplicate = state.talkTemplates.find(
+            (x) => (x.title || "").trim() === title && x.id !== editingTalkTplId
+          );
+          if (duplicate) {
+            if (!window.confirm(`同じ名前のコンテンツテンプレ「${title}」がすでにあります。上書きしますか？`)) {
+              return;
+            }
+            duplicate.title = title;
+            duplicate.blockTagIds = blockTagIds;
+            delete duplicate.blockTags;
+            delete duplicate.blockTag;
+            duplicate.items = cleanItems;
+            if (editingTalkTplId) {
+              state.talkTemplates = state.talkTemplates.filter((x) => x.id !== editingTalkTplId);
+            }
+            showToast(`コンテンツテンプレ「${title}」を上書きしました`);
+          } else if (editingTalkTplId) {
             const target = state.talkTemplates.find((x) => x.id === editingTalkTplId);
             if (target) {
               target.title = title;
@@ -6881,14 +6979,27 @@
           return;
         }
 
-        // Save (Add or Update) Target Template
+        // Save (Add or Update / Overwrite same name) Target Template
         if (e.target.id === "btnSaveTargetTplManage") {
           syncSimpleTextDraftFromDom("target");
           const text = (manageTargetDraft ? manageTargetDraft.text : "").trim();
           if (!text) return showToast("ラベル名を入力してください");
           if (!Array.isArray(state.targetTemplates)) state.targetTemplates = [];
 
-          if (editingTargetTplId) {
+          const duplicate = state.targetTemplates.find(
+            (x) => String(x.text || "").trim() === text && x.id !== editingTargetTplId
+          );
+          if (duplicate) {
+            if (!window.confirm(`同じ名前のターゲットテンプレ「${text}」がすでにあります。上書きしますか？`)) {
+              return;
+            }
+            duplicate.text = text;
+            delete duplicate.label;
+            if (editingTargetTplId) {
+              state.targetTemplates = state.targetTemplates.filter((x) => x.id !== editingTargetTplId);
+            }
+            showToast(`ターゲットテンプレ「${text}」を上書きしました`);
+          } else if (editingTargetTplId) {
             const target = state.targetTemplates.find((x) => x.id === editingTargetTplId);
             if (target) {
               target.text = text;
@@ -6906,14 +7017,27 @@
           return;
         }
 
-        // Save (Add or Update) Goal Template
+        // Save (Add or Update / Overwrite same name) Goal Template
         if (e.target.id === "btnSaveGoalTplManage") {
           syncSimpleTextDraftFromDom("goal");
           const text = (manageGoalDraft ? manageGoalDraft.text : "").trim();
           if (!text) return showToast("ラベル名を入力してください");
           if (!Array.isArray(state.goalTemplates)) state.goalTemplates = [];
 
-          if (editingGoalTplId) {
+          const duplicate = state.goalTemplates.find(
+            (x) => String(x.text || "").trim() === text && x.id !== editingGoalTplId
+          );
+          if (duplicate) {
+            if (!window.confirm(`同じ名前のゴールテンプレ「${text}」がすでにあります。上書きしますか？`)) {
+              return;
+            }
+            duplicate.text = text;
+            delete duplicate.label;
+            if (editingGoalTplId) {
+              state.goalTemplates = state.goalTemplates.filter((x) => x.id !== editingGoalTplId);
+            }
+            showToast(`ゴールテンプレ「${text}」を上書きしました`);
+          } else if (editingGoalTplId) {
             const target = state.goalTemplates.find((x) => x.id === editingGoalTplId);
             if (target) {
               target.text = text;
