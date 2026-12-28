@@ -2310,7 +2310,9 @@
           } else if (res.status === 404) {
             msg = `選択したモデル（${model}）が見つかりません。「モデル一覧を取得」を押して利用可能なモデルを選んでください。${detail ? " / " + detail : ""}`;
           } else if (res.status === 429) {
-            msg = "リクエスト上限（レート制限）に達しました。少し待ってから再試行するか、別のモデルをお試しください。";
+            msg = `リクエスト上限（レート制限）に達しました（${model}）。少し待ってから再試行するか、別のモデルをお試しください。`;
+          } else if (res.status === 503) {
+            msg = `選択中のモデル（${model}）が現在アクセス集中で混雑しています（HTTP 503）。数秒待って再試行するか、設定欄から別のモデルに切り替えてお試しください。`;
           } else {
             msg = `Gemini API エラー（HTTP ${res.status}）${detail ? ": " + detail : ""}`;
           }
@@ -2331,6 +2333,28 @@
           throw new Error("Gemini の応答テキストが空でした。もう一度お試しください。");
         }
         return text;
+      }
+
+      function sleepWithAbort(ms, signal) {
+        return new Promise((resolve, reject) => {
+          if (signal && signal.aborted) {
+            const abortErr = new Error("生成をキャンセルしました。");
+            abortErr.isAborted = true;
+            reject(abortErr);
+            return;
+          }
+          const onAbort = () => {
+            clearTimeout(id);
+            const abortErr = new Error("生成をキャンセルしました。");
+            abortErr.isAborted = true;
+            reject(abortErr);
+          };
+          const id = setTimeout(() => {
+            if (signal) signal.removeEventListener("abort", onAbort);
+            resolve();
+          }, ms);
+          if (signal) signal.addEventListener("abort", onAbort, { once: true });
+        });
       }
 
       const uid = () => "id_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
@@ -5882,12 +5906,27 @@
 
             try {
               let rawText;
+              const initialModel = activeModel;
+              const getFallbackCandidates = async (excludeSet) => {
+                let candidates = (liveGeminiModels && liveGeminiModels.length) ? liveGeminiModels : [];
+                if (!candidates.length) {
+                  try {
+                    candidates = await fetchAvailableGeminiModels(activeKey);
+                  } catch (_) {
+                    candidates = GEMINI_MODEL_OPTIONS;
+                  }
+                }
+                return candidates.filter((m) => m && m.id && !excludeSet.has(m.id));
+              };
+
               try {
                 rawText = await callGeminiApi(wizState.promptText, activeKey, activeModel, {
                   signal: wizAbortController.signal,
                   timeoutMs: 45000
                 });
               } catch (firstErr) {
+                if (firstErr && firstErr.isAborted) throw firstErr;
+
                 if (firstErr && firstErr.status === 404) {
                   currentLabel = "利用可能なモデルを確認して再試行中...";
                   updateProgressText(currentLabel);
@@ -5903,6 +5942,50 @@
                     signal: wizAbortController.signal,
                     timeoutMs: 45000
                   });
+                } else if (firstErr && (firstErr.status === 503 || firstErr.status === 429)) {
+                  const triedModels = new Set([activeModel]);
+                  let lastErr = firstErr;
+                  let succeeded = false;
+
+                  if (firstErr.status === 503) {
+                    currentLabel = `${activeModel} が混雑中のため再試行中...`;
+                    updateProgressText(currentLabel);
+                    await sleepWithAbort(1500, wizAbortController.signal);
+                    try {
+                      rawText = await callGeminiApi(wizState.promptText, activeKey, activeModel, {
+                        signal: wizAbortController.signal,
+                        timeoutMs: 45000
+                      });
+                      succeeded = true;
+                    } catch (retryErr) {
+                      if (retryErr && retryErr.isAborted) throw retryErr;
+                      lastErr = retryErr;
+                    }
+                  }
+
+                  if (!succeeded && lastErr && (lastErr.status === 503 || lastErr.status === 429 || lastErr.status === 404)) {
+                    const fallbacks = (await getFallbackCandidates(triedModels)).slice(0, 2);
+                    for (const fb of fallbacks) {
+                      triedModels.add(fb.id);
+                      currentLabel = `混雑中のため ${fb.id} に自動切替して作成中...`;
+                      updateProgressText(currentLabel);
+                      try {
+                        rawText = await callGeminiApi(wizState.promptText, activeKey, fb.id, {
+                          signal: wizAbortController.signal,
+                          timeoutMs: 45000
+                        });
+                        activeModel = fb.id;
+                        succeeded = true;
+                        showToast(`${initialModel} が混雑していたため、${fb.id} で作成しました`);
+                        break;
+                      } catch (fbErr) {
+                        if (fbErr && fbErr.isAborted) throw fbErr;
+                        lastErr = fbErr;
+                      }
+                    }
+                  }
+
+                  if (!succeeded) throw lastErr;
                 } else {
                   throw firstErr;
                 }
