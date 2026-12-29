@@ -1733,6 +1733,15 @@
       font-weight: 900;
     }
 
+    .bullet-check {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+      margin: 0 2px;
+    }
+
     .bullet-input {
       flex: 1;
       background: var(--surface);
@@ -1741,6 +1750,12 @@
       padding: 6px 10px;
       font-size: 13px;
       outline: none;
+      transition: opacity var(--transition), border-color var(--transition);
+    }
+
+    .bullet-input.is-unchecked {
+      opacity: 0.45;
+      text-decoration: line-through;
     }
 
     .bullet-input:focus {
@@ -4126,6 +4141,17 @@
         });
       }
 
+      function ensureTalkItemChecks(talk) {
+        const len = Array.isArray(talk && talk.items) ? talk.items.length : 0;
+        const prev = Array.isArray(talk && talk.itemChecks) ? talk.itemChecks : [];
+        const next = [];
+        for (let i = 0; i < len; i++) {
+          next.push(prev[i] === false ? false : true);
+        }
+        if (talk) talk.itemChecks = next;
+        return next;
+      }
+
       function normalizeContents(contents, contentTemplates, blockTemplatesList = null) {
         const bts = blockTemplatesList || (state && state.blockTemplates) || DEFAULT_BLOCK_TEMPLATES;
         const tplNames = (contentTemplates || []).map((t) => t.name).filter(Boolean);
@@ -4163,6 +4189,7 @@
                   }
                 }
                 const copy = { ...t, blockTagIds: ids };
+                ensureTalkItemChecks(copy);
                 delete copy.blockTags;
                 delete copy.blockTag;
                 return copy;
@@ -4947,26 +4974,37 @@
 
         const blocksHtml = (content.blocks || []).map((b, bIdx) => {
           const talksHtml = (b.talks || []).map((t, tIdx) => {
-            const isNew = isTalkTitleNew(t.title);
-            const bulletsHtml = (t.items || []).map((item, iIdx) => `
-              <div class="bullet-row">
-                <span class="bullet-dot">・</span>
-                <input
-                  type="text"
-                  class="bullet-input"
-                  value="${escapeHtml(item)}"
-                  placeholder="話す要点（Enterで次の行を追加）"
-                  data-bullet-b="${escapeHtml(b.id)}"
-                  data-bullet-t="${escapeHtml(t.id)}"
-                  data-bullet-i="${iIdx}"
-                />
-                <div class="bullet-actions">
-                  <button class="btn-icon" title="上へ" data-move-bullet="up" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}" data-i="${iIdx}">↑</button>
-                  <button class="btn-icon" title="下へ" data-move-bullet="down" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}" data-i="${iIdx}">↓</button>
-                  <button class="btn-icon btn-danger" title="削除" data-del-bullet="${iIdx}" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">×</button>
+            const itemChecks = ensureTalkItemChecks(t);
+            const bulletsHtml = (t.items || []).map((item, iIdx) => {
+              const isChecked = itemChecks[iIdx] !== false;
+              return `
+                <div class="bullet-row">
+                  <input
+                    type="checkbox"
+                    class="bullet-check"
+                    ${isChecked ? "checked" : ""}
+                    title="カンペモードに表示する"
+                    aria-label="カンペモードに表示する"
+                    data-bullet-check-b="${escapeHtml(b.id)}"
+                    data-bullet-check-t="${escapeHtml(t.id)}"
+                    data-bullet-check-i="${iIdx}"
+                  />
+                  <input
+                    type="text"
+                    class="bullet-input ${isChecked ? "" : "is-unchecked"}"
+                    value="${escapeHtml(item)}"
+                    placeholder="話す要点"
+                    data-bullet-b="${escapeHtml(b.id)}"
+                    data-bullet-t="${escapeHtml(t.id)}"
+                    data-bullet-i="${iIdx}"
+                  />
+                  <div class="bullet-actions">
+                    <button class="btn-icon" title="上へ" data-move-bullet="up" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}" data-i="${iIdx}">↑</button>
+                    <button class="btn-icon" title="下へ" data-move-bullet="down" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}" data-i="${iIdx}">↓</button>
+                  </div>
                 </div>
-              </div>
-            `).join("");
+              `;
+            }).join("");
 
             const talkTagEntries = getTalkBlockTagEntries(t);
             const talkTagIds = talkTagEntries.map((x) => x.id);
@@ -4990,11 +5028,12 @@
                     data-block-id="${escapeHtml(b.id)}"
                   />
                   <button
-                    class="btn-save-tpl ${isNew ? "is-new" : ""}"
-                    data-save-talk-tpl="${escapeHtml(t.id)}"
+                    type="button"
+                    class="btn-save-tpl"
+                    data-open-talk-tpl-edit="${escapeHtml(t.id)}"
                     data-block-id="${escapeHtml(b.id)}"
-                    title="このコンテンツの見出し・タグ・箇条書きをテンプレとして保存"
-                  >★ テンプレ保存</button>
+                    title="テンプレ編集画面を開いて新規保存・上書き保存する"
+                  >⚙ テンプレ編集</button>
                   <div class="talk-controls">
                     <button class="btn-icon" title="コンテンツを上へ" data-move-talk="up" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↑</button>
                     <button class="btn-icon" title="コンテンツを下へ" data-move-talk="down" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↓</button>
@@ -5012,9 +5051,6 @@
                   >${buildBlockTypeSelectOptionsHtml(talkTagIds)}</select>
                 </div>
                 <div class="bullet-list">${bulletsHtml}</div>
-                <div class="talk-footer">
-                  <button class="btn btn-xs" data-add-bullet="${escapeHtml(t.id)}" data-b="${escapeHtml(b.id)}">＋ 箇条書きを追加</button>
-                </div>
               </div>
             `;
           }).join("");
@@ -5231,7 +5267,7 @@
             roles: ["展開"],
             role: "展開",
             seconds: 60,
-            talks: [{ id: uid(), title: "新しいコンテンツ", blockTagIds: [], items: [""] }]
+            talks: [{ id: uid(), title: "", blockTagIds: [], items: [""], itemChecks: [true] }]
           });
           saveState();
           renderAll();
@@ -5269,6 +5305,68 @@
         }
       }
 
+      function autoRegisterMissingTalkTemplate(talk, block, contentTemplateName = "") {
+        if (!talk) return false;
+        const cleanTitle = String(talk.title || "").trim();
+        if (!cleanTitle || cleanTitle === "新しいコンテンツ" || cleanTitle === "コンテンツ") return false;
+        if (!Array.isArray(state.talkTemplates)) state.talkTemplates = [];
+        const exists = state.talkTemplates.some((tpl) => String(tpl.title || "").trim() === cleanTitle);
+        if (exists) return false;
+        const cleanItems = (talk.items || []).map((s) => String(s)).filter((s) => s.trim() !== "");
+        const talkTagIds = getTalkBlockTagIds(talk);
+        const cleanTagIds = talkTagIds.length
+          ? talkTagIds
+          : (block ? findMatchingBlockTemplateIdsForBlock(block, contentTemplateName) : []);
+        state.talkTemplates.unshift({
+          id: uid(),
+          title: cleanTitle,
+          blockTagIds: cleanTagIds,
+          items: cleanItems.length ? cleanItems : [""]
+        });
+        return true;
+      }
+
+      function autoRegisterMissingTalkTemplatesFromBlocks(blocks, contentTemplateName = "") {
+        let added = 0;
+        (blocks || []).forEach((b) => {
+          (b.talks || []).forEach((t) => {
+            ensureTalkItemChecks(t);
+            if (autoRegisterMissingTalkTemplate(t, b, contentTemplateName)) {
+              added++;
+            }
+          });
+        });
+        return added;
+      }
+
+      function openTalkTemplateEditorFromCard(contentId, block, talk) {
+        if (!talk) return;
+        const cleanTitle = String(talk.title || "").trim();
+        const cleanItems = (talk.items || []).map((s) => String(s)).filter((s) => s.trim() !== "");
+        const talkTagIds = getTalkBlockTagIds(talk);
+        const cleanTagIds = talkTagIds.length
+          ? talkTagIds
+          : (block ? findMatchingBlockTemplateIdsForBlock(block, (getActiveContent() || {}).templateName || "") : []);
+        const existing = cleanTitle
+          ? (state.talkTemplates || []).find((tpl) => String(tpl.title || "").trim() === cleanTitle)
+          : null;
+
+        resetManageEditState();
+        manageActiveTab = "talk";
+        document.querySelectorAll("#manageTabs .tab-btn").forEach((b) => {
+          b.classList.toggle("active", b.getAttribute("data-tab") === "talk");
+        });
+        editingTalkTplId = existing ? existing.id : null;
+        manageTalkSourceRef = { contentId, blockId: block.id, talkId: talk.id };
+        manageTalkDraft = {
+          title: cleanTitle,
+          blockTagIds: [...cleanTagIds],
+          itemsText: cleanItems.join("\n")
+        };
+        renderManageModal();
+        openModal("modalManage");
+      }
+
       editorEl.addEventListener("change", (e) => {
         if (activeView === "list") return;
         if (activeView === "profile") {
@@ -5287,6 +5385,40 @@
           }
           return;
         }
+        const content = getActiveContent();
+        if (!content) return;
+
+        // Bullet checkbox toggle (controls Teleprompter visibility)
+        const checkB = e.target.getAttribute("data-bullet-check-b");
+        if (checkB) {
+          const checkT = e.target.getAttribute("data-bullet-check-t");
+          const checkI = Number(e.target.getAttribute("data-bullet-check-i"));
+          const block = content.blocks.find((x) => x.id === checkB);
+          const talk = block && block.talks.find((x) => x.id === checkT);
+          if (talk) {
+            const checks = ensureTalkItemChecks(talk);
+            checks[checkI] = !!e.target.checked;
+            saveState();
+            const row = e.target.closest(".bullet-row");
+            const input = row && row.querySelector(".bullet-input");
+            if (input) input.classList.toggle("is-unchecked", !checks[checkI]);
+          }
+          return;
+        }
+
+        // Auto-register new Content template when finishing typing an unregistered Content title
+        const talkTitleId = e.target.getAttribute("data-talk-title");
+        if (talkTitleId) {
+          const bId = e.target.getAttribute("data-block-id");
+          const block = content.blocks.find((x) => x.id === bId);
+          const talk = block && block.talks.find((x) => x.id === talkTitleId);
+          if (talk && autoRegisterMissingTalkTemplate(talk, block, content.templateName)) {
+            saveState();
+            showToast(`「${String(talk.title || "").trim()}」をコンテンツテンプレに自動追加しました`);
+          }
+          return;
+        }
+
         const addTagSelectTalkId = e.target.getAttribute("data-add-talk-tag-select");
         if (addTagSelectTalkId && e.target.value.trim()) {
           const bId = e.target.getAttribute("data-block-id");
@@ -5361,11 +5493,6 @@
           if (talk) {
             talk.title = e.target.value;
             saveState();
-            const card = e.target.closest(".talk-card");
-            const saveBtn = card && card.querySelector("[data-save-talk-tpl]");
-            if (saveBtn) {
-              saveBtn.classList.toggle("is-new", isTalkTitleNew(talk.title));
-            }
           }
           return;
         }
@@ -5384,34 +5511,18 @@
         }
       });
 
-      // Enter key on bullet item
+      // Enter key on bullet item (Profile bullet sections only; Talk Editor bullet add is disabled)
       editorEl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && e.target.classList.contains("bullet-input") && !e.isComposing) {
+        if (e.key === "Enter" && e.target.classList.contains("bullet-input") && !e.isComposing && activeView === "profile") {
           e.preventDefault();
-          if (activeView === "profile") {
-            const profKey = e.target.getAttribute("data-prof-bullet-key");
-            if (!profKey) return;
-            const idx = Number(e.target.getAttribute("data-prof-bullet-idx"));
-            if (!Array.isArray(state.profile[profKey])) state.profile[profKey] = [""];
-            state.profile[profKey].splice(idx + 1, 0, "");
-            saveState();
-            renderProfilePage();
-            const next = editorEl.querySelector(`.bullet-input[data-prof-bullet-key="${profKey}"][data-prof-bullet-idx="${idx + 1}"]`);
-            if (next) next.focus();
-            return;
-          }
-          const content = getActiveContent();
-          if (!content) return;
-          const bb = e.target.getAttribute("data-bullet-b");
-          const bt = e.target.getAttribute("data-bullet-t");
-          const bi = Number(e.target.getAttribute("data-bullet-i"));
-          const block = content.blocks.find((x) => x.id === bb);
-          const talk = block && block.talks.find((x) => x.id === bt);
-          if (!talk) return;
-          talk.items.splice(bi + 1, 0, "");
+          const profKey = e.target.getAttribute("data-prof-bullet-key");
+          if (!profKey) return;
+          const idx = Number(e.target.getAttribute("data-prof-bullet-idx"));
+          if (!Array.isArray(state.profile[profKey])) state.profile[profKey] = [""];
+          state.profile[profKey].splice(idx + 1, 0, "");
           saveState();
-          renderEditor();
-          const next = editorEl.querySelector(`.bullet-input[data-bullet-b="${bb}"][data-bullet-t="${bt}"][data-bullet-i="${bi + 1}"]`);
+          renderProfilePage();
+          const next = editorEl.querySelector(`.bullet-input[data-prof-bullet-key="${profKey}"][data-prof-bullet-idx="${idx + 1}"]`);
           if (next) next.focus();
         }
       });
@@ -5579,43 +5690,16 @@
           return;
         }
 
-        // Save Talk as Template (REQUIRED UPDATE #2)
-        const saveTplBtn = e.target.closest("[data-save-talk-tpl]");
-        if (saveTplBtn) {
-          const bId = saveTplBtn.getAttribute("data-block-id");
-          const tId = saveTplBtn.getAttribute("data-save-talk-tpl");
+        // Open Template Editor directly for this Content card
+        const openTalkTplEditBtn = e.target.closest("[data-open-talk-tpl-edit]");
+        if (openTalkTplEditBtn) {
+          const bId = openTalkTplEditBtn.getAttribute("data-block-id");
+          const tId = openTalkTplEditBtn.getAttribute("data-open-talk-tpl-edit");
           const block = content.blocks.find((x) => x.id === bId);
           const talk = block && block.talks.find((x) => x.id === tId);
-          if (!talk) return;
-          const cleanTitle = (talk.title || "").trim();
-          if (!cleanTitle) {
-            showToast("コンテンツの見出しを入力してください");
-            return;
+          if (talk) {
+            openTalkTemplateEditorFromCard(content.id, block, talk);
           }
-          const cleanItems = (talk.items || []).map((s) => String(s)).filter((s) => s.trim() !== "");
-          const talkTagIds = getTalkBlockTagIds(talk);
-          const cleanTagIds = talkTagIds.length ? talkTagIds : findMatchingBlockTemplateIdsForBlock(block, content.templateName);
-          const existing = state.talkTemplates.find((tpl) => (tpl.title || "").trim() === cleanTitle);
-          if (existing) {
-            if (!window.confirm(`同じ名前のコンテンツテンプレ「${cleanTitle}」がすでにあります。上書きしますか？`)) {
-              return;
-            }
-            existing.items = cleanItems.length ? cleanItems : [""];
-            existing.blockTagIds = cleanTagIds;
-            delete existing.blockTags;
-            delete existing.blockTag;
-            showToast(`コンテンツテンプレ「${cleanTitle}」を上書きしました`);
-          } else {
-            state.talkTemplates.unshift({
-              id: uid(),
-              title: cleanTitle,
-              blockTagIds: cleanTagIds,
-              items: cleanItems.length ? cleanItems : [""]
-            });
-            showToast(`「${cleanTitle}」をコンテンツテンプレに保存しました`);
-          }
-          saveState();
-          saveTplBtn.classList.remove("is-new");
           return;
         }
 
@@ -5674,7 +5758,8 @@
               id: uid(),
               title: "",
               blockTagIds: matchedIds,
-              items: [""]
+              items: [""],
+              itemChecks: [true]
             });
             saveState();
             renderAll();
@@ -5723,25 +5808,7 @@
           return;
         }
 
-        // Add bullet
-        const addBulletBtn = e.target.closest("[data-add-bullet]");
-        if (addBulletBtn) {
-          const bId = addBulletBtn.getAttribute("data-b");
-          const tId = addBulletBtn.getAttribute("data-add-bullet");
-          const block = content.blocks.find((x) => x.id === bId);
-          const talk = block && block.talks.find((x) => x.id === tId);
-          if (talk) {
-            talk.items.push("");
-            saveState();
-            renderEditor();
-            const lastIdx = talk.items.length - 1;
-            const input = editorEl.querySelector(`.bullet-input[data-bullet-b="${bId}"][data-bullet-t="${tId}"][data-bullet-i="${lastIdx}"]`);
-            if (input) input.focus();
-          }
-          return;
-        }
-
-        // Move bullet
+        // Move bullet (keeps itemChecks in sync; bullet add/delete removed from Talk Editor)
         const moveBulletBtn = e.target.closest("[data-move-bullet]");
         if (moveBulletBtn) {
           const bId = moveBulletBtn.getAttribute("data-b");
@@ -5751,30 +5818,17 @@
           const block = content.blocks.find((x) => x.id === bId);
           const talk = block && block.talks.find((x) => x.id === tId);
           if (!talk) return;
+          const checks = ensureTalkItemChecks(talk);
           const to = dir === "up" ? iIdx - 1 : iIdx + 1;
           if (to >= 0 && to < talk.items.length) {
             const [item] = talk.items.splice(iIdx, 1);
             talk.items.splice(to, 0, item);
+            const [chk] = checks.splice(iIdx, 1);
+            checks.splice(to, 0, chk);
             saveState();
             renderEditor();
           }
           return;
-        }
-
-        // Delete bullet
-        const delBulletBtn = e.target.closest("[data-del-bullet]");
-        if (delBulletBtn) {
-          const bId = delBulletBtn.getAttribute("data-b");
-          const tId = delBulletBtn.getAttribute("data-t");
-          const iIdx = Number(delBulletBtn.getAttribute("data-del-bullet"));
-          const block = content.blocks.find((x) => x.id === bId);
-          const talk = block && block.talks.find((x) => x.id === tId);
-          if (talk) {
-            talk.items.splice(iIdx, 1);
-            if (talk.items.length === 0) talk.items.push("");
-            saveState();
-            renderEditor();
-          }
         }
       });
 
@@ -6087,16 +6141,20 @@
         if (wizState.mode === "update" && wizState.targetContentId) {
           const existing = state.contents.find((c) => c.id === wizState.targetContentId);
           if (existing) {
+            let addedTplCount = 0;
             if (aiData) {
               if (!existing.punchline && aiData.punchline) existing.punchline = aiData.punchline;
               if (!existing.target && aiData.target) existing.target = aiData.target;
               if (!existing.goal && aiData.goal) existing.goal = aiData.goal;
               existing.blocks = blocks;
+              addedTplCount = autoRegisterMissingTalkTemplatesFromBlocks(existing.blocks, existing.templateName);
             }
             saveState();
             renderAll();
             closeModal("modalCreateWizard");
-            showToast("AIのトーク構成をこのトークに反映しました");
+            showToast(addedTplCount > 0
+              ? `AIのトーク構成を反映し、未登録コンテンツ${addedTplCount}件をテンプレに自動追加しました`
+              : "AIのトーク構成をこのトークに反映しました");
             return;
           }
         }
@@ -6110,6 +6168,7 @@
           goal: wizState.goal.trim() || (aiData && aiData.goal) || "",
           blocks
         };
+        const addedTplCount = autoRegisterMissingTalkTemplatesFromBlocks(newContent.blocks, templateName);
         state.contents.unshift(newContent);
         if (wizState.draftId && Array.isArray(state.talkDrafts)) {
           state.talkDrafts = state.talkDrafts.filter((d) => d.id !== wizState.draftId);
@@ -6119,12 +6178,13 @@
         saveState();
         renderAll();
         closeModal("modalCreateWizard");
+        const autoSuffix = addedTplCount > 0 ? `（新コンテンツ${addedTplCount}件をテンプレ自動追加）` : "";
         if (aiData) {
-          showToast(`AI構成を反映して「${title}」を作成しました`);
+          showToast(`AI構成を反映して「${title}」を作成しました${autoSuffix}`);
         } else if (templateName) {
-          showToast(`「${templateName}」で「${title}」を作成しました`);
+          showToast(`「${templateName}」で「${title}」を作成しました${autoSuffix}`);
         } else {
-          showToast(`「${title}」を作成しました`);
+          showToast(`「${title}」を作成しました${autoSuffix}`);
         }
       }
 
@@ -7228,6 +7288,8 @@
         return { text: "" };
       }
 
+      let manageTalkSourceRef = null;
+
       function resetManageEditState() {
         editingContentTplId = null;
         editingContentTplBlocks = [];
@@ -7236,10 +7298,36 @@
         manageBlockDraft = null;
         editingTalkTplId = null;
         manageTalkDraft = null;
+        manageTalkSourceRef = null;
         editingTargetTplId = null;
         manageTargetDraft = null;
         editingGoalTplId = null;
         manageGoalDraft = null;
+      }
+
+      function syncSavedTemplateBackToSourceCard(title, blockTagIds, cleanItems) {
+        if (!manageTalkSourceRef) return false;
+        const c = (state.contents || []).find((x) => x.id === manageTalkSourceRef.contentId);
+        const b = c && (c.blocks || []).find((x) => x.id === manageTalkSourceRef.blockId);
+        const t = b && (b.talks || []).find((x) => x.id === manageTalkSourceRef.talkId);
+        if (!t) return false;
+        const prevItems = Array.isArray(t.items) ? t.items : [];
+        const prevChecks = ensureTalkItemChecks(t);
+        const checkMap = new Map();
+        prevItems.forEach((txt, idx) => {
+          const key = String(txt || "").trim();
+          if (key && !checkMap.has(key)) checkMap.set(key, prevChecks[idx] !== false);
+        });
+        t.title = title;
+        t.blockTagIds = [...blockTagIds];
+        delete t.blockTags;
+        delete t.blockTag;
+        t.items = [...cleanItems];
+        t.itemChecks = cleanItems.map((txt) => {
+          const key = String(txt || "").trim();
+          return checkMap.has(key) ? checkMap.get(key) : true;
+        });
+        return true;
       }
 
       function syncSimpleTextDraftFromDom(kind) {
@@ -7434,8 +7522,9 @@
               </div>
               <textarea id="mtItems" class="textarea" rows="3" placeholder="箇条書きの初期項目（改行区切り）">${escapeHtml(manageTalkDraft.itemsText)}</textarea>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm btn-primary" id="btnSaveTalkTpl">${isEditing ? "変更を保存" : "＋ コンテンツテンプレを追加"}</button>
-                ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
+                <button type="button" class="btn btn-sm btn-primary" id="btnSaveTalkTpl">${isEditing ? "上書き保存" : "＋ 新規保存"}</button>
+                ${isEditing ? `<button type="button" class="btn btn-sm btn-blue" id="btnSaveTalkTplAsNew">＋ 新規保存</button>` : ""}
+                ${isEditing || manageTalkSourceRef ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
               </div>
             </div>
             <div class="manage-list">
@@ -7777,9 +7866,10 @@
           return;
         }
 
-        // Save (Add or Update / Overwrite same name) Talk Template
-        if (e.target.id === "btnSaveTalkTpl") {
+        // Save (Add or Overwrite) Talk Template
+        if (e.target.id === "btnSaveTalkTpl" || e.target.id === "btnSaveTalkTplAsNew") {
           syncTalkDraftFromDom();
+          const saveAsNew = e.target.id === "btnSaveTalkTplAsNew";
           const title = (manageTalkDraft ? manageTalkDraft.title : "").trim();
           if (!title) return showToast("コンテンツの見出しを入力してください");
           const blockTagIds = Array.from(new Set(manageTalkDraft ? manageTalkDraft.blockTagIds : []));
@@ -7788,7 +7878,7 @@
           const cleanItems = items.length ? items : [""];
 
           const duplicate = state.talkTemplates.find(
-            (x) => (x.title || "").trim() === title && x.id !== editingTalkTplId
+            (x) => (x.title || "").trim() === title && (saveAsNew || x.id !== editingTalkTplId)
           );
           if (duplicate) {
             if (!window.confirm(`同じ名前のコンテンツテンプレ「${title}」がすでにあります。上書きしますか？`)) {
@@ -7799,11 +7889,11 @@
             delete duplicate.blockTags;
             delete duplicate.blockTag;
             duplicate.items = cleanItems;
-            if (editingTalkTplId) {
+            if (!saveAsNew && editingTalkTplId && editingTalkTplId !== duplicate.id) {
               state.talkTemplates = state.talkTemplates.filter((x) => x.id !== editingTalkTplId);
             }
-            showToast(`コンテンツテンプレ「${title}」を上書きしました`);
-          } else if (editingTalkTplId) {
+            showToast(`コンテンツテンプレ「${title}」を上書き保存しました`);
+          } else if (!saveAsNew && editingTalkTplId) {
             const target = state.talkTemplates.find((x) => x.id === editingTalkTplId);
             if (target) {
               target.title = title;
@@ -7812,7 +7902,7 @@
               delete target.blockTag;
               target.items = cleanItems;
             }
-            showToast(`コンテンツテンプレ「${title}」を更新しました`);
+            showToast(`コンテンツテンプレ「${title}」を上書き保存しました`);
           } else {
             state.talkTemplates.unshift({
               id: uid(),
@@ -7820,12 +7910,16 @@
               blockTagIds,
               items: cleanItems
             });
-            showToast("コンテンツテンプレを追加しました");
+            showToast(`コンテンツテンプレ「${title}」を新規保存しました`);
           }
+          const syncedBack = syncSavedTemplateBackToSourceCard(title, blockTagIds, cleanItems);
           resetManageEditState();
           saveState();
           renderManageModal();
           renderEditor();
+          if (syncedBack) {
+            closeModal("modalManage");
+          }
           return;
         }
 
@@ -8777,6 +8871,15 @@
         tpFlatTalks = [];
         let html = "";
         (content.blocks || []).forEach((b, bIdx) => {
+          const visibleTalks = (b.talks || [])
+            .map((t) => {
+              const checks = ensureTalkItemChecks(t);
+              const items = (t.items || []).filter((s, idx) => checks[idx] !== false && String(s || "").trim() !== "");
+              return { talk: t, items };
+            })
+            .filter((entry) => entry.items.length > 0);
+          if (!visibleTalks.length) return;
+
           html += `
             <div class="tp-block-heading">
               <span class="block-index">${bIdx + 1}</span>
@@ -8784,10 +8887,9 @@
               <span style="margin-left:auto; font-size:12px;">目安 ${Number(b.seconds) || 0}秒</span>
             </div>
           `;
-          (b.talks || []).forEach((t) => {
+          visibleTalks.forEach(({ talk: t, items }) => {
             const flatIdx = tpFlatTalks.length;
             tpFlatTalks.push({ block: b, talk: t });
-            const items = (t.items || []).filter((s) => s.trim() !== "");
             html += `
               <div class="tp-talk-card ${flatIdx === tpActiveIdx ? "active" : ""}" data-tp-idx="${flatIdx}">
                 <div class="tp-talk-title" style="font-size:${Math.round(tpFontSize * 1.15)}px;">${escapeHtml(t.title || "（見出しなし）")}</div>
@@ -8799,7 +8901,7 @@
           });
         });
 
-        document.getElementById("tpInner").innerHTML = html || `<div class="empty-state">表示できるコンテンツがありません</div>`;
+        document.getElementById("tpInner").innerHTML = html || `<div class="empty-state">カンペに表示するチェック済みの項目がありません</div>`;
         document.getElementById("tpFontLabel").textContent = tpFontSize + "px";
       }
 
