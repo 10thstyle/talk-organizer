@@ -1482,9 +1482,19 @@
       padding: 10px 14px;
       font-size: 20px;
       font-weight: 700;
+      line-height: 1.4;
       color: var(--text);
       outline: none;
       transition: border-color var(--transition);
+    }
+
+    textarea.auto-grow {
+      resize: none;
+      overflow: hidden;
+      min-height: 0;
+      display: block;
+      word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
     .title-input:focus,
@@ -1707,6 +1717,8 @@
       padding: 6px 10px;
       font-size: 14px;
       font-weight: 700;
+      line-height: 1.45;
+      color: var(--text);
       outline: none;
     }
 
@@ -1814,6 +1826,8 @@
       padding: 6px 10px;
       font-size: 13px;
       font-weight: 700;
+      line-height: 1.45;
+      color: var(--text);
       outline: none;
     }
 
@@ -1913,7 +1927,7 @@
 
     .bullet-row {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 6px;
     }
 
@@ -1925,6 +1939,7 @@
       text-align: center;
       flex-shrink: 0;
       font-weight: 900;
+      margin-top: 9px;
     }
 
     .bullet-check {
@@ -1933,16 +1948,19 @@
       accent-color: var(--accent);
       cursor: pointer;
       flex-shrink: 0;
-      margin: 0 2px;
+      margin: 9px 2px 0;
     }
 
     .bullet-input {
       flex: 1;
+      min-width: 0;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 6px 10px;
       font-size: 13px;
+      line-height: 1.5;
+      color: var(--text);
       outline: none;
       transition: opacity var(--transition), border-color var(--transition);
     }
@@ -1961,6 +1979,7 @@
       align-items: center;
       gap: 2px;
       flex-shrink: 0;
+      margin-top: 2px;
     }
 
     .talk-footer {
@@ -2495,6 +2514,172 @@
 
       .topbar {
         padding: 10px 14px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 8px 12px;
+        gap: 8px;
+      }
+
+      .summary-pills {
+        display: none;
+      }
+
+      .editor {
+        padding: 12px 10px 76px;
+      }
+
+      .content-header-card {
+        padding: 14px 12px;
+      }
+
+      .content-header-top {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+
+      .content-header-controls {
+        width: 100%;
+        justify-content: flex-start;
+      }
+
+      .title-input {
+        font-size: 16px;
+        padding: 9px 11px;
+        line-height: 1.45;
+      }
+
+      .block-header {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .block-title-input {
+        flex: 1 1 calc(100% - 42px);
+        min-width: 0;
+        font-size: 14px;
+      }
+
+      .block-body {
+        padding: 10px;
+        gap: 10px;
+      }
+
+      .talk-card {
+        padding: 10px;
+      }
+
+      .talk-header {
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .talk-title-input {
+        flex: 1 1 100%;
+        min-width: 0;
+        order: 2;
+        font-size: 14px;
+      }
+
+      .talk-controls {
+        margin-left: auto;
+      }
+
+      .bullet-list {
+        gap: 8px;
+      }
+
+      .bullet-row {
+        gap: 5px;
+      }
+
+      .bullet-check {
+        width: 18px;
+        height: 18px;
+        margin-top: 8px;
+      }
+
+      .bullet-input {
+        font-size: 14px;
+        line-height: 1.55;
+        padding: 7px 9px;
+      }
+
+      .bullet-actions {
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 0;
+      }
+
+      .bullet-actions .btn-icon {
+        width: 24px;
+        height: 22px;
+        padding: 0;
+        font-size: 11px;
+      }
+
+      .block-footer {
+        flex-wrap: wrap;
+      }
+
+      .talk-list-card {
+        padding: 12px;
+        gap: 8px;
+      }
+
+      .modal-backdrop {
+        padding: 8px;
+      }
+
+      .modal {
+        max-height: 94vh;
+      }
+
+      .modal-header {
+        padding: 12px 14px;
+      }
+
+      .modal-body {
+        padding: 14px;
+      }
+
+      .modal-tabs {
+        padding: 8px 10px 0;
+        gap: 4px;
+      }
+
+      .tab-btn {
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+
+      .tp-topbar {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .tp-inner {
+        padding: 16px 12px 60px;
+      }
+
+      .tp-talk-card {
+        padding: 14px 16px;
+      }
+
+      .timeline {
+        padding-left: 18px;
+      }
+
+      .episode-header {
+        flex-wrap: wrap;
+      }
+
+      .episode-title-input {
+        flex: 1 1 100%;
+        min-width: 0;
       }
     }
   </style>
@@ -5196,14 +5381,13 @@
           const rowsHtml = items.map((item, idx) => `
             <div class="bullet-row">
               <span class="bullet-dot">・</span>
-              <input
-                type="text"
-                class="bullet-input"
-                value="${escapeHtml(item)}"
+              <textarea
+                rows="1"
+                class="bullet-input auto-grow"
                 placeholder="${escapeHtml(placeholder)}"
                 data-prof-bullet-key="${key}"
                 data-prof-bullet-idx="${idx}"
-              />
+              >${escapeHtml(item)}</textarea>
               <div class="bullet-actions">
                 <button type="button" class="btn-icon" title="上へ" data-move-prof-bullet="up" data-prof-bullet-key="${key}" data-prof-bullet-idx="${idx}">↑</button>
                 <button type="button" class="btn-icon" title="下へ" data-move-prof-bullet="down" data-prof-bullet-key="${key}" data-prof-bullet-idx="${idx}">↓</button>
@@ -5468,6 +5652,7 @@
             nextSearch.setSelectionRange(nextSearch.value.length, nextSearch.value.length);
           }
         });
+        requestAnimationFrame(() => autoResizeAllTextareas(editor));
       }
 
       /* =====================================================================
@@ -5513,15 +5698,14 @@
                     data-bullet-check-t="${escapeHtml(t.id)}"
                     data-bullet-check-i="${iIdx}"
                   />
-                  <input
-                    type="text"
-                    class="bullet-input ${isChecked ? "" : "is-unchecked"}"
-                    value="${escapeHtml(item)}"
+                  <textarea
+                    rows="1"
+                    class="bullet-input auto-grow ${isChecked ? "" : "is-unchecked"}"
                     placeholder="話す要点"
                     data-bullet-b="${escapeHtml(b.id)}"
                     data-bullet-t="${escapeHtml(t.id)}"
                     data-bullet-i="${iIdx}"
-                  />
+                  >${escapeHtml(item)}</textarea>
                   <div class="bullet-actions">
                     <button class="btn-icon" title="上へ" data-move-bullet="up" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}" data-i="${iIdx}">↑</button>
                     <button class="btn-icon" title="下へ" data-move-bullet="down" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}" data-i="${iIdx}">↓</button>
@@ -5543,14 +5727,13 @@
               <div class="talk-card" data-talk-card="${escapeHtml(t.id)}">
                 <div class="talk-header">
                   <span class="talk-badge">コンテンツ ${tIdx + 1}</span>
-                  <input
-                    type="text"
-                    class="talk-title-input"
-                    value="${escapeHtml(t.title)}"
+                  <textarea
+                    rows="1"
+                    class="talk-title-input auto-grow"
                     placeholder="コンテンツの見出しを入力"
                     data-talk-title="${escapeHtml(t.id)}"
                     data-block-id="${escapeHtml(b.id)}"
-                  />
+                  >${escapeHtml(t.title)}</textarea>
                   <button
                     type="button"
                     class="btn-save-tpl"
@@ -5589,14 +5772,13 @@
             <section class="block-card" data-block-card="${escapeHtml(b.id)}">
               <div class="block-header">
                 <span class="block-index">${bIdx + 1}</span>
-                <input
-                  type="text"
-                  class="block-title-input"
-                  value="${escapeHtml(b.title)}"
+                <textarea
+                  rows="1"
+                  class="block-title-input auto-grow"
                   placeholder="ブロック名"
                   data-block-field="title"
                   data-block-id="${escapeHtml(b.id)}"
-                />
+                >${escapeHtml(b.title)}</textarea>
                 <div class="seconds-wrap">
                   <input
                     type="number"
@@ -5667,7 +5849,7 @@
                 <button type="button" class="btn btn-xs btn-primary" id="btnStartTeleprompter">▶ カンペモード</button>
               </div>
             </div>
-            <input id="contentTitleInput" class="title-input" type="text" value="${escapeHtml(content.title)}" placeholder="例：4時起きを辞めたら失うもの" />
+            <textarea id="contentTitleInput" rows="1" class="title-input auto-grow" placeholder="例：4時起きを辞めたら失うもの">${escapeHtml(content.title)}</textarea>
             <div class="meta-grid">
               <div class="meta-field">
                 <div class="field-label-row">
@@ -5922,12 +6104,37 @@
         });
 
         document.getElementById("btnOpenBlockTpl").addEventListener("click", openBlockTplModal);
+        requestAnimationFrame(() => autoResizeAllTextareas(editor));
       }
+
+      function autoResizeElement(el) {
+        if (!el || el.tagName !== "TEXTAREA") return;
+        el.style.height = "auto";
+        if (el.scrollHeight > 0) {
+          el.style.height = el.scrollHeight + "px";
+        }
+      }
+
+      function autoResizeAllTextareas(root = document) {
+        if (!root || !root.querySelectorAll) return;
+        root.querySelectorAll("textarea.auto-grow").forEach(autoResizeElement);
+      }
+
+      document.addEventListener("input", (e) => {
+        if (e.target && e.target.classList && e.target.classList.contains("auto-grow")) {
+          autoResizeElement(e.target);
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        autoResizeAllTextareas(document);
+      });
 
       function renderAll() {
         renderSidebar();
         renderSummary();
         renderEditor();
+        requestAnimationFrame(() => autoResizeAllTextareas(document.getElementById("editor")));
       }
 
       /* =====================================================================
@@ -6206,9 +6413,10 @@
         }
       });
 
-      // Enter key on bullet item (Profile bullet sections only; Talk Editor bullet add is disabled)
+      // Enter key handling inside editor textareas
       editorEl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && e.target.classList.contains("bullet-input") && !e.isComposing && activeView === "profile") {
+        if (e.key !== "Enter" || e.isComposing) return;
+        if (e.target.classList.contains("bullet-input") && activeView === "profile") {
           e.preventDefault();
           const profKey = e.target.getAttribute("data-prof-bullet-key");
           if (!profKey) return;
@@ -6219,6 +6427,17 @@
           renderProfilePage();
           const next = editorEl.querySelector(`.bullet-input[data-prof-bullet-key="${profKey}"][data-prof-bullet-idx="${idx + 1}"]`);
           if (next) next.focus();
+          return;
+        }
+        if (
+          !e.shiftKey &&
+          e.target.tagName === "TEXTAREA" &&
+          (e.target.id === "contentTitleInput" ||
+            e.target.classList.contains("block-title-input") ||
+            e.target.classList.contains("talk-title-input") ||
+            e.target.classList.contains("bullet-input"))
+        ) {
+          e.preventDefault();
         }
       });
 
@@ -6549,7 +6768,10 @@
       let reopenScriptAfterManageClose = false;
 
       function openModal(id) {
-        document.getElementById(id).classList.add("open");
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add("open");
+        requestAnimationFrame(() => autoResizeAllTextareas(el));
       }
       function closeModal(id) {
         if (id === "modalCreateWizard") stopWizardGeneration();
@@ -8346,13 +8568,12 @@
           const draftBulletsHtml = manageTalkDraft.items.map((item, idx) => `
             <div class="bullet-row">
               <span class="bullet-dot">・</span>
-              <input
-                type="text"
-                class="bullet-input"
-                value="${escapeHtml(item)}"
+              <textarea
+                rows="1"
+                class="bullet-input auto-grow"
                 placeholder="話す要点（Enterで次の行を追加）"
                 data-mt-item-idx="${idx}"
-              />
+              >${escapeHtml(item)}</textarea>
               <div class="bullet-actions">
                 <button type="button" class="btn-icon" title="上へ" data-move-mt-item="up" data-mt-item-idx="${idx}">↑</button>
                 <button type="button" class="btn-icon" title="下へ" data-move-mt-item="down" data-mt-item-idx="${idx}">↓</button>
@@ -8550,6 +8771,7 @@
             </div>
           `;
         }
+        requestAnimationFrame(() => autoResizeAllTextareas(body));
       }
 
       document.querySelectorAll("#manageTabs .tab-btn").forEach((btn) => {
@@ -10442,13 +10664,12 @@
         const extraRowsHtml = content.scriptOneOffRules.map((rule) => `
           <div class="bullet-row">
             <span class="bullet-dot">・</span>
-            <input
-              type="text"
-              class="bullet-input"
-              value="${escapeHtml(rule.text || "")}"
+            <textarea
+              rows="1"
+              class="bullet-input auto-grow"
               placeholder="追加の指示を入力（Enterで次の行を追加）"
               data-srule-input-extra="${escapeHtml(rule.id)}"
-            />
+            >${escapeHtml(rule.text || "")}</textarea>
             <span class="tpl-tag" style="flex-shrink:0;">追加</span>
             <div class="bullet-actions">
               <button type="button" class="btn-icon btn-danger" title="削除" data-del-srule-extra="${escapeHtml(rule.id)}">×</button>
@@ -10639,7 +10860,7 @@
             content.scriptOneOffRules.splice(idx >= 0 ? idx + 1 : content.scriptOneOffRules.length, 0, newItem);
             saveState();
             renderScriptModal();
-            const nextInp = document.querySelector(`#scriptRulesList input[data-srule-input-extra="${newItem.id}"]`);
+            const nextInp = document.querySelector(`#scriptRulesList [data-srule-input-extra="${newItem.id}"]`);
             if (nextInp) nextInp.focus();
           });
 
@@ -10690,10 +10911,11 @@
             content.scriptOneOffRules.push(newItem);
             saveState();
             renderScriptModal();
-            const inp = document.querySelector(`#scriptRulesList input[data-srule-input-extra="${newItem.id}"]`);
+            const inp = document.querySelector(`#scriptRulesList [data-srule-input-extra="${newItem.id}"]`);
             if (inp) inp.focus();
           });
         }
+        requestAnimationFrame(() => autoResizeAllTextareas(body));
 
         const openRuleManageBtn = document.getElementById("btnOpenScriptRuleTplManage");
         if (openRuleManageBtn) {
