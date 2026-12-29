@@ -1518,7 +1518,8 @@
       min-width: 0;
     }
 
-    .combo-field .textarea {
+    .combo-field .textarea,
+    .combo-field .input {
       padding-right: 36px;
       width: 100%;
     }
@@ -2620,6 +2621,7 @@
         <button class="tab-btn active" data-tab="content">フロー</button>
         <button class="tab-btn" data-tab="block">ブロック</button>
         <button class="tab-btn" data-tab="talk">コンテンツ</button>
+        <button class="tab-btn" data-tab="punchline">パンチライン</button>
         <button class="tab-btn" data-tab="target">ターゲット</button>
         <button class="tab-btn" data-tab="goal">ゴール</button>
         <button class="tab-btn" data-tab="scriptRule">スクリプト</button>
@@ -2641,6 +2643,7 @@
         <button class="tab-btn" data-trash-tab="contentTemplates">フロー</button>
         <button class="tab-btn" data-trash-tab="blockTemplates">ブロック</button>
         <button class="tab-btn" data-trash-tab="talkTemplates">コンテンツ</button>
+        <button class="tab-btn" data-trash-tab="punchlineTemplates">パンチライン</button>
         <button class="tab-btn" data-trash-tab="targetTemplates">ターゲット</button>
         <button class="tab-btn" data-trash-tab="goalTemplates">ゴール</button>
         <button class="tab-btn" data-trash-tab="scriptRuleTemplates">スクリプト</button>
@@ -3633,6 +3636,12 @@
         }
       ];
 
+      const DEFAULT_PUNCHLINE_TEMPLATES = [
+        { id: "pl_1", text: "早起きは気合ではなく前夜の設計で9割決まる" },
+        { id: "pl_2", text: "早起きを辞めることは、自分の人生の主導権を手放すこと" },
+        { id: "pl_3", text: "完璧主義を捨てて、まず15分前倒しから再開する" }
+      ];
+
       const DEFAULT_TARGET_TEMPLATES = [
         { id: "tgt_1", text: "三日坊主で悩む30代会社員" },
         { id: "tgt_2", text: "早起きをサボりがちな過去の自分" },
@@ -3886,6 +3895,7 @@
       let editingContentTplBlocks = [];
       let editingBlockTplId = null;
       let editingTalkTplId = null;
+      let editingPunchlineTplId = null;
       let editingTargetTplId = null;
       let editingGoalTplId = null;
       let editingScriptRuleTplId = null;
@@ -4617,6 +4627,12 @@
         ].join("");
       }
 
+      function isPunchlineTextNew(text) {
+        const t = String(text || "").trim();
+        if (!t) return false;
+        return !(state.punchlineTemplates || []).some((tpl) => String(tpl.text || "").trim() === t);
+      }
+
       function isTargetTextNew(text) {
         const t = String(text || "").trim();
         if (!t) return false;
@@ -4631,13 +4647,12 @@
 
       function saveSimpleTextTemplate(kind, rawText) {
         const cleanText = String(rawText || "").trim();
-        const isTarget = kind === "target";
-        const kindLabel = isTarget ? "ターゲット" : "ゴール";
+        const kindLabel = kind === "punchline" ? "パンチライン" : (kind === "target" ? "ターゲット" : "ゴール");
         if (!cleanText) {
           showToast(`${kindLabel}を入力してください`);
           return { saved: false, existed: false };
         }
-        const listKey = isTarget ? "targetTemplates" : "goalTemplates";
+        const listKey = kind === "punchline" ? "punchlineTemplates" : (kind === "target" ? "targetTemplates" : "goalTemplates");
         if (!Array.isArray(state[listKey])) state[listKey] = [];
         const existing = state[listKey].find((tpl) => String(tpl.text || "").trim() === cleanText);
         if (existing) {
@@ -4666,6 +4681,7 @@
           contentTemplates: [],
           blockTemplates: [],
           talkTemplates: [],
+          punchlineTemplates: [],
           targetTemplates: [],
           goalTemplates: [],
           scriptRuleTemplates: [],
@@ -4682,6 +4698,7 @@
           contentTemplates: Array.isArray(raw.contentTemplates) ? raw.contentTemplates : [],
           blockTemplates: Array.isArray(raw.blockTemplates) ? raw.blockTemplates : [],
           talkTemplates: Array.isArray(raw.talkTemplates) ? raw.talkTemplates : [],
+          punchlineTemplates: Array.isArray(raw.punchlineTemplates) ? raw.punchlineTemplates : [],
           targetTemplates: Array.isArray(raw.targetTemplates) ? raw.targetTemplates : [],
           goalTemplates: Array.isArray(raw.goalTemplates) ? raw.goalTemplates : [],
           scriptRuleTemplates: Array.isArray(raw.scriptRuleTemplates) ? raw.scriptRuleTemplates : [],
@@ -4696,6 +4713,7 @@
           (tr.contentTemplates || []).length +
           (tr.blockTemplates || []).length +
           (tr.talkTemplates || []).length +
+          (tr.punchlineTemplates || []).length +
           (tr.targetTemplates || []).length +
           (tr.goalTemplates || []).length +
           (tr.scriptRuleTemplates || []).length +
@@ -4801,6 +4819,11 @@
                   : clone(DEFAULT_TALK_TEMPLATES),
                 blockTemplates
               );
+              const punchlineTemplates = normalizeSimpleTextTemplates(
+                Array.isArray(parsed.punchlineTemplates) && (parsed.punchlineTemplates.length || trash.punchlineTemplates.length)
+                  ? parsed.punchlineTemplates
+                  : clone(DEFAULT_PUNCHLINE_TEMPLATES)
+              );
               const targetTemplates = normalizeSimpleTextTemplates(
                 Array.isArray(parsed.targetTemplates) && (parsed.targetTemplates.length || trash.targetTemplates.length)
                   ? parsed.targetTemplates
@@ -4841,6 +4864,7 @@
                 contentTemplates,
                 blockTemplates,
                 talkTemplates,
+                punchlineTemplates,
                 targetTemplates,
                 goalTemplates,
                 scriptRuleTemplates,
@@ -4874,6 +4898,7 @@
           contentTemplates: normalizeContentTemplates(rawDefaultContents, defaultBlocks),
           blockTemplates: defaultBlocks,
           talkTemplates: clone(DEFAULT_TALK_TEMPLATES),
+          punchlineTemplates: clone(DEFAULT_PUNCHLINE_TEMPLATES),
           targetTemplates: clone(DEFAULT_TARGET_TEMPLATES),
           goalTemplates: clone(DEFAULT_GOAL_TEMPLATES),
           scriptRuleTemplates: [],
@@ -5647,8 +5672,18 @@
               <div class="meta-field">
                 <div class="field-label-row">
                   <label class="field-label" for="contentPunchlineInput">パンチライン</label>
+                  <button
+                    type="button"
+                    class="btn-save-tpl ${isPunchlineTextNew(content.punchline) ? "is-new" : ""}"
+                    id="btnSavePunchlineTpl"
+                    title="入力中のパンチラインをテンプレに保存"
+                  >★ テンプレ保存</button>
                 </div>
-                <textarea id="contentPunchlineInput" class="textarea" placeholder="この動画で一番伝えたい核の一言">${escapeHtml(content.punchline || "")}</textarea>
+                <div class="combo-field" id="punchlineComboField">
+                  <textarea id="contentPunchlineInput" class="textarea" placeholder="テンプレから選ぶ、または自由に入力">${escapeHtml(content.punchline || "")}</textarea>
+                  <button type="button" class="combo-toggle-btn" id="btnTogglePunchlineCombo" title="パンチラインテンプレから選ぶ" aria-label="パンチラインテンプレから選ぶ">▾</button>
+                  <div class="combo-dropdown" id="punchlineComboDropdown" role="listbox"></div>
+                </div>
               </div>
               <div class="meta-field">
                 <div class="field-label-row">
@@ -5762,9 +5797,16 @@
           const saveBtnEl = document.getElementById(saveBtnId);
           if (!fieldEl || !inputEl || !toggleEl || !dropdownEl) return;
 
-          const isTarget = kind === "target";
-          const getList = () => (isTarget ? (state.targetTemplates || []) : (state.goalTemplates || []));
-          const isNewFn = (val) => (isTarget ? isTargetTextNew(val) : isGoalTextNew(val));
+          const getList = () => (
+            kind === "punchline"
+              ? (state.punchlineTemplates || [])
+              : (kind === "target" ? (state.targetTemplates || []) : (state.goalTemplates || []))
+          );
+          const isNewFn = (val) => (
+            kind === "punchline"
+              ? isPunchlineTextNew(val)
+              : (kind === "target" ? isTargetTextNew(val) : isGoalTextNew(val))
+          );
 
           const updateSaveBtnState = () => {
             if (saveBtnEl) {
@@ -5809,6 +5851,7 @@
           inputEl.addEventListener("input", (e) => {
             content[kind] = e.target.value;
             saveState();
+            if (kind === "punchline") renderSidebar();
             updateSaveBtnState();
             closeDropdown();
           });
@@ -5822,6 +5865,7 @@
               content[kind] = tpl.text;
               inputEl.value = tpl.text;
               saveState();
+              if (kind === "punchline") renderSidebar();
               updateSaveBtnState();
             }
             closeDropdown();
@@ -5839,6 +5883,14 @@
         };
 
         wireMetaCombobox({
+          kind: "punchline",
+          fieldId: "punchlineComboField",
+          inputId: "contentPunchlineInput",
+          toggleId: "btnTogglePunchlineCombo",
+          dropdownId: "punchlineComboDropdown",
+          saveBtnId: "btnSavePunchlineTpl"
+        });
+        wireMetaCombobox({
           kind: "target",
           fieldId: "targetComboField",
           inputId: "contentTargetInput",
@@ -5853,12 +5905,6 @@
           toggleId: "btnToggleGoalCombo",
           dropdownId: "goalComboDropdown",
           saveBtnId: "btnSaveGoalTpl"
-        });
-
-        document.getElementById("contentPunchlineInput").addEventListener("input", (e) => {
-          content.punchline = e.target.value;
-          saveState();
-          renderSidebar();
         });
 
         document.getElementById("btnAddBlankBlock").addEventListener("click", () => {
@@ -6905,38 +6951,52 @@
                 <input id="wizTitleInput" class="title-input" type="text" value="${escapeHtml(wizState.title)}" placeholder="例：4時起きを3年続けて人生が変わった理由" />
               </div>
               <div>
-                <label class="field-label" for="wizPunchlineInput">パンチライン</label>
-                <input id="wizPunchlineInput" class="input" type="text" value="${escapeHtml(wizState.punchline)}" placeholder="例：早起きは気合じゃなく、夜の設計図で9割決まる。" />
+                <div class="field-label-row">
+                  <label class="field-label" for="wizPunchlineInput">パンチライン</label>
+                  <button
+                    type="button"
+                    class="btn-save-tpl ${isPunchlineTextNew(wizState.punchline) ? "is-new" : ""}"
+                    id="btnWizSavePunchlineTpl"
+                    title="入力中のパンチラインをテンプレに保存"
+                  >★ テンプレ保存</button>
+                </div>
+                <div class="combo-field" id="wizPunchlineComboField">
+                  <input id="wizPunchlineInput" class="input" type="text" value="${escapeHtml(wizState.punchline)}" placeholder="テンプレから選ぶ、または自由に入力" />
+                  <button type="button" class="combo-toggle-btn" id="btnWizTogglePunchlineCombo" title="パンチラインテンプレから選ぶ" aria-label="パンチラインテンプレから選ぶ">▾</button>
+                  <div class="combo-dropdown" id="wizPunchlineComboDropdown" role="listbox"></div>
+                </div>
               </div>
               <div>
                 <div class="field-label-row">
-                  <div class="field-label-inline">
-                    <label class="field-label" for="wizTargetInput">ターゲット</label>
-                    <select id="wizTargetTplSelect" class="select field-tpl-select" aria-label="ターゲットテンプレから選択">${buildSimpleTextTplOptionsHtml(state.targetTemplates, "テンプレから選ぶ")}</select>
-                  </div>
+                  <label class="field-label" for="wizTargetInput">ターゲット</label>
                   <button
                     type="button"
-                    class="btn-save-tpl"
-                    id="btnWizEditTargetTpl"
-                    title="ターゲットのテンプレ編集画面を開く"
-                  >⚙ テンプレ編集</button>
+                    class="btn-save-tpl ${isTargetTextNew(wizState.target) ? "is-new" : ""}"
+                    id="btnWizSaveTargetTpl"
+                    title="入力中のターゲットをテンプレに保存"
+                  >★ テンプレ保存</button>
                 </div>
-                <input id="wizTargetInput" class="input" type="text" value="${escapeHtml(wizState.target)}" placeholder="例：三日坊主で悩む30代会社員" />
+                <div class="combo-field" id="wizTargetComboField">
+                  <input id="wizTargetInput" class="input" type="text" value="${escapeHtml(wizState.target)}" placeholder="テンプレから選ぶ、または自由に入力" />
+                  <button type="button" class="combo-toggle-btn" id="btnWizToggleTargetCombo" title="ターゲットテンプレから選ぶ" aria-label="ターゲットテンプレから選ぶ">▾</button>
+                  <div class="combo-dropdown" id="wizTargetComboDropdown" role="listbox"></div>
+                </div>
               </div>
               <div>
                 <div class="field-label-row">
-                  <div class="field-label-inline">
-                    <label class="field-label" for="wizGoalInput">ゴール</label>
-                    <select id="wizGoalTplSelect" class="select field-tpl-select" aria-label="ゴールテンプレから選択">${buildSimpleTextTplOptionsHtml(state.goalTemplates, "テンプレから選ぶ")}</select>
-                  </div>
+                  <label class="field-label" for="wizGoalInput">ゴール</label>
                   <button
                     type="button"
-                    class="btn-save-tpl"
-                    id="btnWizEditGoalTpl"
-                    title="ゴールのテンプレ編集画面を開く"
-                  >⚙ テンプレ編集</button>
+                    class="btn-save-tpl ${isGoalTextNew(wizState.goal) ? "is-new" : ""}"
+                    id="btnWizSaveGoalTpl"
+                    title="入力中のゴールをテンプレに保存"
+                  >★ テンプレ保存</button>
                 </div>
-                <input id="wizGoalInput" class="input" type="text" value="${escapeHtml(wizState.goal)}" placeholder="例：今夜の1アクションを決める" />
+                <div class="combo-field" id="wizGoalComboField">
+                  <input id="wizGoalInput" class="input" type="text" value="${escapeHtml(wizState.goal)}" placeholder="テンプレから選ぶ、または自由に入力" />
+                  <button type="button" class="combo-toggle-btn" id="btnWizToggleGoalCombo" title="ゴールテンプレから選ぶ" aria-label="ゴールテンプレから選ぶ">▾</button>
+                  <div class="combo-dropdown" id="wizGoalComboDropdown" role="listbox"></div>
+                </div>
               </div>
               <div>
                 <label class="field-label" for="wizMemoInput">補足メモ・盛り込みたい話（任意 / AI生成に反映）</label>
@@ -6956,10 +7016,6 @@
           const targetInput = document.getElementById("wizTargetInput");
           const goalInput = document.getElementById("wizGoalInput");
           const memoInput = document.getElementById("wizMemoInput");
-          const wizTargetTplSelect = document.getElementById("wizTargetTplSelect");
-          const wizEditTargetBtn = document.getElementById("btnWizEditTargetTpl");
-          const wizGoalTplSelect = document.getElementById("wizGoalTplSelect");
-          const wizEditGoalBtn = document.getElementById("btnWizEditGoalTpl");
           const syncStep1Values = () => {
             wizState.title = titleInput.value;
             wizState.punchline = punchInput.value;
@@ -6973,42 +7029,108 @@
             el.addEventListener("change", syncStep1Values);
             el.addEventListener("compositionend", syncStep1Values);
           });
-          if (wizTargetTplSelect) {
-            wizTargetTplSelect.addEventListener("change", (e) => {
-              const tplId = e.target.value;
-              if (!tplId) return;
-              const tpl = (state.targetTemplates || []).find((x) => x.id === tplId);
-              if (tpl) {
-                targetInput.value = tpl.text;
-                syncStep1Values();
+
+          const wireWizCombobox = ({ kind, fieldId, inputId, toggleId, dropdownId, saveBtnId }) => {
+            const fieldEl = document.getElementById(fieldId);
+            const inputEl = document.getElementById(inputId);
+            const toggleEl = document.getElementById(toggleId);
+            const dropdownEl = document.getElementById(dropdownId);
+            const saveBtnEl = document.getElementById(saveBtnId);
+            if (!fieldEl || !inputEl || !toggleEl || !dropdownEl) return;
+
+            const getList = () => (
+              kind === "punchline"
+                ? (state.punchlineTemplates || [])
+                : (kind === "target" ? (state.targetTemplates || []) : (state.goalTemplates || []))
+            );
+            const isNewFn = (val) => (
+              kind === "punchline"
+                ? isPunchlineTextNew(val)
+                : (kind === "target" ? isTargetTextNew(val) : isGoalTextNew(val))
+            );
+            const updateSaveBtn = () => {
+              if (saveBtnEl) saveBtnEl.classList.toggle("is-new", isNewFn(inputEl.value));
+            };
+            const renderOpts = () => {
+              const list = getList();
+              const curVal = String(inputEl.value || "").trim();
+              if (!list.length) {
+                dropdownEl.innerHTML = `<div class="combo-empty">テンプレがありません（入力後「★ テンプレ保存」で登録できます）</div>`;
+                return;
               }
-              e.target.value = "";
+              dropdownEl.innerHTML = list.map((tpl) => {
+                const selected = String(tpl.text || "").trim() === curVal;
+                return `<button type="button" class="combo-option ${selected ? "is-selected" : ""}" role="option" data-combo-tpl-id="${escapeHtml(tpl.id)}">${escapeHtml(tpl.text)}</button>`;
+              }).join("");
+            };
+            const openDd = () => {
+              document.querySelectorAll(".combo-field.open").forEach((el) => {
+                if (el !== fieldEl) el.classList.remove("open");
+              });
+              renderOpts();
+              fieldEl.classList.add("open");
+            };
+            const closeDd = () => fieldEl.classList.remove("open");
+
+            toggleEl.addEventListener("click", (e) => {
+              e.stopPropagation();
+              if (fieldEl.classList.contains("open")) closeDd();
+              else openDd();
             });
-          }
-          if (wizEditTargetBtn) {
-            wizEditTargetBtn.addEventListener("click", () => {
-              syncStep1Values();
-              openSimpleTextTemplateEditor("target", wizState.target, { source: "wizard" });
+            inputEl.addEventListener("focus", () => {
+              if (!String(inputEl.value || "").trim() && getList().length) openDd();
             });
-          }
-          if (wizGoalTplSelect) {
-            wizGoalTplSelect.addEventListener("change", (e) => {
-              const tplId = e.target.value;
-              if (!tplId) return;
-              const tpl = (state.goalTemplates || []).find((x) => x.id === tplId);
+            inputEl.addEventListener("input", () => {
+              updateSaveBtn();
+              closeDd();
+            });
+            dropdownEl.addEventListener("click", (e) => {
+              const opt = e.target.closest("[data-combo-tpl-id]");
+              if (!opt) return;
+              const tpl = getList().find((x) => x.id === opt.getAttribute("data-combo-tpl-id"));
               if (tpl) {
-                goalInput.value = tpl.text;
+                inputEl.value = tpl.text;
                 syncStep1Values();
+                updateSaveBtn();
               }
-              e.target.value = "";
+              closeDd();
             });
-          }
-          if (wizEditGoalBtn) {
-            wizEditGoalBtn.addEventListener("click", () => {
-              syncStep1Values();
-              openSimpleTextTemplateEditor("goal", wizState.goal, { source: "wizard" });
-            });
-          }
+            if (saveBtnEl) {
+              saveBtnEl.addEventListener("click", () => {
+                syncStep1Values();
+                const res = saveSimpleTextTemplate(kind, inputEl.value);
+                if (res && res.saved) {
+                  updateSaveBtn();
+                  if (fieldEl.classList.contains("open")) renderOpts();
+                }
+              });
+            }
+          };
+
+          wireWizCombobox({
+            kind: "punchline",
+            fieldId: "wizPunchlineComboField",
+            inputId: "wizPunchlineInput",
+            toggleId: "btnWizTogglePunchlineCombo",
+            dropdownId: "wizPunchlineComboDropdown",
+            saveBtnId: "btnWizSavePunchlineTpl"
+          });
+          wireWizCombobox({
+            kind: "target",
+            fieldId: "wizTargetComboField",
+            inputId: "wizTargetInput",
+            toggleId: "btnWizToggleTargetCombo",
+            dropdownId: "wizTargetComboDropdown",
+            saveBtnId: "btnWizSaveTargetTpl"
+          });
+          wireWizCombobox({
+            kind: "goal",
+            fieldId: "wizGoalComboField",
+            inputId: "wizGoalInput",
+            toggleId: "btnWizToggleGoalCombo",
+            dropdownId: "wizGoalComboDropdown",
+            saveBtnId: "btnWizSaveGoalTpl"
+          });
           titleInput.addEventListener("keydown", (e) => {
             if (e.key === "Enter" && !e.isComposing) {
               e.preventDefault();
@@ -7920,6 +8042,7 @@
       let manageContentDraft = null;
       let manageBlockDraft = null;
       let manageTalkDraft = null;
+      let managePunchlineDraft = null;
       let manageTargetDraft = null;
       let manageGoalDraft = null;
       let manageScriptRuleDraft = null;
@@ -7961,6 +8084,8 @@
         editingTalkTplId = null;
         manageTalkDraft = null;
         manageTalkSourceRef = null;
+        editingPunchlineTplId = null;
+        managePunchlineDraft = null;
         editingTargetTplId = null;
         manageTargetDraft = null;
         editingGoalTplId = null;
@@ -8019,13 +8144,17 @@
       }
 
       function syncSimpleTextDraftFromDom(kind) {
-        const draft = kind === "target"
-          ? manageTargetDraft
-          : (kind === "goal" ? manageGoalDraft : manageScriptRuleDraft);
+        const draft = kind === "punchline"
+          ? managePunchlineDraft
+          : (kind === "target"
+            ? manageTargetDraft
+            : (kind === "goal" ? manageGoalDraft : manageScriptRuleDraft));
         if (!draft) return;
-        const elId = kind === "target"
-          ? "mTargetText"
-          : (kind === "goal" ? "mGoalText" : "mScriptRuleText");
+        const elId = kind === "punchline"
+          ? "mPunchlineText"
+          : (kind === "target"
+            ? "mTargetText"
+            : (kind === "goal" ? "mGoalText" : "mScriptRuleText"));
         const textEl = document.getElementById(elId);
         if (textEl) draft.text = textEl.value;
       }
@@ -8276,6 +8405,33 @@
                   </div>
                 `;
               }).join("")}
+            </div>
+          `;
+        } else if (manageActiveTab === "punchline") {
+          if (!managePunchlineDraft) {
+            managePunchlineDraft = createDefaultSimpleTextDraft();
+          }
+          const isEditing = Boolean(editingPunchlineTplId);
+          const list = state.punchlineTemplates || [];
+          body.innerHTML = `
+            <div class="tpl-form ${isEditing ? "is-editing" : ""}">
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `パンチラインテンプレを編集：${escapeHtml(getSimpleTextTplDisplay(managePunchlineDraft))}` : "新しいパンチラインテンプレを追加"}</div>
+              <input id="mPunchlineText" class="input" value="${escapeHtml(managePunchlineDraft.text)}" placeholder="ラベル名（例：早起きは気合ではなく前夜の設計で9割決まる）" />
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-primary" id="btnSavePunchlineTplManage">${isEditing ? "上書き保存" : "＋ 新規保存"}</button>
+                ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
+              </div>
+            </div>
+            <div class="manage-list">
+              ${list.length ? list.map((tpl) => `
+                <div class="manage-item">
+                  <div style="min-width:0; font-weight:700; font-size:13px;">${escapeHtml(tpl.text)}</div>
+                  <div class="manage-item-actions">
+                    <button type="button" class="btn btn-xs btn-blue" data-edit-punchline-tpl="${escapeHtml(tpl.id)}">編集</button>
+                    <button type="button" class="btn btn-xs btn-danger" data-del-punchline-tpl="${escapeHtml(tpl.id)}">削除</button>
+                  </div>
+                </div>
+              `).join("") : `<div class="empty-state">パンチラインテンプレがまだありません。上のフォームまたはトーク画面の「★ テンプレ保存」から追加できます。</div>`}
             </div>
           `;
         } else if (manageActiveTab === "target") {
@@ -8769,6 +8925,44 @@
           return;
         }
 
+        // Save (Add or Overwrite) Punchline Template
+        if (e.target.id === "btnSavePunchlineTplManage") {
+          syncSimpleTextDraftFromDom("punchline");
+          const text = (managePunchlineDraft ? managePunchlineDraft.text : "").trim();
+          if (!text) return showToast("ラベル名を入力してください");
+          if (!Array.isArray(state.punchlineTemplates)) state.punchlineTemplates = [];
+
+          const duplicate = state.punchlineTemplates.find(
+            (x) => String(x.text || "").trim() === text && x.id !== editingPunchlineTplId
+          );
+          if (duplicate) {
+            if (!window.confirm(`同じ名前のパンチラインテンプレ「${text}」がすでにあります。上書きしますか？`)) {
+              return;
+            }
+            duplicate.text = text;
+            delete duplicate.label;
+            if (editingPunchlineTplId && editingPunchlineTplId !== duplicate.id) {
+              state.punchlineTemplates = state.punchlineTemplates.filter((x) => x.id !== editingPunchlineTplId);
+            }
+            showToast(`パンチラインテンプレ「${text}」を上書き保存しました`);
+          } else if (editingPunchlineTplId) {
+            const target = state.punchlineTemplates.find((x) => x.id === editingPunchlineTplId);
+            if (target) {
+              target.text = text;
+              delete target.label;
+            }
+            showToast(`パンチラインテンプレ「${text}」を上書き保存しました`);
+          } else {
+            state.punchlineTemplates.unshift({ id: uid(), text });
+            showToast(`パンチラインテンプレ「${text}」を新規保存しました`);
+          }
+          resetManageEditState();
+          saveState();
+          renderManageModal();
+          renderEditor();
+          return;
+        }
+
         // Save (Add or Overwrite) Target Template
         if (e.target.id === "btnSaveTargetTplManage" || e.target.id === "btnSaveTargetTplManageAsNew") {
           syncSimpleTextDraftFromDom("target");
@@ -8985,6 +9179,17 @@
           }
           return;
         }
+        const editPunchline = e.target.closest("[data-edit-punchline-tpl]");
+        if (editPunchline) {
+          const tpl = (state.punchlineTemplates || []).find((x) => x.id === editPunchline.getAttribute("data-edit-punchline-tpl"));
+          if (tpl) {
+            editingPunchlineTplId = tpl.id;
+            managePunchlineDraft = { text: tpl.text || tpl.label || "" };
+            renderManageModal();
+            body.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return;
+        }
         const editTarget = e.target.closest("[data-edit-target-tpl]");
         if (editTarget) {
           const tpl = (state.targetTemplates || []).find((x) => x.id === editTarget.getAttribute("data-edit-target-tpl"));
@@ -9084,6 +9289,25 @@
           }
           return;
         }
+        const delPunchline = e.target.closest("[data-del-punchline-tpl]");
+        if (delPunchline) {
+          const id = delPunchline.getAttribute("data-del-punchline-tpl");
+          const idx = (state.punchlineTemplates || []).findIndex((x) => x.id === id);
+          if (idx >= 0) {
+            const [removed] = state.punchlineTemplates.splice(idx, 1);
+            removed.deletedAt = new Date().toISOString();
+            if (!state.trash) state.trash = createDefaultTrash();
+            if (!Array.isArray(state.trash.punchlineTemplates)) state.trash.punchlineTemplates = [];
+            state.trash.punchlineTemplates.unshift(removed);
+            if (editingPunchlineTplId === id) resetManageEditState();
+            saveState();
+            renderManageModal();
+            renderSidebar();
+            renderEditor();
+            showToast(`「${getSimpleTextTplDisplay(removed) || "パンチラインテンプレ"}」をゴミ箱に移動しました`);
+          }
+          return;
+        }
         const delTarget = e.target.closest("[data-del-target-tpl]");
         if (delTarget) {
           const id = delTarget.getAttribute("data-del-target-tpl");
@@ -9168,6 +9392,7 @@
           contentTemplates: `フロー (${tr.contentTemplates.length})`,
           blockTemplates: `ブロック (${tr.blockTemplates.length})`,
           talkTemplates: `コンテンツ (${tr.talkTemplates.length})`,
+          punchlineTemplates: `パンチライン (${(tr.punchlineTemplates || []).length})`,
           targetTemplates: `ターゲット (${(tr.targetTemplates || []).length})`,
           goalTemplates: `ゴール (${(tr.goalTemplates || []).length})`,
           scriptRuleTemplates: `スクリプト (${(tr.scriptRuleTemplates || []).length})`,
@@ -9255,7 +9480,7 @@
           // If current tab is empty, auto-pick first non-empty tab for convenience
           const curArr = state.trash[trashActiveTab] || [];
           if (!curArr.length) {
-            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "targetTemplates", "goalTemplates", "scriptRuleTemplates", "toneTemplates", "episodes"]
+            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "punchlineTemplates", "targetTemplates", "goalTemplates", "scriptRuleTemplates", "toneTemplates", "episodes"]
               .find((k) => (state.trash[k] || []).length > 0);
             if (firstNonEmpty) trashActiveTab = firstNonEmpty;
           }
@@ -9321,6 +9546,13 @@
           } else if (trashActiveTab === "talkTemplates") {
             state.talkTemplates.unshift(item);
             showToast(`コンテンツテンプレ「${item.title || "無題"}」を復元しました`);
+          } else if (trashActiveTab === "punchlineTemplates") {
+            if (!Array.isArray(state.punchlineTemplates)) state.punchlineTemplates = [];
+            const [normPl] = normalizeSimpleTextTemplates([item]);
+            if (normPl) {
+              state.punchlineTemplates.unshift(normPl);
+              showToast(`パンチラインテンプレ「${getSimpleTextTplDisplay(normPl) || "無題"}」を復元しました`);
+            }
           } else if (trashActiveTab === "targetTemplates") {
             if (!Array.isArray(state.targetTemplates)) state.targetTemplates = [];
             const [normTarget] = normalizeSimpleTextTemplates([item]);
@@ -9448,6 +9680,7 @@
           contentTemplates: state.contentTemplates || [],
           blockTemplates: state.blockTemplates || [],
           talkTemplates: state.talkTemplates || [],
+          punchlineTemplates: state.punchlineTemplates || [],
           targetTemplates: state.targetTemplates || [],
           goalTemplates: state.goalTemplates || [],
           scriptRuleTemplates: state.scriptRuleTemplates || [],
@@ -9480,6 +9713,7 @@
           contentTemplates,
           blockTemplates,
           talkTemplates: Array.isArray(parsed.talkTemplates) ? normalizeTalkTemplates(parsed.talkTemplates, blockTemplates) : state.talkTemplates,
+          punchlineTemplates: Array.isArray(parsed.punchlineTemplates) ? normalizeSimpleTextTemplates(parsed.punchlineTemplates) : (state.punchlineTemplates || clone(DEFAULT_PUNCHLINE_TEMPLATES)),
           targetTemplates: Array.isArray(parsed.targetTemplates) ? normalizeSimpleTextTemplates(parsed.targetTemplates) : state.targetTemplates,
           goalTemplates: Array.isArray(parsed.goalTemplates) ? normalizeSimpleTextTemplates(parsed.goalTemplates) : state.goalTemplates,
           scriptRuleTemplates: Array.isArray(parsed.scriptRuleTemplates) ? normalizeSimpleTextTemplates(parsed.scriptRuleTemplates) : (state.scriptRuleTemplates || []),
@@ -9850,6 +10084,7 @@
           content: "contentTemplates",
           block: "blockTemplates",
           talk: "talkTemplates",
+          punchline: "punchlineTemplates",
           target: "targetTemplates",
           goal: "goalTemplates",
           scriptRule: "scriptRuleTemplates",
