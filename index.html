@@ -2450,8 +2450,8 @@
         <button class="tab-btn" data-tab="talk">コンテンツ</button>
         <button class="tab-btn" data-tab="target">ターゲット</button>
         <button class="tab-btn" data-tab="goal">ゴール</button>
-        <button class="tab-btn" data-tab="scriptRule">台本作成</button>
-        <button class="tab-btn" data-tab="tone">話し方トーン</button>
+        <button class="tab-btn" data-tab="scriptRule">スクリプト</button>
+        <button class="tab-btn" data-tab="tone">トーン</button>
       </div>
       <div class="modal-body" id="manageModalBody"></div>
     </div>
@@ -2471,8 +2471,8 @@
         <button class="tab-btn" data-trash-tab="talkTemplates">コンテンツ</button>
         <button class="tab-btn" data-trash-tab="targetTemplates">ターゲット</button>
         <button class="tab-btn" data-trash-tab="goalTemplates">ゴール</button>
-        <button class="tab-btn" data-trash-tab="scriptRuleTemplates">台本作成</button>
-        <button class="tab-btn" data-trash-tab="toneTemplates">話し方トーン</button>
+        <button class="tab-btn" data-trash-tab="scriptRuleTemplates">スクリプト</button>
+        <button class="tab-btn" data-trash-tab="toneTemplates">トーン</button>
         <button class="tab-btn" data-trash-tab="episodes">過去ログ</button>
       </div>
       <div class="modal-body" id="trashModalBody"></div>
@@ -2494,7 +2494,7 @@
   <div class="modal-backdrop" id="modalScript">
     <div class="modal" style="max-width: 820px;">
       <div class="modal-header">
-        <div class="modal-title" id="scriptModalTitle">台本作成</div>
+        <div class="modal-title" id="scriptModalTitle">スクリプト</div>
         <button class="btn-icon" data-close="modalScript">✕</button>
       </div>
       <div class="modal-body" id="scriptModalBody"></div>
@@ -5367,7 +5367,7 @@
               </div>
               <div class="content-header-controls">
                 <select id="contentTemplateTagSelect" class="select content-tpl-select" aria-label="フローテンプレのタグ">${tplOptionsHtml}</select>
-                <button type="button" class="btn btn-xs btn-blue" id="btnOpenScriptModal" title="各ブロックの台本をAIで作成・編集">台本作成</button>
+                <button type="button" class="btn btn-xs btn-blue" id="btnOpenScriptModal" title="各ブロックのスクリプトをAIで作成・編集">スクリプト</button>
                 <button type="button" class="btn btn-xs btn-primary" id="btnStartTeleprompter">▶ カンペモード</button>
               </div>
             </div>
@@ -7982,7 +7982,7 @@
           const profileNameHint = (p.realName || "").trim() || (p.name || "").trim() || "未設定";
           body.innerHTML = `
             <div class="tpl-form ${isEditing ? "is-editing" : ""}">
-              <div style="font-size:13px; font-weight:700;">${isEditing ? `台本作成ルールを編集：${escapeHtml(getSimpleTextTplDisplay(manageScriptRuleDraft))}` : "新しい台本作成の共通ルールを追加"}</div>
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `スクリプトの共通ルールを編集：${escapeHtml(getSimpleTextTplDisplay(manageScriptRuleDraft))}` : "新しいスクリプトの共通ルールを追加"}</div>
               <input id="mScriptRuleText" class="input" value="${escapeHtml(manageScriptRuleDraft.text)}" placeholder="例：冒頭の挨拶は「おはようございます、{名前}です。」にする" />
               <div class="script-rule-hint">※ <code>{名前}</code>（現在：<strong>${escapeHtml(profileNameHint)}</strong>）・<code>{活動名}</code> と書くとプロフィールの値が自動で反映されます。共通ルールの追加・編集・削除はこの画面で行えます。</div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -8000,7 +8000,7 @@
                     <button type="button" class="btn btn-xs btn-danger" data-del-srule-tpl="${escapeHtml(tpl.id)}">削除</button>
                   </div>
                 </div>
-              `).join("") : `<div class="empty-state">台本作成の共通ルールがまだありません。上のフォームから追加してください。</div>`}
+              `).join("") : `<div class="empty-state">スクリプトの共通ルールがまだありません。上のフォームから追加してください。</div>`}
             </div>
           `;
         } else {
@@ -8011,7 +8011,7 @@
           const list = state.toneTemplates || [];
           body.innerHTML = `
             <div class="tpl-form ${isEditing ? "is-editing" : ""}">
-              <div style="font-size:13px; font-weight:700;">${isEditing ? `話し方トーンを編集：${escapeHtml(manageToneDraft.label || "")}` : "新しい話し方トーンを追加"}</div>
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `トーンを編集：${escapeHtml(manageToneDraft.label || "")}` : "新しいトーンを追加"}</div>
               <input id="mToneLabel" class="input" value="${escapeHtml(manageToneDraft.label)}" placeholder="トーン名（例：自然で親しみやすい）" />
               <textarea id="mToneInstruction" class="textarea" rows="3" placeholder="AIへの話し方指示（例：カメラの前の視聴者1人に語りかけるような、自然で親しみやすい話し言葉）">${escapeHtml(manageToneDraft.instruction)}</textarea>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -8032,7 +8032,7 @@
                     <button type="button" class="btn btn-xs btn-danger" data-del-tone-tpl="${escapeHtml(tpl.id)}">削除</button>
                   </div>
                 </div>
-              `).join("") : `<div class="empty-state">話し方トーンのテンプレがまだありません。上のフォームから追加してください。</div>`}
+              `).join("") : `<div class="empty-state">トーンのテンプレがまだありません。上のフォームから追加してください。</div>`}
             </div>
           `;
         }
@@ -8502,28 +8502,28 @@
           syncSimpleTextDraftFromDom("scriptRule");
           const saveAsNew = e.target.id === "btnSaveScriptRuleTplManageAsNew";
           const text = (manageScriptRuleDraft ? manageScriptRuleDraft.text : "").trim();
-          if (!text) return showToast("台本作成のルールを入力してください");
+          if (!text) return showToast("スクリプトのルールを入力してください");
           if (!Array.isArray(state.scriptRuleTemplates)) state.scriptRuleTemplates = [];
 
           const duplicate = state.scriptRuleTemplates.find(
             (x) => String(x.text || "").trim() === text && (saveAsNew || x.id !== editingScriptRuleTplId)
           );
           if (duplicate) {
-            if (!window.confirm(`同じ台本作成ルール「${text}」がすでにあります。上書きしますか？`)) {
+            if (!window.confirm(`同じスクリプトのルール「${text}」がすでにあります。上書きしますか？`)) {
               return;
             }
             duplicate.text = text;
             if (!saveAsNew && editingScriptRuleTplId && editingScriptRuleTplId !== duplicate.id) {
               state.scriptRuleTemplates = state.scriptRuleTemplates.filter((x) => x.id !== editingScriptRuleTplId);
             }
-            showToast("台本作成ルールを上書き保存しました");
+            showToast("スクリプトのルールを上書き保存しました");
           } else if (!saveAsNew && editingScriptRuleTplId) {
             const target = state.scriptRuleTemplates.find((x) => x.id === editingScriptRuleTplId);
             if (target) target.text = text;
-            showToast("台本作成ルールを上書き保存しました");
+            showToast("スクリプトのルールを上書き保存しました");
           } else {
             state.scriptRuleTemplates.push({ id: uid(), text });
-            showToast("台本作成ルールを新規保存しました");
+            showToast("スクリプトのルールを新規保存しました");
           }
           resetManageEditState();
           saveState();
@@ -8546,7 +8546,7 @@
             (x) => String(x.label || "").trim() === label && (saveAsNew || x.id !== editingToneTplId)
           );
           if (duplicate) {
-            if (!window.confirm(`同じ名前の話し方トーン「${label}」がすでにあります。上書きしますか？`)) {
+            if (!window.confirm(`同じ名前のトーン「${label}」がすでにあります。上書きしますか？`)) {
               return;
             }
             duplicate.label = label;
@@ -8555,7 +8555,7 @@
               state.toneTemplates = state.toneTemplates.filter((x) => x.id !== editingToneTplId);
             }
             savedToneId = duplicate.id;
-            showToast(`話し方トーン「${label}」を上書き保存しました`);
+            showToast(`トーン「${label}」を上書き保存しました`);
           } else if (!saveAsNew && editingToneTplId) {
             const target = state.toneTemplates.find((x) => x.id === editingToneTplId);
             if (target) {
@@ -8563,12 +8563,12 @@
               target.instruction = instruction;
               savedToneId = target.id;
             }
-            showToast(`話し方トーン「${label}」を上書き保存しました`);
+            showToast(`トーン「${label}」を上書き保存しました`);
           } else {
             const created = { id: uid(), label, instruction };
             state.toneTemplates.push(created);
             savedToneId = created.id;
-            showToast(`話し方トーン「${label}」を新規保存しました`);
+            showToast(`トーン「${label}」を新規保存しました`);
           }
           if (savedToneId && reopenScriptAfterManageClose) {
             scriptState.tone = savedToneId;
@@ -8776,7 +8776,7 @@
             saveState();
             renderManageModal();
             if (document.getElementById("modalScript").classList.contains("open")) renderScriptModal();
-            showToast(`「${getSimpleTextTplDisplay(removed) || "台本作成ルール"}」をゴミ箱に移動しました`);
+            showToast(`「${getSimpleTextTplDisplay(removed) || "スクリプトのルール"}」をゴミ箱に移動しました`);
           }
           return;
         }
@@ -8794,7 +8794,7 @@
             saveState();
             renderManageModal();
             if (document.getElementById("modalScript").classList.contains("open")) renderScriptModal();
-            showToast(`「${removed.label || "話し方トーン"}」をゴミ箱に移動しました`);
+            showToast(`「${removed.label || "トーン"}」をゴミ箱に移動しました`);
           }
         }
       });
@@ -8812,8 +8812,8 @@
           talkTemplates: `コンテンツ (${tr.talkTemplates.length})`,
           targetTemplates: `ターゲット (${(tr.targetTemplates || []).length})`,
           goalTemplates: `ゴール (${(tr.goalTemplates || []).length})`,
-          scriptRuleTemplates: `台本作成 (${(tr.scriptRuleTemplates || []).length})`,
-          toneTemplates: `話し方トーン (${(tr.toneTemplates || []).length})`,
+          scriptRuleTemplates: `スクリプト (${(tr.scriptRuleTemplates || []).length})`,
+          toneTemplates: `トーン (${(tr.toneTemplates || []).length})`,
           episodes: `過去ログ (${(tr.episodes || []).length})`
         };
         document.querySelectorAll("#trashTabs .tab-btn").forEach((btn) => {
@@ -8860,7 +8860,7 @@
             titleHtml = escapeHtml(item.title || "無題のコンテンツ");
             subHtml = (item.items || []).map((i) => "・" + escapeHtml(i)).join(" / ");
           } else if (trashActiveTab === "toneTemplates") {
-            titleHtml = escapeHtml(item.label || "無題の話し方トーン");
+            titleHtml = escapeHtml(item.label || "無題のトーン");
             subHtml = item.instruction && item.instruction !== item.label ? escapeHtml(item.instruction) : "";
           } else if (trashActiveTab === "episodes") {
             const epDate = formatEpisodeDateLabel(item.when);
@@ -8982,14 +8982,14 @@
             const [normRule] = normalizeSimpleTextTemplates([item]);
             if (normRule) {
               state.scriptRuleTemplates.push(normRule);
-              showToast(`台本作成ルール「${getSimpleTextTplDisplay(normRule) || "無題"}」を復元しました`);
+              showToast(`スクリプトのルール「${getSimpleTextTplDisplay(normRule) || "無題"}」を復元しました`);
             }
           } else if (trashActiveTab === "toneTemplates") {
             if (!Array.isArray(state.toneTemplates)) state.toneTemplates = [];
             const [normTone] = normalizeToneTemplates([item]);
             if (normTone) {
               state.toneTemplates.push(normTone);
-              showToast(`話し方トーン「${normTone.label || "無題"}」を復元しました`);
+              showToast(`トーン「${normTone.label || "無題"}」を復元しました`);
             }
           } else if (trashActiveTab === "episodes") {
             if (!state.profile) state.profile = createDefaultProfile();
@@ -9774,7 +9774,7 @@
         const body = document.getElementById("scriptModalBody");
         if (!content || !body) return;
         const titleEl = document.getElementById("scriptModalTitle");
-        if (titleEl) titleEl.textContent = `台本作成：${content.title || "無題のトーク"}`;
+        if (titleEl) titleEl.textContent = `スクリプト：${content.title || "無題のトーク"}`;
 
         const savedKey = loadGeminiApiKey();
         const modelList = getEffectiveGeminiModels();
@@ -9791,7 +9791,7 @@
         }
         const toneOptionsHtml = toneList.length
           ? toneList.map((t) => `<option value="${escapeHtml(t.id)}" ${t.id === scriptState.tone ? "selected" : ""}>${escapeHtml(t.label)}</option>`).join("")
-          : `<option value="">（話し方トーン未登録）</option>`;
+          : `<option value="">（トーン未登録）</option>`;
 
         const blocks = content.blocks || [];
         const combinedScript = getCombinedBlockScripts(content);
@@ -9868,7 +9868,7 @@
             <div class="tpl-form">
               <div>
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
-                  <label class="field-label" for="scriptToneSelect" style="margin:0;">話し方トーン</label>
+                  <label class="field-label" for="scriptToneSelect" style="margin:0;">トーン</label>
                   <button type="button" class="btn btn-xs btn-blue" id="btnOpenToneTplManage">⚙ テンプレ編集</button>
                 </div>
                 <select id="scriptToneSelect" class="select">${toneOptionsHtml}</select>
@@ -9876,7 +9876,7 @@
 
               <div class="profile-bullet-card" style="padding:10px 12px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                  <label class="field-label" id="scriptRulesCountLabel" style="margin:0;">台本作成の指示（共通 ${commonCount}件 ／ 追加 ${extraCount}件）</label>
+                  <label class="field-label" id="scriptRulesCountLabel" style="margin:0;">スクリプトの指示（共通 ${commonCount}件 ／ 追加 ${extraCount}件）</label>
                   <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     ${hiddenCommonCount > 0 ? `<button type="button" class="btn btn-xs" id="btnRestoreCommonScriptRules" title="このトークから外した共通ルールを戻す">共通を戻す（${hiddenCommonCount}）</button>` : ""}
                     <button type="button" class="btn btn-xs" id="btnAddScriptRule">追加</button>
@@ -10019,7 +10019,7 @@
           const dSet = new Set(content.disabledCommonScriptRuleIds || []);
           const cCnt = (state.scriptRuleTemplates || []).filter((r) => String(r.text || "").trim() !== "" && !dSet.has(r.id)).length;
           const eCnt = (content.scriptOneOffRules || []).filter((r) => String(r.text || "").trim() !== "").length;
-          lbl.textContent = `台本作成の指示（共通 ${cCnt}件 ／ 追加 ${eCnt}件）`;
+          lbl.textContent = `スクリプトの指示（共通 ${cCnt}件 ／ 追加 ${eCnt}件）`;
         };
 
         const rulesListEl = document.getElementById("scriptRulesList");
@@ -10419,7 +10419,7 @@
               `;
             });
           }
-          document.getElementById("tpInner").innerHTML = html || `<div class="empty-state">まだ台本がありません。トーク画面の「台本作成」または各ブロック下の台本欄から入力してください。</div>`;
+          document.getElementById("tpInner").innerHTML = html || `<div class="empty-state">まだ台本がありません。トーク画面の「スクリプト」または各ブロック下の台本欄から入力してください。</div>`;
         } else {
           (content.blocks || []).forEach((b, bIdx) => {
             const visibleTalks = (b.talks || [])
