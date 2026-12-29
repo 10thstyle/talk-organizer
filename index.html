@@ -2803,6 +2803,12 @@
         </span>
         <span>プロフィール</span>
       </button>
+      <button type="button" class="right-drawer-item" id="btnTopArchive">
+        <span class="right-drawer-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/></svg>
+        </span>
+        <span>アーカイブ</span>
+      </button>
       <button type="button" class="right-drawer-item" id="btnOpenManage">
         <span class="right-drawer-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -2889,6 +2895,7 @@
         <button class="tab-btn" data-tab="goal">ゴール</button>
         <button class="tab-btn" data-tab="scriptRule">スクリプト</button>
         <button class="tab-btn" data-tab="tone">トーン</button>
+        <button class="tab-btn" data-tab="archiveTag">アーカイブ</button>
       </div>
       <div class="modal-body" id="manageModalBody"></div>
     </div>
@@ -2911,7 +2918,8 @@
         <button class="tab-btn" data-trash-tab="goalTemplates">ゴール</button>
         <button class="tab-btn" data-trash-tab="scriptRuleTemplates">スクリプト</button>
         <button class="tab-btn" data-trash-tab="toneTemplates">トーン</button>
-        <button class="tab-btn" data-trash-tab="episodes">過去ログ</button>
+        <button class="tab-btn" data-trash-tab="archiveTagTemplates">アーカイブタグ</button>
+        <button class="tab-btn" data-trash-tab="episodes">アーカイブ</button>
       </div>
       <div class="modal-body" id="trashModalBody"></div>
     </div>
@@ -3925,6 +3933,15 @@
         { id: "calm", label: "落ち着いた解説・丁寧め", instruction: "落ち着いて論理的かつ丁寧にわかりやすく伝える話し言葉" }
       ];
 
+      const DEFAULT_ARCHIVE_TAG_TEMPLATES = [
+        { id: "atag_1", text: "転機" },
+        { id: "atag_2", text: "失敗談" },
+        { id: "atag_3", text: "成功体験" },
+        { id: "atag_4", text: "日常・ルーティン" },
+        { id: "atag_5", text: "仕事" },
+        { id: "atag_6", text: "家族・人間関係" }
+      ];
+
       function createSampleContent() {
         return {
           id: uid(),
@@ -4163,6 +4180,7 @@
       let editingGoalTplId = null;
       let editingScriptRuleTplId = null;
       let editingToneTplId = null;
+      let editingArchiveTagTplId = null;
 
       // Teleprompter runtime state
       let tpFlatTalks = [];
@@ -4390,7 +4408,7 @@
             if (title && detail) return `- ${head}${title}：${detail}`;
             return `- ${head}${title || detail}`;
           });
-          sections.push(`■ 過去ログ（事実ベース）\n${epLines.join("\n")}`);
+          sections.push(`■ アーカイブ（事実ベース）\n${epLines.join("\n")}`);
         }
         return sections.join("\n\n");
       }
@@ -4971,6 +4989,11 @@
         return { saved: true, existed: false, tpl: newTpl };
       }
 
+      function getArchiveTagNames() {
+        const tpls = (state && Array.isArray(state.archiveTagTemplates)) ? state.archiveTagTemplates : DEFAULT_ARCHIVE_TAG_TEMPLATES;
+        return Array.from(new Set(tpls.map((t) => String(t && t.text || "").trim()).filter(Boolean)));
+      }
+
       function createDefaultTrash() {
         return {
           contents: [],
@@ -4982,6 +5005,7 @@
           goalTemplates: [],
           scriptRuleTemplates: [],
           toneTemplates: [],
+          archiveTagTemplates: [],
           episodes: []
         };
       }
@@ -4999,6 +5023,7 @@
           goalTemplates: Array.isArray(raw.goalTemplates) ? raw.goalTemplates : [],
           scriptRuleTemplates: Array.isArray(raw.scriptRuleTemplates) ? raw.scriptRuleTemplates : [],
           toneTemplates: Array.isArray(raw.toneTemplates) ? raw.toneTemplates : [],
+          archiveTagTemplates: Array.isArray(raw.archiveTagTemplates) ? raw.archiveTagTemplates : [],
           episodes: Array.isArray(raw.episodes) ? raw.episodes : []
         };
       }
@@ -5014,6 +5039,7 @@
           (tr.goalTemplates || []).length +
           (tr.scriptRuleTemplates || []).length +
           (tr.toneTemplates || []).length +
+          (tr.archiveTagTemplates || []).length +
           (tr.episodes || []).length;
       }
 
@@ -5150,6 +5176,11 @@
                   ? parsed.toneTemplates
                   : clone(DEFAULT_TONE_TEMPLATES)
               );
+              const archiveTagTemplates = normalizeSimpleTextTemplates(
+                Array.isArray(parsed.archiveTagTemplates) && (parsed.archiveTagTemplates.length || trash.archiveTagTemplates.length)
+                  ? parsed.archiveTagTemplates
+                  : clone(DEFAULT_ARCHIVE_TAG_TEMPLATES)
+              );
               const seeded = applySeedProfileEpisodesIfNeeded(profile);
               const loaded = {
                 contents,
@@ -5165,6 +5196,7 @@
                 goalTemplates,
                 scriptRuleTemplates,
                 toneTemplates,
+                archiveTagTemplates,
                 updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : ""
               };
               if (seeded) {
@@ -5199,6 +5231,7 @@
           goalTemplates: clone(DEFAULT_GOAL_TEMPLATES),
           scriptRuleTemplates: [],
           toneTemplates: clone(DEFAULT_TONE_TEMPLATES),
+          archiveTagTemplates: clone(DEFAULT_ARCHIVE_TAG_TEMPLATES),
           updatedAt: ""
         };
       }
@@ -5260,11 +5293,15 @@
         }
         const topHomeBtn = document.getElementById("btnTopHome");
         const topProfileBtn = document.getElementById("btnTopProfile");
+        const topArchiveBtn = document.getElementById("btnTopArchive");
         if (topHomeBtn) {
           topHomeBtn.classList.toggle("nav-active", activeView === "list");
         }
         if (topProfileBtn) {
           topProfileBtn.classList.toggle("nav-active", activeView === "profile");
+        }
+        if (topArchiveBtn) {
+          topArchiveBtn.classList.toggle("nav-active", activeView === "archive");
         }
       }
 
@@ -5274,8 +5311,15 @@
           const pStats = getProfileStats();
           pills.innerHTML = `
             <span class="pill pill-tpl"><strong>プロフィール</strong></span>
-            <span class="pill">過去ログ <strong>${pStats.totalEpisodes}</strong></span>
             <span class="pill">AI参照対象 <strong>${pStats.hasAny ? "有効" : "未記入"}</strong></span>
+          `;
+          return;
+        }
+        if (activeView === "archive") {
+          const pStats = getProfileStats();
+          pills.innerHTML = `
+            <span class="pill pill-tpl"><strong>アーカイブ</strong></span>
+            <span class="pill">記録 <strong>${pStats.totalEpisodes}</strong></span>
           `;
           return;
         }
@@ -5450,34 +5494,6 @@
       function renderProfilePage() {
         const editor = document.getElementById("editor");
         const p = state.profile || (state.profile = createDefaultProfile());
-        const episodes = Array.isArray(p.episodes) ? p.episodes : (p.episodes = []);
-        const presetCats = ["転機", "失敗談", "成功体験", "日常・ルーティン", "仕事", "家族・人間関係"];
-        const usedCats = Array.from(new Set(episodes.map((ep) => (ep.category || "").trim()).filter(Boolean)));
-        const hasUncategorized = episodes.some((ep) => !(ep.category || "").trim());
-        const filterCats = Array.from(new Set(["すべて", ...presetCats, ...usedCats, ...(hasUncategorized ? ["未分類"] : [])]));
-        profileFilterCats = profileFilterCats.filter((c) => c !== "すべて" && filterCats.includes(c));
-
-        const countForCat = (cat) => {
-          if (cat === "すべて") return episodes.length;
-          if (cat === "未分類") return episodes.filter((ep) => !(ep.category || "").trim()).length;
-          return episodes.filter((ep) => (ep.category || "").trim() === cat).length;
-        };
-
-        const q = (profileSearchQuery || "").trim().toLowerCase();
-        const filteredEpisodes = episodes.filter((ep) => {
-          const epCat = (ep.category || "").trim();
-          const epDateLabel = formatEpisodeDateLabel(ep.when);
-          const matchCat = profileFilterCats.length === 0
-            ? true
-            : profileFilterCats.some((sel) => (sel === "未分類" ? !epCat : epCat === sel));
-          const matchQ = !q ||
-            (ep.when || "").toLowerCase().includes(q) ||
-            epDateLabel.toLowerCase().includes(q) ||
-            epCat.toLowerCase().includes(q) ||
-            (ep.title || "").toLowerCase().includes(q) ||
-            (ep.detail || "").toLowerCase().includes(q);
-          return matchCat && matchQ;
-        });
 
         p.bio = toBulletArray(p.bio);
         p.values = toBulletArray(p.values);
@@ -5513,31 +5529,6 @@
           `;
         };
 
-        const epCardsHtml = filteredEpisodes.map((ep) => {
-          const isoDateVal = /^\d{4}-\d{2}-\d{2}$/.test((ep.when || "").trim()) ? ep.when.trim() : "";
-          return `
-            <div class="timeline-item" data-ep-card="${escapeHtml(ep.id)}">
-              <span class="timeline-dot"></span>
-              <div class="episode-card">
-                <div class="episode-header">
-                  <input type="date" class="episode-when-input" value="${escapeHtml(isoDateVal)}" aria-label="時期（日付）" data-ep-field="when" data-ep-id="${escapeHtml(ep.id)}" />
-                  <div class="combo-field episode-cat-combo" data-ep-cat-combo="${escapeHtml(ep.id)}">
-                    <input type="text" class="episode-cat-input" value="${escapeHtml(ep.category)}" placeholder="タグ（例：転機）" data-ep-field="category" data-ep-id="${escapeHtml(ep.id)}" autocomplete="off" />
-                    <button type="button" class="combo-toggle-btn" data-toggle-ep-cat="${escapeHtml(ep.id)}" title="タグ一覧から選ぶ" aria-label="タグ一覧から選ぶ">▾</button>
-                    <div class="combo-dropdown" data-ep-cat-dropdown="${escapeHtml(ep.id)}" role="listbox"></div>
-                  </div>
-                  <textarea rows="1" class="episode-title-input auto-grow" placeholder="出来事の見出し（例：初めて朝4時起きに挑戦した）" data-ep-field="title" data-ep-id="${escapeHtml(ep.id)}">${escapeHtml(ep.title)}</textarea>
-                  <div class="talk-controls">
-                    <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="episode" data-ep-id="${escapeHtml(ep.id)}">⋮⋮</button>
-                    <button type="button" class="btn-icon btn-danger" title="削除" data-del-ep="${escapeHtml(ep.id)}">✕</button>
-                  </div>
-                </div>
-                <textarea class="textarea episode-detail-textarea" rows="2" placeholder="事実・具体的な数字・当時の気持ち（例：1月の寒い週に3日連続で6時まで寝て落ち込んだが、15分前倒しに戻して立て直した）" data-ep-field="detail" data-ep-id="${escapeHtml(ep.id)}">${escapeHtml(ep.detail)}</textarea>
-              </div>
-            </div>
-          `;
-        }).join("");
-
         editor.innerHTML = `
           <div class="content-header-card">
             <div class="profile-page-head">
@@ -5550,7 +5541,7 @@
               </div>
             </div>
             <p class="profile-page-desc">
-              自分の基本情報・価値観・過去ログをここに書き溜めておくと、動画ごとの発言の矛盾を防げるほか、AI でトーク構成を作成する際の前提情報としても自動で参照されます。
+              自分の基本情報・価値観・NGラインをここに登録しておくと、動画ごとの発言の矛盾を防げるほか、AI でトークやスクリプトを作成する際の前提情報としても自動で参照されます。
             </p>
             <div class="profile-fields">
               <div class="profile-basic-grid">
@@ -5604,35 +5595,6 @@
               </div>
             </div>
           </div>
-
-          <section class="block-card">
-            <div class="block-header" style="justify-content:space-between;">
-              <div style="display:flex; align-items:center; gap:8px;">
-                <span class="block-index">年表</span>
-                <strong style="font-size:14px;">過去ログ（${episodes.length}件）</strong>
-              </div>
-              <div class="timeline-head-actions">
-                <button type="button" class="btn btn-xs" id="btnSortEpAsc" title="時期の古い順に並べ替え">↑ 古い順</button>
-                <button type="button" class="btn btn-xs" id="btnSortEpDesc" title="時期の新しい順に並べ替え">↓ 新しい順</button>
-                <button type="button" class="btn btn-xs" id="btnOpenEpisodeTrash" title="削除した過去ログを復元">ゴミ箱</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btnAddEpisode">＋ 出来事を追加</button>
-              </div>
-            </div>
-            <div class="block-body">
-              <div class="filter-bar" style="margin-bottom:0;" aria-label="過去ログのカテゴリフィルター（複数選択可）">
-                ${filterCats.map((cat) => {
-                  const cnt = countForCat(cat);
-                  const isActive = cat === "すべて" ? profileFilterCats.length === 0 : profileFilterCats.includes(cat);
-                  const prefix = (cat !== "すべて" && isActive) ? "✓ " : "";
-                  return `<button type="button" class="filter-chip ${isActive ? "active" : ""}" data-prof-filter="${escapeHtml(cat)}">${prefix}${escapeHtml(cat)}${cnt > 0 || cat === "すべて" ? ` (${cnt})` : ""}</button>`;
-                }).join("")}
-              </div>
-              <input type="text" id="profSearchInput" class="input" value="${escapeHtml(profileSearchQuery)}" placeholder="過去ログをキーワード検索（例：2023年、二度寝、冬、転職）" />
-              ${epCardsHtml
-                ? `<div class="timeline">${epCardsHtml}</div>`
-                : `<div class="empty-state" style="padding:24px 12px;">${episodes.length ? "選択中のカテゴリ・キーワードに一致する過去ログがありません。" : "まだ過去ログに記録がありません。「＋ 出来事を追加」から過去の転機や失敗談を時系列で残してみましょう。"}</div>`}
-            </div>
-          </section>
         `;
 
         document.getElementById("btnBackPage").addEventListener("click", navigateBack);
@@ -5695,7 +5657,108 @@
             renderProfilePage();
           });
         }
+        requestAnimationFrame(() => autoResizeAllTextareas(editor));
+      }
 
+      function renderArchivePage() {
+        const editor = document.getElementById("editor");
+        const p = state.profile || (state.profile = createDefaultProfile());
+        const episodes = Array.isArray(p.episodes) ? p.episodes : (p.episodes = []);
+        const tplTags = getArchiveTagNames();
+        const usedCats = Array.from(new Set(episodes.map((ep) => (ep.category || "").trim()).filter(Boolean)));
+        const hasUncategorized = episodes.some((ep) => !(ep.category || "").trim());
+        const filterCats = Array.from(new Set(["すべて", ...tplTags, ...usedCats, ...(hasUncategorized ? ["未分類"] : [])]));
+        profileFilterCats = profileFilterCats.filter((c) => c !== "すべて" && filterCats.includes(c));
+
+        const countForCat = (cat) => {
+          if (cat === "すべて") return episodes.length;
+          if (cat === "未分類") return episodes.filter((ep) => !(ep.category || "").trim()).length;
+          return episodes.filter((ep) => (ep.category || "").trim() === cat).length;
+        };
+
+        const q = (profileSearchQuery || "").trim().toLowerCase();
+        const filteredEpisodes = episodes.filter((ep) => {
+          const epCat = (ep.category || "").trim();
+          const epDateLabel = formatEpisodeDateLabel(ep.when);
+          const matchCat = profileFilterCats.length === 0
+            ? true
+            : profileFilterCats.some((sel) => (sel === "未分類" ? !epCat : epCat === sel));
+          const matchQ = !q ||
+            (ep.when || "").toLowerCase().includes(q) ||
+            epDateLabel.toLowerCase().includes(q) ||
+            epCat.toLowerCase().includes(q) ||
+            (ep.title || "").toLowerCase().includes(q) ||
+            (ep.detail || "").toLowerCase().includes(q);
+          return matchCat && matchQ;
+        });
+
+        const epCardsHtml = filteredEpisodes.map((ep) => {
+          const isoDateVal = /^\d{4}-\d{2}-\d{2}$/.test((ep.when || "").trim()) ? ep.when.trim() : "";
+          return `
+            <div class="timeline-item" data-ep-card="${escapeHtml(ep.id)}">
+              <span class="timeline-dot"></span>
+              <div class="episode-card">
+                <div class="episode-header">
+                  <input type="date" class="episode-when-input" value="${escapeHtml(isoDateVal)}" aria-label="時期（日付）" data-ep-field="when" data-ep-id="${escapeHtml(ep.id)}" />
+                  <div class="combo-field episode-cat-combo" data-ep-cat-combo="${escapeHtml(ep.id)}">
+                    <input type="text" class="episode-cat-input" value="${escapeHtml(ep.category)}" placeholder="タグ（例：転機）" data-ep-field="category" data-ep-id="${escapeHtml(ep.id)}" autocomplete="off" />
+                    <button type="button" class="combo-toggle-btn" data-toggle-ep-cat="${escapeHtml(ep.id)}" title="タグ一覧から選ぶ" aria-label="タグ一覧から選ぶ">▾</button>
+                    <div class="combo-dropdown" data-ep-cat-dropdown="${escapeHtml(ep.id)}" role="listbox"></div>
+                  </div>
+                  <textarea rows="1" class="episode-title-input auto-grow" placeholder="出来事の見出し（例：初めて朝4時起きに挑戦した）" data-ep-field="title" data-ep-id="${escapeHtml(ep.id)}">${escapeHtml(ep.title)}</textarea>
+                  <div class="talk-controls">
+                    <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="episode" data-ep-id="${escapeHtml(ep.id)}">⋮⋮</button>
+                    <button type="button" class="btn-icon btn-danger" title="削除" data-del-ep="${escapeHtml(ep.id)}">✕</button>
+                  </div>
+                </div>
+                <textarea class="textarea episode-detail-textarea" rows="2" placeholder="事実・具体的な数字・当時の気持ち（例：1月の寒い週に3日連続で6時まで寝て落ち込んだが、15分前倒しに戻して立て直した）" data-ep-field="detail" data-ep-id="${escapeHtml(ep.id)}">${escapeHtml(ep.detail)}</textarea>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        editor.innerHTML = `
+          <div class="content-header-card">
+            <div class="profile-page-head">
+              <div class="profile-page-title">
+                <span>アーカイブ</span>
+                <span class="tpl-tag amber">${episodes.length}件</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="btnBackPage">戻る</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnAddEpisode">＋ 出来事を追加</button>
+              </div>
+            </div>
+            <p class="profile-page-desc">
+              これまでの実体験・転機・失敗談を時系列で記録しておくと、AI でトークやスクリプトを作成する際の参考情報としてすべて自動で参照されます。
+            </p>
+            <div class="timeline-head-actions" style="margin-top:8px;">
+              <button type="button" class="btn btn-xs" id="btnSortEpAsc" title="時期の古い順に並べ替え">↑ 古い順</button>
+              <button type="button" class="btn btn-xs" id="btnSortEpDesc" title="時期の新しい順に並べ替え">↓ 新しい順</button>
+              <button type="button" class="btn btn-xs btn-blue" id="btnOpenArchiveTagManage" title="アーカイブのタグテンプレを編集">⚙ タグテンプレ編集</button>
+              <button type="button" class="btn btn-xs" id="btnOpenEpisodeTrash" title="削除したアーカイブを復元">ゴミ箱</button>
+            </div>
+          </div>
+
+          <section class="block-card">
+            <div class="block-body">
+              <div class="filter-bar" style="margin-bottom:0;" aria-label="アーカイブのタグフィルター（複数選択可）">
+                ${filterCats.map((cat) => {
+                  const cnt = countForCat(cat);
+                  const isActive = cat === "すべて" ? profileFilterCats.length === 0 : profileFilterCats.includes(cat);
+                  const prefix = (cat !== "すべて" && isActive) ? "✓ " : "";
+                  return `<button type="button" class="filter-chip ${isActive ? "active" : ""}" data-prof-filter="${escapeHtml(cat)}">${prefix}${escapeHtml(cat)}${cnt > 0 || cat === "すべて" ? ` (${cnt})` : ""}</button>`;
+                }).join("")}
+              </div>
+              <input type="text" id="profSearchInput" class="input" value="${escapeHtml(profileSearchQuery)}" placeholder="アーカイブをキーワード検索（例：2023年、二度寝、冬、転職）" />
+              ${epCardsHtml
+                ? `<div class="timeline">${epCardsHtml}</div>`
+                : `<div class="empty-state" style="padding:24px 12px;">${episodes.length ? "選択中のタグ・キーワードに一致するアーカイブがありません。" : "まだアーカイブに記録がありません。「＋ 出来事を追加」から過去の転機や失敗談を時系列で残してみましょう。"}</div>`}
+            </div>
+          </section>
+        `;
+
+        document.getElementById("btnBackPage").addEventListener("click", navigateBack);
         const sortEpisodes = (dir) => {
           if (p.episodes.length < 2) return;
           p.episodes.sort((a, b) => {
@@ -5707,11 +5770,21 @@
             return dir === "asc" ? ka - kb : kb - ka;
           });
           saveState();
-          renderProfilePage();
+          renderArchivePage();
           showToast(dir === "asc" ? "時期の古い順に並べ替えました" : "時期の新しい順に並べ替えました");
         };
         document.getElementById("btnSortEpAsc").addEventListener("click", () => sortEpisodes("asc"));
         document.getElementById("btnSortEpDesc").addEventListener("click", () => sortEpisodes("desc"));
+
+        document.getElementById("btnOpenArchiveTagManage").addEventListener("click", () => {
+          resetManageEditState();
+          manageActiveTab = "archiveTag";
+          document.querySelectorAll("#manageTabs .tab-btn").forEach((b) => {
+            b.classList.toggle("active", b.getAttribute("data-tab") === manageActiveTab);
+          });
+          renderManageModal();
+          openModal("modalManage");
+        });
 
         document.getElementById("btnOpenEpisodeTrash").addEventListener("click", () => {
           openTrashModal("episodes");
@@ -5736,7 +5809,7 @@
         const searchEl = document.getElementById("profSearchInput");
         searchEl.addEventListener("input", (e) => {
           profileSearchQuery = e.target.value;
-          renderProfilePage();
+          renderArchivePage();
           const nextSearch = document.getElementById("profSearchInput");
           if (nextSearch) {
             nextSearch.focus();
@@ -5752,6 +5825,10 @@
       function renderEditor() {
         if (activeView === "profile") {
           renderProfilePage();
+          return;
+        }
+        if (activeView === "archive") {
+          renderArchivePage();
           return;
         }
         if (activeView === "list") {
@@ -6355,10 +6432,10 @@
       }
 
       editorEl.addEventListener("change", (e) => {
-        if (activeView === "list") return;
-        if (activeView === "profile") {
+        if (activeView === "list" || activeView === "profile") return;
+        if (activeView === "archive") {
           if (e.target.getAttribute("data-ep-field") === "category") {
-            renderProfilePage();
+            renderArchivePage();
           }
           return;
         }
@@ -6414,8 +6491,10 @@
             saveState();
             renderSidebar();
             renderSummary();
-            return;
           }
+          return;
+        }
+        if (activeView === "archive") {
           const epField = e.target.getAttribute("data-ep-field");
           if (epField) {
             const epId = e.target.getAttribute("data-ep-id");
@@ -6585,57 +6664,6 @@
           return;
         }
         if (activeView === "profile") {
-          const openEpCatDropdown = (epId) => {
-            const combo = editorEl.querySelector(`[data-ep-cat-combo="${epId}"]`);
-            const dd = editorEl.querySelector(`[data-ep-cat-dropdown="${epId}"]`);
-            const ep = (state.profile.episodes || []).find((x) => x.id === epId);
-            if (!combo || !dd || !ep) return;
-            document.querySelectorAll(".combo-field.open").forEach((el) => {
-              if (el !== combo) el.classList.remove("open");
-            });
-            const presetCats = ["転機", "失敗談", "成功体験", "日常・ルーティン", "仕事", "家族・人間関係"];
-            const usedCats = (state.profile.episodes || []).map((x) => String(x.category || "").trim()).filter(Boolean);
-            const allCats = Array.from(new Set([...presetCats, ...usedCats]));
-            const cur = String(ep.category || "").trim();
-            dd.innerHTML = [
-              ...allCats.map((cat) => `<button type="button" class="combo-option ${cat === cur ? "is-selected" : ""}" role="option" data-pick-ep-cat="${escapeHtml(cat)}" data-ep-id="${escapeHtml(epId)}">${escapeHtml(cat)}</button>`),
-              cur ? `<button type="button" class="combo-option" role="option" style="color:var(--text-muted);" data-pick-ep-cat="" data-ep-id="${escapeHtml(epId)}">（タグを外す）</button>` : ""
-            ].join("");
-            combo.classList.add("open");
-          };
-
-          const toggleEpCatBtn = e.target.closest("[data-toggle-ep-cat]");
-          if (toggleEpCatBtn) {
-            e.stopPropagation();
-            const epId = toggleEpCatBtn.getAttribute("data-toggle-ep-cat");
-            const combo = editorEl.querySelector(`[data-ep-cat-combo="${epId}"]`);
-            if (combo && combo.classList.contains("open")) {
-              combo.classList.remove("open");
-            } else {
-              openEpCatDropdown(epId);
-            }
-            return;
-          }
-          const pickEpCatBtn = e.target.closest("[data-pick-ep-cat]");
-          if (pickEpCatBtn) {
-            e.stopPropagation();
-            const epId = pickEpCatBtn.getAttribute("data-ep-id");
-            const val = pickEpCatBtn.getAttribute("data-pick-ep-cat");
-            const ep = (state.profile.episodes || []).find((x) => x.id === epId);
-            if (ep) {
-              ep.category = val;
-              saveState();
-              renderProfilePage();
-            }
-            return;
-          }
-          const epCatInp = e.target.closest('input[data-ep-field="category"]');
-          if (epCatInp && !String(epCatInp.value || "").trim()) {
-            e.stopPropagation();
-            openEpCatDropdown(epCatInp.getAttribute("data-ep-id"));
-            return;
-          }
-
           const addProfBulletBtn = e.target.closest("[data-add-prof-bullet]");
           if (addProfBulletBtn) {
             const key = addProfBulletBtn.getAttribute("data-add-prof-bullet");
@@ -6663,6 +6691,59 @@
             }
             return;
           }
+          return;
+        }
+        if (activeView === "archive") {
+          const openEpCatDropdown = (epId) => {
+            const combo = editorEl.querySelector(`[data-ep-cat-combo="${epId}"]`);
+            const dd = editorEl.querySelector(`[data-ep-cat-dropdown="${epId}"]`);
+            const ep = (state.profile.episodes || []).find((x) => x.id === epId);
+            if (!combo || !dd || !ep) return;
+            document.querySelectorAll(".combo-field.open").forEach((el) => {
+              if (el !== combo) el.classList.remove("open");
+            });
+            const tplTags = getArchiveTagNames();
+            const usedCats = (state.profile.episodes || []).map((x) => String(x.category || "").trim()).filter(Boolean);
+            const allCats = Array.from(new Set([...tplTags, ...usedCats]));
+            const cur = String(ep.category || "").trim();
+            dd.innerHTML = allCats.length || cur ? [
+              ...allCats.map((cat) => `<button type="button" class="combo-option ${cat === cur ? "is-selected" : ""}" role="option" data-pick-ep-cat="${escapeHtml(cat)}" data-ep-id="${escapeHtml(epId)}">${escapeHtml(cat)}</button>`),
+              cur ? `<button type="button" class="combo-option" role="option" style="color:var(--text-muted);" data-pick-ep-cat="" data-ep-id="${escapeHtml(epId)}">（タグを外す）</button>` : ""
+            ].join("") : `<div class="combo-empty">タグテンプレがありません（「⚙ タグテンプレ編集」から追加できます）</div>`;
+            combo.classList.add("open");
+          };
+
+          const toggleEpCatBtn = e.target.closest("[data-toggle-ep-cat]");
+          if (toggleEpCatBtn) {
+            e.stopPropagation();
+            const epId = toggleEpCatBtn.getAttribute("data-toggle-ep-cat");
+            const combo = editorEl.querySelector(`[data-ep-cat-combo="${epId}"]`);
+            if (combo && combo.classList.contains("open")) {
+              combo.classList.remove("open");
+            } else {
+              openEpCatDropdown(epId);
+            }
+            return;
+          }
+          const pickEpCatBtn = e.target.closest("[data-pick-ep-cat]");
+          if (pickEpCatBtn) {
+            e.stopPropagation();
+            const epId = pickEpCatBtn.getAttribute("data-ep-id");
+            const val = pickEpCatBtn.getAttribute("data-pick-ep-cat");
+            const ep = (state.profile.episodes || []).find((x) => x.id === epId);
+            if (ep) {
+              ep.category = val;
+              saveState();
+              renderArchivePage();
+            }
+            return;
+          }
+          const epCatInp = e.target.closest('input[data-ep-field="category"]');
+          if (epCatInp && !String(epCatInp.value || "").trim()) {
+            e.stopPropagation();
+            openEpCatDropdown(epCatInp.getAttribute("data-ep-id"));
+            return;
+          }
           const filterBtn = e.target.closest("[data-prof-filter]");
           if (filterBtn) {
             const cat = filterBtn.getAttribute("data-prof-filter");
@@ -6673,7 +6754,7 @@
             } else {
               profileFilterCats = [...profileFilterCats, cat];
             }
-            renderProfilePage();
+            renderArchivePage();
             return;
           }
           const delEpBtn = e.target.closest("[data-del-ep]");
@@ -6682,8 +6763,8 @@
             const eps = state.profile.episodes || [];
             const idx = eps.findIndex((x) => x.id === epId);
             if (idx >= 0) {
-              const titleLabel = eps[idx].title || "無題の過去ログ";
-              if (!window.confirm(`過去ログ「${titleLabel}」を削除（ゴミ箱へ移動）しますか？`)) return;
+              const titleLabel = eps[idx].title || "無題のアーカイブ";
+              if (!window.confirm(`アーカイブ「${titleLabel}」を削除（ゴミ箱へ移動）しますか？`)) return;
               const [removed] = eps.splice(idx, 1);
               removed.deletedAt = new Date().toISOString();
               if (!state.trash) state.trash = createDefaultTrash();
@@ -6691,7 +6772,7 @@
               state.trash.episodes.unshift(removed);
               saveState();
               renderAll();
-              showToast(`「${removed.title || "無題の過去ログ"}」をゴミ箱に移動しました`);
+              showToast(`「${removed.title || "無題のアーカイブ"}」をゴミ箱に移動しました`);
             }
             return;
           }
@@ -7571,7 +7652,7 @@
                 ${pStats.hasAny ? `
                   <label class="inline-check" style="color:var(--text);">
                     <input type="checkbox" id="wizUseProfileCheck" ${wizState.useProfile ? "checked" : ""} />
-                    <span>プロフィールをAIに参照させる（過去ログ ${pStats.aiEpisodeCount}件）</span>
+                    <span>プロフィール・アーカイブをAIに参照させる（アーカイブ ${pStats.aiEpisodeCount}件）</span>
                   </label>
                   <button type="button" class="btn btn-xs" id="btnWizEditProfile">プロフィール編集</button>
                 ` : `
@@ -8329,6 +8410,7 @@
       let manageGoalDraft = null;
       let manageScriptRuleDraft = null;
       let manageToneDraft = null;
+      let manageArchiveTagDraft = null;
 
       function createDefaultContentDraft() {
         return {
@@ -8376,6 +8458,8 @@
         manageScriptRuleDraft = null;
         editingToneTplId = null;
         manageToneDraft = null;
+        editingArchiveTagTplId = null;
+        manageArchiveTagDraft = null;
         manageSimpleTextSourceRef = null;
       }
 
@@ -8430,13 +8514,17 @@
           ? managePunchlineDraft
           : (kind === "target"
             ? manageTargetDraft
-            : (kind === "goal" ? manageGoalDraft : manageScriptRuleDraft));
+            : (kind === "goal"
+              ? manageGoalDraft
+              : (kind === "archiveTag" ? manageArchiveTagDraft : manageScriptRuleDraft)));
         if (!draft) return;
         const elId = kind === "punchline"
           ? "mPunchlineText"
           : (kind === "target"
             ? "mTargetText"
-            : (kind === "goal" ? "mGoalText" : "mScriptRuleText"));
+            : (kind === "goal"
+              ? "mGoalText"
+              : (kind === "archiveTag" ? "mArchiveTagText" : "mScriptRuleText")));
         const textEl = document.getElementById(elId);
         if (textEl) draft.text = textEl.value;
       }
@@ -8797,7 +8885,7 @@
               `).join("") : `<div class="empty-state">スクリプトの共通ルールがまだありません。上のフォームから追加してください。</div>`}
             </div>
           `;
-        } else {
+        } else if (manageActiveTab === "tone") {
           if (!manageToneDraft) {
             manageToneDraft = createDefaultToneDraft();
           }
@@ -8826,6 +8914,33 @@
                   </div>
                 </div>
               `).join("") : `<div class="empty-state">トーンのテンプレがまだありません。上のフォームから追加してください。</div>`}
+            </div>
+          `;
+        } else {
+          if (!manageArchiveTagDraft) {
+            manageArchiveTagDraft = createDefaultSimpleTextDraft();
+          }
+          const isEditing = Boolean(editingArchiveTagTplId);
+          const list = state.archiveTagTemplates || [];
+          body.innerHTML = `
+            <div class="tpl-form ${isEditing ? "is-editing" : ""}">
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `アーカイブタグを編集：${escapeHtml(getSimpleTextTplDisplay(manageArchiveTagDraft))}` : "新しいアーカイブタグを追加"}</div>
+              <input id="mArchiveTagText" class="input" value="${escapeHtml(manageArchiveTagDraft.text)}" placeholder="タグ名（例：転機、失敗談、成功体験）" />
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-primary" id="btnSaveArchiveTagTplManage">${isEditing ? "上書き保存" : "＋ 新規保存"}</button>
+                ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
+              </div>
+            </div>
+            <div class="manage-list">
+              ${list.length ? list.map((tpl) => `
+                <div class="manage-item">
+                  <div style="min-width:0; font-weight:700; font-size:13px;">${escapeHtml(tpl.text)}</div>
+                  <div class="manage-item-actions">
+                    <button type="button" class="btn btn-xs btn-blue" data-edit-atag-tpl="${escapeHtml(tpl.id)}">編集</button>
+                    <button type="button" class="btn btn-xs btn-danger" data-del-atag-tpl="${escapeHtml(tpl.id)}">削除</button>
+                  </div>
+                </div>
+              `).join("") : `<div class="empty-state">アーカイブタグのテンプレがまだありません。上のフォームから追加してください。</div>`}
             </div>
           `;
         }
@@ -9390,6 +9505,51 @@
           return;
         }
 
+        // Save (Add or Overwrite) Archive Tag Template
+        if (e.target.id === "btnSaveArchiveTagTplManage") {
+          syncSimpleTextDraftFromDom("archiveTag");
+          const text = (manageArchiveTagDraft ? manageArchiveTagDraft.text : "").trim();
+          if (!text) return showToast("タグ名を入力してください");
+          if (!Array.isArray(state.archiveTagTemplates)) state.archiveTagTemplates = [];
+
+          let oldText = "";
+          const duplicate = state.archiveTagTemplates.find(
+            (x) => String(x.text || "").trim() === text && x.id !== editingArchiveTagTplId
+          );
+          if (duplicate) {
+            if (!window.confirm(`同じ名前のアーカイブタグ「${text}」がすでにあります。上書きしますか？`)) {
+              return;
+            }
+            if (editingArchiveTagTplId && editingArchiveTagTplId !== duplicate.id) {
+              const prev = state.archiveTagTemplates.find((x) => x.id === editingArchiveTagTplId);
+              oldText = prev ? String(prev.text || "").trim() : "";
+              state.archiveTagTemplates = state.archiveTagTemplates.filter((x) => x.id !== editingArchiveTagTplId);
+            }
+            duplicate.text = text;
+            showToast(`アーカイブタグ「${text}」を上書き保存しました`);
+          } else if (editingArchiveTagTplId) {
+            const target = state.archiveTagTemplates.find((x) => x.id === editingArchiveTagTplId);
+            if (target) {
+              oldText = String(target.text || "").trim();
+              target.text = text;
+            }
+            showToast(`アーカイブタグ「${text}」を上書き保存しました`);
+          } else {
+            state.archiveTagTemplates.push({ id: uid(), text });
+            showToast(`アーカイブタグ「${text}」を新規保存しました`);
+          }
+          if (oldText && oldText !== text && state.profile && Array.isArray(state.profile.episodes)) {
+            state.profile.episodes.forEach((ep) => {
+              if (String(ep.category || "").trim() === oldText) ep.category = text;
+            });
+          }
+          resetManageEditState();
+          saveState();
+          renderManageModal();
+          if (activeView === "archive") renderArchivePage();
+          return;
+        }
+
         // Start Editing buttons
         const editC = e.target.closest("[data-edit-ctpl]");
         if (editC) {
@@ -9487,6 +9647,17 @@
           if (tpl) {
             editingToneTplId = tpl.id;
             manageToneDraft = { label: tpl.label || "", instruction: tpl.instruction || "" };
+            renderManageModal();
+            body.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return;
+        }
+        const editArchiveTag = e.target.closest("[data-edit-atag-tpl]");
+        if (editArchiveTag) {
+          const tpl = (state.archiveTagTemplates || []).find((x) => x.id === editArchiveTag.getAttribute("data-edit-atag-tpl"));
+          if (tpl) {
+            editingArchiveTagTplId = tpl.id;
+            manageArchiveTagDraft = { text: tpl.text || "" };
             renderManageModal();
             body.scrollTo({ top: 0, behavior: "smooth" });
           }
@@ -9644,6 +9815,25 @@
             if (document.getElementById("modalScript").classList.contains("open")) renderScriptModal();
             showToast(`「${removed.label || "トーン"}」をゴミ箱に移動しました`);
           }
+          return;
+        }
+        const delArchiveTag = e.target.closest("[data-del-atag-tpl]");
+        if (delArchiveTag) {
+          const id = delArchiveTag.getAttribute("data-del-atag-tpl");
+          const idx = (state.archiveTagTemplates || []).findIndex((x) => x.id === id);
+          if (idx >= 0) {
+            if (!window.confirm(`アーカイブタグ「${state.archiveTagTemplates[idx].text || "タグ"}」を削除（ゴミ箱へ移動）しますか？`)) return;
+            const [removed] = state.archiveTagTemplates.splice(idx, 1);
+            removed.deletedAt = new Date().toISOString();
+            if (!state.trash) state.trash = createDefaultTrash();
+            if (!Array.isArray(state.trash.archiveTagTemplates)) state.trash.archiveTagTemplates = [];
+            state.trash.archiveTagTemplates.unshift(removed);
+            if (editingArchiveTagTplId === id) resetManageEditState();
+            saveState();
+            renderManageModal();
+            if (activeView === "archive") renderArchivePage();
+            showToast(`「${removed.text || "アーカイブタグ"}」をゴミ箱に移動しました`);
+          }
         }
       });
 
@@ -9663,7 +9853,8 @@
           goalTemplates: `ゴール (${(tr.goalTemplates || []).length})`,
           scriptRuleTemplates: `スクリプト (${(tr.scriptRuleTemplates || []).length})`,
           toneTemplates: `トーン (${(tr.toneTemplates || []).length})`,
-          episodes: `過去ログ (${(tr.episodes || []).length})`
+          archiveTagTemplates: `アーカイブタグ (${(tr.archiveTagTemplates || []).length})`,
+          episodes: `アーカイブ (${(tr.episodes || []).length})`
         };
         document.querySelectorAll("#trashTabs .tab-btn").forEach((btn) => {
           const tKey = btn.getAttribute("data-trash-tab");
@@ -9714,7 +9905,7 @@
           } else if (trashActiveTab === "episodes") {
             const epDate = formatEpisodeDateLabel(item.when);
             const epCat = (item.category || "").trim();
-            titleHtml = `${epDate ? `<span class="tpl-tag amber">${escapeHtml(epDate)}</span> ` : ""}${epCat ? `<span class="tpl-tag">${escapeHtml(epCat)}</span> ` : ""}${escapeHtml(item.title || "無題の過去ログ")}`;
+            titleHtml = `${epDate ? `<span class="tpl-tag amber">${escapeHtml(epDate)}</span> ` : ""}${epCat ? `<span class="tpl-tag">${escapeHtml(epCat)}</span> ` : ""}${escapeHtml(item.title || "無題のアーカイブ")}`;
             subHtml = escapeHtml(item.detail || "");
           } else {
             titleHtml = escapeHtml(item.text || item.label || "無題のテンプレ");
@@ -9746,7 +9937,7 @@
           // If current tab is empty, auto-pick first non-empty tab for convenience
           const curArr = state.trash[trashActiveTab] || [];
           if (!curArr.length) {
-            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "punchlineTemplates", "targetTemplates", "goalTemplates", "scriptRuleTemplates", "toneTemplates", "episodes"]
+            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "punchlineTemplates", "targetTemplates", "goalTemplates", "scriptRuleTemplates", "toneTemplates", "archiveTagTemplates", "episodes"]
               .find((k) => (state.trash[k] || []).length > 0);
             if (firstNonEmpty) trashActiveTab = firstNonEmpty;
           }
@@ -9847,6 +10038,13 @@
               state.toneTemplates.push(normTone);
               showToast(`トーン「${normTone.label || "無題"}」を復元しました`);
             }
+          } else if (trashActiveTab === "archiveTagTemplates") {
+            if (!Array.isArray(state.archiveTagTemplates)) state.archiveTagTemplates = [];
+            const [normTag] = normalizeSimpleTextTemplates([item]);
+            if (normTag) {
+              state.archiveTagTemplates.push(normTag);
+              showToast(`アーカイブタグ「${normTag.text || "無題"}」を復元しました`);
+            }
           } else if (trashActiveTab === "episodes") {
             if (!state.profile) state.profile = createDefaultProfile();
             if (!Array.isArray(state.profile.episodes)) state.profile.episodes = [];
@@ -9858,7 +10056,7 @@
               detail: String(item.detail || ""),
               useForAi: item.useForAi === false ? false : true
             });
-            showToast(`過去ログ「${item.title || "無題の過去ログ"}」を復元しました`);
+            showToast(`アーカイブ「${item.title || "無題のアーカイブ"}」を復元しました`);
           }
           saveState();
           renderTrashModal();
@@ -9928,6 +10126,11 @@
         navigateTo("profile");
       });
 
+      document.getElementById("btnTopArchive").addEventListener("click", () => {
+        closeRightDrawer();
+        navigateTo("archive");
+      });
+
       document.getElementById("btnOpenTrash").addEventListener("click", () => {
         closeRightDrawer();
         openTrashModal();
@@ -9951,6 +10154,7 @@
           goalTemplates: state.goalTemplates || [],
           scriptRuleTemplates: state.scriptRuleTemplates || [],
           toneTemplates: state.toneTemplates || [],
+          archiveTagTemplates: state.archiveTagTemplates || [],
           updatedAt: state.updatedAt || new Date().toISOString()
         };
       }
@@ -9984,6 +10188,7 @@
           goalTemplates: Array.isArray(parsed.goalTemplates) ? normalizeSimpleTextTemplates(parsed.goalTemplates) : state.goalTemplates,
           scriptRuleTemplates: Array.isArray(parsed.scriptRuleTemplates) ? normalizeSimpleTextTemplates(parsed.scriptRuleTemplates) : (state.scriptRuleTemplates || []),
           toneTemplates: Array.isArray(parsed.toneTemplates) ? normalizeToneTemplates(parsed.toneTemplates) : (state.toneTemplates || clone(DEFAULT_TONE_TEMPLATES)),
+          archiveTagTemplates: Array.isArray(parsed.archiveTagTemplates) ? normalizeSimpleTextTemplates(parsed.archiveTagTemplates) : (state.archiveTagTemplates || clone(DEFAULT_ARCHIVE_TAG_TEMPLATES)),
           updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : new Date().toISOString()
         };
         try { localStorage.setItem(PROFILE_SEED_FLAG_KEY, "1"); } catch (_) {}
@@ -10354,7 +10559,8 @@
           target: "targetTemplates",
           goal: "goalTemplates",
           scriptRule: "scriptRuleTemplates",
-          tone: "toneTemplates"
+          tone: "toneTemplates",
+          archiveTag: "archiveTagTemplates"
         };
         closeModal("modalManage");
         openTrashModal(map[manageActiveTab] || "contentTemplates");
@@ -10564,7 +10770,7 @@
         const blockCount = (content.blocks || []).length;
         const profileText = buildProfileContextText();
         const profileBlock = profileText
-          ? `\n【話し手のプロフィール・過去ログ（矛盾防止・実体験の前提）】\n${profileText}\n`
+          ? `\n【話し手のプロフィール・アーカイブ（矛盾防止・実体験の前提）】\n${profileText}\n`
           : "";
         const commonRulesBlock = commonRules.length
           ? `\n【台本作成の共通ルール（最優先で厳守）】\n${commonRules.map((r) => `- ${r}`).join("\n")}\n`
@@ -10574,7 +10780,7 @@
           : "";
         const profileRules = profileText
           ? [
-              "- プロフィール・過去ログの事実や数字と矛盾しないようにしてください（書かれていない経歴や数字を捏造しないでください）",
+              "- プロフィール・アーカイブの事実や数字と矛盾しないようにしてください（書かれていない経歴や数字を捏造しないでください）",
               "- 「言わないこと・NGライン」に記載された項目は肯定文で書かれていてもすべて【発言禁止・NG表現】です。そのまま発言したり肯定したりしないでください（例：「毎日100%4時に起きている」とあれば、その発言は絶対にしない）"
             ]
           : [];
@@ -10741,7 +10947,7 @@
                     <button type="button" class="btn btn-xs btn-blue" id="btnOpenScriptRuleTplManage">⚙ テンプレ編集</button>
                   </div>
                 </div>
-                <div class="script-rule-hint">ここにある指示とプロフィール・過去ログをすべて使って台本を作成します。共通ルールの×はこのトークから外すだけで、テンプレからは削除されません。</div>
+                <div class="script-rule-hint">ここにある指示とプロフィール・アーカイブをすべて使って台本を作成します。共通ルールの×はこのトークから外すだけで、テンプレからは削除されません。</div>
                 <div class="bullet-list" id="scriptRulesList">${commonRowsHtml}${extraRowsHtml}</div>
               </div>
 
@@ -12323,7 +12529,7 @@
                 const [moved] = eps.splice(realFrom, 1);
                 eps.splice(realTo, 0, moved);
                 saveState();
-                renderProfilePage();
+                renderArchivePage();
               }
             } else if (kind === "ctplBlock") {
               if (!manageContentDraft || !Array.isArray(manageContentDraft.blocks)) return;
