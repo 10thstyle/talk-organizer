@@ -618,23 +618,24 @@
     }
 
     .episode-when-input {
-      width: 152px;
+      width: 126px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 6px 9px;
+      padding: 6px 7px;
       font-size: 12px;
       font-weight: 600;
       color: var(--accent);
       outline: none;
+      flex-shrink: 0;
     }
 
     .episode-cat-input {
-      width: 124px;
+      width: 112px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 6px 9px;
+      padding: 6px 8px;
       font-size: 12px;
       font-weight: 600;
       color: var(--blue);
@@ -650,6 +651,8 @@
       padding: 6px 10px;
       font-size: 13px;
       font-weight: 700;
+      line-height: 1.45;
+      color: var(--text);
       outline: none;
     }
 
@@ -2711,11 +2714,32 @@
 
       .episode-header {
         flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .episode-when-input {
+        width: 118px;
+        padding: 6px 6px;
+      }
+
+      .episode-cat-input {
+        flex: 1;
+        width: auto;
+        min-width: 72px;
+        padding: 6px 7px;
+      }
+
+      .episode-header .talk-controls {
+        order: 1;
+        margin-left: auto;
+        flex-shrink: 0;
       }
 
       .episode-title-input {
+        order: 2;
         flex: 1 1 100%;
         min-width: 0;
+        font-size: 14px;
       }
     }
   </style>
@@ -5481,7 +5505,7 @@
                 <div class="episode-header">
                   <input type="date" class="episode-when-input" value="${escapeHtml(isoDateVal)}" aria-label="時期（日付）" data-ep-field="when" data-ep-id="${escapeHtml(ep.id)}" />
                   <input type="text" class="episode-cat-input" list="episodeCatPresets" value="${escapeHtml(ep.category)}" placeholder="カテゴリ（例：転機）" data-ep-field="category" data-ep-id="${escapeHtml(ep.id)}" />
-                  <input type="text" class="episode-title-input" value="${escapeHtml(ep.title)}" placeholder="出来事の見出し（例：初めて朝4時起きに挑戦した）" data-ep-field="title" data-ep-id="${escapeHtml(ep.id)}" />
+                  <textarea rows="1" class="episode-title-input auto-grow" placeholder="出来事の見出し（例：初めて朝4時起きに挑戦した）" data-ep-field="title" data-ep-id="${escapeHtml(ep.id)}">${escapeHtml(ep.title)}</textarea>
                   <div class="talk-controls">
                     <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="episode" data-ep-id="${escapeHtml(ep.id)}">⋮⋮</button>
                     <button type="button" class="btn-icon btn-danger" title="削除" data-del-ep="${escapeHtml(ep.id)}">✕</button>
@@ -5558,7 +5582,7 @@
                 </details>
               </div>
               <div class="profile-fields-2">
-                ${renderProfileBulletSection("values", "一貫したスタンス・価値観（ブレない軸）", "例：早起きは気合ではなく前夜の設計で9割決まる")}
+                ${renderProfileBulletSection("values", "一貫したスタンス・価値観（ブレない軸）", "例：早起きは気合ではなく前夜で9割決まる")}
                 ${renderProfileBulletSection("ngRules", "言わないこと・NGライン（矛盾・キャラブレ防止）", "例：「毎日100%4時に起きている」と盛らない")}
               </div>
               ${renderProfileBulletSection("bio", "経歴・補足メモ（Enterで次行を追加）", "例：以前は残業と夜のSNSで毎日疲弊していた")}
@@ -6477,6 +6501,7 @@
           (e.target.id === "contentTitleInput" ||
             e.target.classList.contains("block-title-input") ||
             e.target.classList.contains("talk-title-input") ||
+            e.target.classList.contains("episode-title-input") ||
             e.target.classList.contains("bullet-input"))
         ) {
           e.preventDefault();
