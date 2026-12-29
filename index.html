@@ -370,7 +370,8 @@
       color: var(--text-muted);
     }
 
-    .block-script-textarea {
+    .block-script-textarea,
+    .episode-detail-textarea {
       min-height: 88px;
       line-height: 1.75;
       font-size: 13px;
@@ -1981,6 +1982,40 @@
       gap: 2px;
       flex-shrink: 0;
       margin-top: 2px;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      color: var(--text-subtle);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      min-width: 26px;
+    }
+
+    .drag-handle:hover {
+      color: var(--accent);
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+    }
+
+    .is-dragging {
+      opacity: 0.45 !important;
+      outline: 2px dashed var(--accent);
+      outline-offset: 2px;
+    }
+
+    .drag-over-before {
+      box-shadow: 0 -3px 0 0 var(--accent) !important;
+    }
+
+    .drag-over-after {
+      box-shadow: 0 3px 0 0 var(--accent) !important;
     }
 
     .talk-footer {
@@ -4263,7 +4298,7 @@
       function getProfileStats() {
         const p = state.profile || createDefaultProfile();
         const episodes = Array.isArray(p.episodes) ? p.episodes : [];
-        const aiEpisodes = episodes.filter((ep) => ep.useForAi !== false && ((ep.title || "").trim() || (ep.detail || "").trim()));
+        const aiEpisodes = episodes.filter((ep) => (ep.title || "").trim() || (ep.detail || "").trim());
         const basicStrings = [p.name, p.realName, p.birthDate, p.gender, p.youtubeChannel];
         const hasBasic = basicStrings.some((v) => String(v || "").trim() !== "");
         const hasBullets = [p.bio, p.values, p.ngRules, p.scriptRules].some((arr) =>
@@ -4303,7 +4338,7 @@
         if (bioItems.length) {
           sections.push(`■ 経歴・補足メモ\n${bioItems.map((s) => `- ${s}`).join("\n")}`);
         }
-        const aiEpisodes = (p.episodes || []).filter((ep) => ep.useForAi !== false && ((ep.title || "").trim() || (ep.detail || "").trim()));
+        const aiEpisodes = (p.episodes || []).filter((ep) => (ep.title || "").trim() || (ep.detail || "").trim());
         if (aiEpisodes.length) {
           const epLines = aiEpisodes.map((ep) => {
             const whenLabel = formatEpisodeDateLabel(ep.when);
@@ -5324,7 +5359,7 @@
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 ${viewHistory.length > 0 ? `<button type="button" class="btn btn-sm" id="btnBackPage">戻る</button>` : ""}
-                <button type="button" class="btn btn-sm btn-blue" id="btnOpenYoutubeSyncFromList" title="YouTubeチャンネルの公開動画を取得してトークと紐づけ">▶ YouTube紐づけ</button>
+                <button type="button" class="btn btn-sm btn-blue" id="btnOpenYoutubeSyncFromList" title="YouTubeチャンネルの公開動画を取得してトークと紐づけ">▶ 動画リンク取得</button>
                 <button type="button" class="btn btn-sm btn-primary" id="btnNewTalkFromList">＋ 新規トーク作成</button>
               </div>
             </div>
@@ -5421,8 +5456,7 @@
                 data-prof-bullet-idx="${idx}"
               >${escapeHtml(item)}</textarea>
               <div class="bullet-actions">
-                <button type="button" class="btn-icon" title="上へ" data-move-prof-bullet="up" data-prof-bullet-key="${key}" data-prof-bullet-idx="${idx}">↑</button>
-                <button type="button" class="btn-icon" title="下へ" data-move-prof-bullet="down" data-prof-bullet-key="${key}" data-prof-bullet-idx="${idx}">↓</button>
+                <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="profBullet" data-prof-bullet-key="${key}">⋮⋮</button>
                 <button type="button" class="btn-icon btn-danger" title="削除" data-del-prof-bullet="${idx}" data-prof-bullet-key="${key}">×</button>
               </div>
             </div>
@@ -5439,33 +5473,21 @@
         };
 
         const epCardsHtml = filteredEpisodes.map((ep) => {
-          const periodLabel = formatEpisodeDateLabel(ep.when);
           const isoDateVal = /^\d{4}-\d{2}-\d{2}$/.test((ep.when || "").trim()) ? ep.when.trim() : "";
           return `
             <div class="timeline-item" data-ep-card="${escapeHtml(ep.id)}">
               <span class="timeline-dot"></span>
-              <div class="timeline-meta-row">
-                <span class="timeline-period-badge ${periodLabel ? "" : "empty"}" data-ep-period-badge="${escapeHtml(ep.id)}">${escapeHtml(periodLabel || "日付未設定")}</span>
-                ${(ep.category || "").trim() ? `<span class="tpl-tag" data-ep-cat-badge="${escapeHtml(ep.id)}">${escapeHtml(ep.category.trim())}</span>` : `<span class="tpl-tag" data-ep-cat-badge="${escapeHtml(ep.id)}" style="display:none;"></span>`}
-              </div>
               <div class="episode-card">
                 <div class="episode-header">
                   <input type="date" class="episode-when-input" value="${escapeHtml(isoDateVal)}" aria-label="時期（日付）" data-ep-field="when" data-ep-id="${escapeHtml(ep.id)}" />
                   <input type="text" class="episode-cat-input" list="episodeCatPresets" value="${escapeHtml(ep.category)}" placeholder="カテゴリ（例：転機）" data-ep-field="category" data-ep-id="${escapeHtml(ep.id)}" />
                   <input type="text" class="episode-title-input" value="${escapeHtml(ep.title)}" placeholder="出来事の見出し（例：初めて朝4時起きに挑戦した）" data-ep-field="title" data-ep-id="${escapeHtml(ep.id)}" />
                   <div class="talk-controls">
-                    <button type="button" class="btn-icon" title="上へ" data-move-ep="up" data-ep-id="${escapeHtml(ep.id)}">↑</button>
-                    <button type="button" class="btn-icon" title="下へ" data-move-ep="down" data-ep-id="${escapeHtml(ep.id)}">↓</button>
+                    <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="episode" data-ep-id="${escapeHtml(ep.id)}">⋮⋮</button>
                     <button type="button" class="btn-icon btn-danger" title="削除" data-del-ep="${escapeHtml(ep.id)}">✕</button>
                   </div>
                 </div>
-                <textarea class="textarea" rows="3" placeholder="事実・具体的な数字・当時の気持ち（例：1月の寒い週に3日連続で6時まで寝て落ち込んだが、15分前倒しに戻して立て直した）" data-ep-field="detail" data-ep-id="${escapeHtml(ep.id)}">${escapeHtml(ep.detail)}</textarea>
-                <div class="episode-footer">
-                  <label class="inline-check">
-                    <input type="checkbox" ${ep.useForAi !== false ? "checked" : ""} data-ep-ai="${escapeHtml(ep.id)}" />
-                    <span>AI トーク作成の参考情報に含める</span>
-                  </label>
-                </div>
+                <textarea class="textarea episode-detail-textarea" rows="2" placeholder="事実・具体的な数字・当時の気持ち（例：1月の寒い週に3日連続で6時まで寝て落ち込んだが、15分前倒しに戻して立て直した）" data-ep-field="detail" data-ep-id="${escapeHtml(ep.id)}">${escapeHtml(ep.detail)}</textarea>
               </div>
             </div>
           `;
@@ -5519,7 +5541,7 @@
               <div class="profile-bullet-card" style="padding:10px 12px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
                   <label class="field-label" for="profYoutubeChannelInput" style="margin:0;">YouTubeチャンネル</label>
-                  <button type="button" class="btn btn-xs btn-blue" id="btnYoutubeSyncFromProfile">▶ 公開動画をチェックして紐づけ</button>
+                  <button type="button" class="btn btn-xs btn-blue" id="btnYoutubeSyncFromProfile">▶ 動画リンク取得</button>
                 </div>
                 <input id="profYoutubeChannelInput" class="input" type="text" value="${escapeHtml(p.youtubeChannel || "")}" placeholder="例：@4jioki_toshiki / https://www.youtube.com/@... / UCから始まるチャンネルID" />
                 <details class="wiz-prompt-details" id="profYoutubeApiDetails">
@@ -5736,8 +5758,7 @@
                     data-bullet-i="${iIdx}"
                   >${escapeHtml(item)}</textarea>
                   <div class="bullet-actions">
-                    <button class="btn-icon" title="上へ" data-move-bullet="up" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}" data-i="${iIdx}">↑</button>
-                    <button class="btn-icon" title="下へ" data-move-bullet="down" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}" data-i="${iIdx}">↓</button>
+                    <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="bullet" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">⋮⋮</button>
                   </div>
                 </div>
               `;
@@ -5771,9 +5792,8 @@
                     title="テンプレ編集画面を開いて新規保存・上書き保存する"
                   >⚙ テンプレ編集</button>
                   <div class="talk-controls">
-                    <button class="btn-icon" title="コンテンツを上へ" data-move-talk="up" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↑</button>
-                    <button class="btn-icon" title="コンテンツを下へ" data-move-talk="down" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">↓</button>
-                    <button class="btn-icon btn-danger" title="コンテンツを削除" data-del-talk="${escapeHtml(t.id)}" data-b="${escapeHtml(b.id)}">✕</button>
+                    <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="talk" data-b="${escapeHtml(b.id)}" data-t="${escapeHtml(t.id)}">⋮⋮</button>
+                    <button type="button" class="btn-icon btn-danger" title="コンテンツを削除" data-del-talk="${escapeHtml(t.id)}" data-b="${escapeHtml(b.id)}">✕</button>
                   </div>
                 </div>
                 <div class="talk-tags-bar">
@@ -5821,10 +5841,9 @@
                   <span>秒</span>
                 </div>
                 <div class="block-controls">
-                  <button class="btn-icon" title="上へ" data-move-block="up" data-b="${escapeHtml(b.id)}">↑</button>
-                  <button class="btn-icon" title="下へ" data-move-block="down" data-b="${escapeHtml(b.id)}">↓</button>
-                  <button class="btn-icon" title="複製" data-dup-block="${escapeHtml(b.id)}">複製</button>
-                  <button class="btn-icon btn-danger" title="削除" data-del-block="${escapeHtml(b.id)}">✕</button>
+                  <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="block" data-b="${escapeHtml(b.id)}">⋮⋮</button>
+                  <button type="button" class="btn-icon" title="複製" data-dup-block="${escapeHtml(b.id)}">複製</button>
+                  <button type="button" class="btn-icon btn-danger" title="削除" data-del-block="${escapeHtml(b.id)}">✕</button>
                 </div>
               </div>
               <div class="block-body">
@@ -5933,7 +5952,7 @@
             <div class="yt-url-field">
               <div class="field-label-row">
                 <label class="field-label" for="contentVideoUrlInput">動画URL</label>
-                <button type="button" class="btn-save-tpl" id="btnYoutubeSyncFromEditor" title="YouTubeチャンネルの公開動画からURLを自動取得・紐づけ">▶ YouTubeから取得</button>
+                <button type="button" class="btn-save-tpl" id="btnYoutubeSyncFromEditor" title="YouTubeチャンネルの公開動画からURLを自動取得・紐づけ">▶ 動画リンク取得</button>
               </div>
               <div class="yt-url-row">
                 <input id="contentVideoUrlInput" class="input" type="url" value="${escapeHtml(content.videoUrl || "")}" placeholder="例：https://www.youtube.com/watch?v=..." />
@@ -6160,14 +6179,14 @@
       function autoResizeAllTextareas(root = document) {
         if (!root || !root.querySelectorAll) return;
         root.querySelectorAll("textarea.auto-grow").forEach(autoResizeElement);
-        root.querySelectorAll("textarea.block-script-textarea").forEach(autoResizeScriptTextarea);
+        root.querySelectorAll("textarea.block-script-textarea, textarea.episode-detail-textarea").forEach(autoResizeScriptTextarea);
       }
 
       document.addEventListener("input", (e) => {
         if (!e.target || !e.target.classList) return;
         if (e.target.classList.contains("auto-grow")) {
           autoResizeElement(e.target);
-        } else if (e.target.classList.contains("block-script-textarea")) {
+        } else if (e.target.classList.contains("block-script-textarea") || e.target.classList.contains("episode-detail-textarea")) {
           if (e.target.scrollHeight > e.target.clientHeight) {
             e.target.style.height = (e.target.scrollHeight + 4) + "px";
           }
@@ -6298,16 +6317,6 @@
       editorEl.addEventListener("change", (e) => {
         if (activeView === "list") return;
         if (activeView === "profile") {
-          const aiEpId = e.target.getAttribute("data-ep-ai");
-          if (aiEpId) {
-            const ep = (state.profile.episodes || []).find((x) => x.id === aiEpId);
-            if (ep) {
-              ep.useForAi = !!e.target.checked;
-              saveState();
-              renderSummary();
-            }
-            return;
-          }
           if (e.target.getAttribute("data-ep-field") === "category") {
             renderProfilePage();
           }
@@ -6376,21 +6385,6 @@
               saveState();
               renderSidebar();
               renderSummary();
-              if (epField === "when") {
-                const badge = editorEl.querySelector(`[data-ep-period-badge="${epId}"]`);
-                if (badge) {
-                  const formatted = formatEpisodeDateLabel(e.target.value);
-                  badge.textContent = formatted || "日付未設定";
-                  badge.classList.toggle("empty", !formatted);
-                }
-              } else if (epField === "category") {
-                const cBadge = editorEl.querySelector(`[data-ep-cat-badge="${epId}"]`);
-                if (cBadge) {
-                  const trimmed = e.target.value.trim();
-                  cBadge.textContent = trimmed;
-                  cBadge.style.display = trimmed ? "inline-block" : "none";
-                }
-              }
             }
           }
           return;
@@ -6499,6 +6493,8 @@
             const drafts = Array.isArray(state.talkDrafts) ? state.talkDrafts : [];
             const idx = drafts.findIndex((d) => d.id === dId);
             if (idx >= 0) {
+              const titleLabel = (drafts[idx].title || "").trim() || "無題の下書き";
+              if (!window.confirm(`下書き「${titleLabel}」を削除しますか？`)) return;
               const [removed] = drafts.splice(idx, 1);
               state.talkDrafts = drafts;
               saveState();
@@ -6522,6 +6518,8 @@
             const id = delBtn.getAttribute("data-delete-content");
             const idx = state.contents.findIndex((c) => c.id === id);
             if (idx >= 0) {
+              const titleLabel = state.contents[idx].title || "無題のトーク";
+              if (!window.confirm(`トーク「${titleLabel}」を削除（ゴミ箱へ移動）しますか？`)) return;
               const [removed] = state.contents.splice(idx, 1);
               removed.deletedAt = new Date().toISOString();
               if (!state.trash) state.trash = createDefaultTrash();
@@ -6554,27 +6552,14 @@
             if (input) input.focus();
             return;
           }
-          const moveProfBulletBtn = e.target.closest("[data-move-prof-bullet]");
-          if (moveProfBulletBtn) {
-            const key = moveProfBulletBtn.getAttribute("data-prof-bullet-key");
-            const idx = Number(moveProfBulletBtn.getAttribute("data-prof-bullet-idx"));
-            const dir = moveProfBulletBtn.getAttribute("data-move-prof-bullet");
-            const arr = state.profile[key];
-            const to = dir === "up" ? idx - 1 : idx + 1;
-            if (Array.isArray(arr) && to >= 0 && to < arr.length) {
-              const [item] = arr.splice(idx, 1);
-              arr.splice(to, 0, item);
-              saveState();
-              renderProfilePage();
-            }
-            return;
-          }
           const delProfBulletBtn = e.target.closest("[data-del-prof-bullet]");
           if (delProfBulletBtn) {
             const key = delProfBulletBtn.getAttribute("data-prof-bullet-key");
             const idx = Number(delProfBulletBtn.getAttribute("data-del-prof-bullet"));
             const arr = state.profile[key];
             if (Array.isArray(arr)) {
+              const txt = String(arr[idx] || "").trim();
+              if (!window.confirm(txt ? `「${txt.slice(0, 40)}」を削除しますか？` : "この行を削除しますか？")) return;
               arr.splice(idx, 1);
               if (arr.length === 0) arr.push("");
               saveState();
@@ -6595,27 +6580,14 @@
             renderProfilePage();
             return;
           }
-          const moveEpBtn = e.target.closest("[data-move-ep]");
-          if (moveEpBtn) {
-            const epId = moveEpBtn.getAttribute("data-ep-id");
-            const dir = moveEpBtn.getAttribute("data-move-ep");
-            const eps = state.profile.episodes || [];
-            const idx = eps.findIndex((x) => x.id === epId);
-            const to = dir === "up" ? idx - 1 : idx + 1;
-            if (idx >= 0 && to >= 0 && to < eps.length) {
-              const [item] = eps.splice(idx, 1);
-              eps.splice(to, 0, item);
-              saveState();
-              renderProfilePage();
-            }
-            return;
-          }
           const delEpBtn = e.target.closest("[data-del-ep]");
           if (delEpBtn) {
             const epId = delEpBtn.getAttribute("data-del-ep");
             const eps = state.profile.episodes || [];
             const idx = eps.findIndex((x) => x.id === epId);
             if (idx >= 0) {
+              const titleLabel = eps[idx].title || "無題の過去ログ";
+              if (!window.confirm(`過去ログ「${titleLabel}」を削除（ゴミ箱へ移動）しますか？`)) return;
               const [removed] = eps.splice(idx, 1);
               removed.deletedAt = new Date().toISOString();
               if (!state.trash) state.trash = createDefaultTrash();
@@ -6663,22 +6635,6 @@
           return;
         }
 
-        // Move block
-        const moveBlockBtn = e.target.closest("[data-move-block]");
-        if (moveBlockBtn) {
-          const bId = moveBlockBtn.getAttribute("data-b");
-          const dir = moveBlockBtn.getAttribute("data-move-block");
-          const idx = content.blocks.findIndex((x) => x.id === bId);
-          const to = dir === "up" ? idx - 1 : idx + 1;
-          if (idx >= 0 && to >= 0 && to < content.blocks.length) {
-            const [item] = content.blocks.splice(idx, 1);
-            content.blocks.splice(to, 0, item);
-            saveState();
-            renderEditor();
-          }
-          return;
-        }
-
         // Duplicate block
         const dupBlockBtn = e.target.closest("[data-dup-block]");
         if (dupBlockBtn) {
@@ -6701,6 +6657,9 @@
         const delBlockBtn = e.target.closest("[data-del-block]");
         if (delBlockBtn) {
           const bId = delBlockBtn.getAttribute("data-del-block");
+          const block = content.blocks.find((x) => x.id === bId);
+          const bTitle = (block && block.title) ? block.title : "このブロック";
+          if (!window.confirm(`ブロック「${bTitle}」を削除しますか？`)) return;
           content.blocks = content.blocks.filter((x) => x.id !== bId);
           saveState();
           renderAll();
@@ -6735,25 +6694,6 @@
           return;
         }
 
-        // Move talk
-        const moveTalkBtn = e.target.closest("[data-move-talk]");
-        if (moveTalkBtn) {
-          const bId = moveTalkBtn.getAttribute("data-b");
-          const tId = moveTalkBtn.getAttribute("data-t");
-          const dir = moveTalkBtn.getAttribute("data-move-talk");
-          const block = content.blocks.find((x) => x.id === bId);
-          if (!block) return;
-          const idx = block.talks.findIndex((x) => x.id === tId);
-          const to = dir === "up" ? idx - 1 : idx + 1;
-          if (idx >= 0 && to >= 0 && to < block.talks.length) {
-            const [item] = block.talks.splice(idx, 1);
-            block.talks.splice(to, 0, item);
-            saveState();
-            renderEditor();
-          }
-          return;
-        }
-
         // Delete talk
         const delTalkBtn = e.target.closest("[data-del-talk]");
         if (delTalkBtn) {
@@ -6761,32 +6701,12 @@
           const tId = delTalkBtn.getAttribute("data-del-talk");
           const block = content.blocks.find((x) => x.id === bId);
           if (block) {
+            const talk = block.talks.find((x) => x.id === tId);
+            const tTitle = (talk && talk.title) ? talk.title : "このコンテンツ";
+            if (!window.confirm(`コンテンツ「${tTitle}」を削除しますか？`)) return;
             block.talks = block.talks.filter((x) => x.id !== tId);
             saveState();
             renderAll();
-          }
-          return;
-        }
-
-        // Move bullet (keeps itemChecks in sync; bullet add/delete removed from Talk Editor)
-        const moveBulletBtn = e.target.closest("[data-move-bullet]");
-        if (moveBulletBtn) {
-          const bId = moveBulletBtn.getAttribute("data-b");
-          const tId = moveBulletBtn.getAttribute("data-t");
-          const iIdx = Number(moveBulletBtn.getAttribute("data-i"));
-          const dir = moveBulletBtn.getAttribute("data-move-bullet");
-          const block = content.blocks.find((x) => x.id === bId);
-          const talk = block && block.talks.find((x) => x.id === tId);
-          if (!talk) return;
-          const checks = ensureTalkItemChecks(talk);
-          const to = dir === "up" ? iIdx - 1 : iIdx + 1;
-          if (to >= 0 && to < talk.items.length) {
-            const [item] = talk.items.splice(iIdx, 1);
-            talk.items.splice(to, 0, item);
-            const [chk] = checks.splice(iIdx, 1);
-            checks.splice(to, 0, chk);
-            saveState();
-            renderEditor();
           }
           return;
         }
@@ -7412,6 +7332,9 @@
             btn.addEventListener("click", (e) => {
               e.stopPropagation();
               const dId = btn.getAttribute("data-wiz-del-draft");
+              const targetDraft = (state.talkDrafts || []).find((d) => d.id === dId);
+              const label = (targetDraft && targetDraft.title && targetDraft.title.trim()) || "無題の下書き";
+              if (!window.confirm(`下書き「${label}」を削除しますか？`)) return;
               state.talkDrafts = (state.talkDrafts || []).filter((d) => d.id !== dId);
               if (wizState.draftId === dId) wizState.draftId = null;
               saveState();
@@ -8481,8 +8404,7 @@
                   <span style="font-size:11px; color:var(--text-muted); font-weight:500;">目安 ${resolved.seconds}秒</span>
                 </div>
                 <div class="manage-item-actions">
-                  <button type="button" class="btn-icon" title="上へ" data-move-ctpl-b="up" data-ctpl-b-idx="${idx}">↑</button>
-                  <button type="button" class="btn-icon" title="下へ" data-move-ctpl-b="down" data-ctpl-b-idx="${idx}">↓</button>
+                  <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="ctplBlock">⋮⋮</button>
                   <button type="button" class="btn-icon btn-danger" title="削除" data-del-ctpl-b="${idx}">×</button>
                 </div>
               </div>
@@ -8616,8 +8538,7 @@
                 data-mt-item-idx="${idx}"
               >${escapeHtml(item)}</textarea>
               <div class="bullet-actions">
-                <button type="button" class="btn-icon" title="上へ" data-move-mt-item="up" data-mt-item-idx="${idx}">↑</button>
-                <button type="button" class="btn-icon" title="下へ" data-move-mt-item="down" data-mt-item-idx="${idx}">↓</button>
+                <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="mtItem">⋮⋮</button>
                 <button type="button" class="btn-icon btn-danger" title="削除" data-del-mt-item="${idx}">×</button>
               </div>
             </div>
@@ -8918,25 +8839,13 @@
           return;
         }
 
-        const moveMtItem = e.target.closest("[data-move-mt-item]");
-        if (moveMtItem && manageTalkDraft) {
-          syncTalkDraftFromDom();
-          const idx = Number(moveMtItem.getAttribute("data-mt-item-idx"));
-          const dir = moveMtItem.getAttribute("data-move-mt-item");
-          const to = dir === "up" ? idx - 1 : idx + 1;
-          if (Array.isArray(manageTalkDraft.items) && to >= 0 && to < manageTalkDraft.items.length) {
-            const [item] = manageTalkDraft.items.splice(idx, 1);
-            manageTalkDraft.items.splice(to, 0, item);
-            renderManageModal();
-          }
-          return;
-        }
-
         const delMtItem = e.target.closest("[data-del-mt-item]");
         if (delMtItem && manageTalkDraft) {
           syncTalkDraftFromDom();
           const idx = Number(delMtItem.getAttribute("data-del-mt-item"));
           if (Array.isArray(manageTalkDraft.items)) {
+            const txt = String(manageTalkDraft.items[idx] || "").trim();
+            if (!window.confirm(txt ? `「${txt.slice(0, 40)}」を削除しますか？` : "この項目を削除しますか？")) return;
             manageTalkDraft.items.splice(idx, 1);
             if (!manageTalkDraft.items.length) manageTalkDraft.items.push("");
             renderManageModal();
@@ -8951,23 +8860,13 @@
         }
 
         // Content Template block row operations
-        const moveCtplB = e.target.closest("[data-move-ctpl-b]");
-        if (moveCtplB && manageContentDraft) {
-          syncContentDraftFromDom();
-          const idx = Number(moveCtplB.getAttribute("data-ctpl-b-idx"));
-          const dir = moveCtplB.getAttribute("data-move-ctpl-b");
-          const to = dir === "up" ? idx - 1 : idx + 1;
-          if (to >= 0 && to < manageContentDraft.blocks.length) {
-            const [item] = manageContentDraft.blocks.splice(idx, 1);
-            manageContentDraft.blocks.splice(to, 0, item);
-            renderManageModal();
-          }
-          return;
-        }
         const delCtplB = e.target.closest("[data-del-ctpl-b]");
         if (delCtplB && manageContentDraft) {
           syncContentDraftFromDom();
           const idx = Number(delCtplB.getAttribute("data-del-ctpl-b"));
+          const b = manageContentDraft.blocks[idx];
+          const bTitle = b ? resolveContentTemplateBlock(b).title : "このブロック";
+          if (!window.confirm(`構成ブロック「${bTitle}」を削除しますか？`)) return;
           manageContentDraft.blocks.splice(idx, 1);
           renderManageModal();
           return;
@@ -9503,6 +9402,7 @@
           const id = delC.getAttribute("data-del-ctpl");
           const idx = state.contentTemplates.findIndex((x) => x.id === id);
           if (idx >= 0) {
+            if (!window.confirm(`フローテンプレ「${state.contentTemplates[idx].name || "テンプレ"}」を削除（ゴミ箱へ移動）しますか？`)) return;
             const [removed] = state.contentTemplates.splice(idx, 1);
             removed.deletedAt = new Date().toISOString();
             if (!state.trash) state.trash = createDefaultTrash();
@@ -9521,6 +9421,7 @@
           const id = delB.getAttribute("data-del-btpl");
           const idx = state.blockTemplates.findIndex((x) => x.id === id);
           if (idx >= 0) {
+            if (!window.confirm(`ブロックテンプレ「${state.blockTemplates[idx].title || "ブロックテンプレ"}」を削除（ゴミ箱へ移動）しますか？`)) return;
             const [removed] = state.blockTemplates.splice(idx, 1);
             removed.deletedAt = new Date().toISOString();
             if (!state.trash) state.trash = createDefaultTrash();
@@ -9539,6 +9440,7 @@
           const id = delT.getAttribute("data-del-ttpl");
           const idx = state.talkTemplates.findIndex((x) => x.id === id);
           if (idx >= 0) {
+            if (!window.confirm(`コンテンツテンプレ「${state.talkTemplates[idx].title || "コンテンツテンプレ"}」を削除（ゴミ箱へ移動）しますか？`)) return;
             const [removed] = state.talkTemplates.splice(idx, 1);
             removed.deletedAt = new Date().toISOString();
             if (!state.trash) state.trash = createDefaultTrash();
@@ -9557,6 +9459,7 @@
           const id = delPunchline.getAttribute("data-del-punchline-tpl");
           const idx = (state.punchlineTemplates || []).findIndex((x) => x.id === id);
           if (idx >= 0) {
+            if (!window.confirm(`パンチラインテンプレ「${getSimpleTextTplDisplay(state.punchlineTemplates[idx]) || "パンチラインテンプレ"}」を削除（ゴミ箱へ移動）しますか？`)) return;
             const [removed] = state.punchlineTemplates.splice(idx, 1);
             removed.deletedAt = new Date().toISOString();
             if (!state.trash) state.trash = createDefaultTrash();
@@ -9576,6 +9479,7 @@
           const id = delTarget.getAttribute("data-del-target-tpl");
           const idx = (state.targetTemplates || []).findIndex((x) => x.id === id);
           if (idx >= 0) {
+            if (!window.confirm(`ターゲットテンプレ「${getSimpleTextTplDisplay(state.targetTemplates[idx]) || "ターゲットテンプレ"}」を削除（ゴミ箱へ移動）しますか？`)) return;
             const [removed] = state.targetTemplates.splice(idx, 1);
             removed.deletedAt = new Date().toISOString();
             if (!state.trash) state.trash = createDefaultTrash();
@@ -9594,6 +9498,7 @@
           const id = delGoal.getAttribute("data-del-goal-tpl");
           const idx = (state.goalTemplates || []).findIndex((x) => x.id === id);
           if (idx >= 0) {
+            if (!window.confirm(`ゴールテンプレ「${getSimpleTextTplDisplay(state.goalTemplates[idx]) || "ゴールテンプレ"}」を削除（ゴミ箱へ移動）しますか？`)) return;
             const [removed] = state.goalTemplates.splice(idx, 1);
             removed.deletedAt = new Date().toISOString();
             if (!state.trash) state.trash = createDefaultTrash();
@@ -9612,6 +9517,7 @@
           const id = delScriptRule.getAttribute("data-del-srule-tpl");
           const idx = (state.scriptRuleTemplates || []).findIndex((x) => x.id === id);
           if (idx >= 0) {
+            if (!window.confirm(`スクリプトのルール「${getSimpleTextTplDisplay(state.scriptRuleTemplates[idx]) || "ルール"}」を削除（ゴミ箱へ移動）しますか？`)) return;
             const [removed] = state.scriptRuleTemplates.splice(idx, 1);
             removed.deletedAt = new Date().toISOString();
             if (!state.trash) state.trash = createDefaultTrash();
@@ -9630,6 +9536,7 @@
           const id = delTone.getAttribute("data-del-tone-tpl");
           const idx = (state.toneTemplates || []).findIndex((x) => x.id === id);
           if (idx >= 0) {
+            if (!window.confirm(`トーン「${state.toneTemplates[idx].label || "トーン"}」を削除（ゴミ箱へ移動）しますか？`)) return;
             const [removed] = state.toneTemplates.splice(idx, 1);
             removed.deletedAt = new Date().toISOString();
             if (!state.trash) state.trash = createDefaultTrash();
@@ -9869,6 +9776,9 @@
           const bucket = state.trash[trashActiveTab] || [];
           const idx = bucket.findIndex((x) => x.id === id);
           if (idx < 0) return;
+          const item = bucket[idx];
+          const label = item.title || item.name || item.text || item.label || "この項目";
+          if (!window.confirm(`「${label}」を完全に削除しますか？この操作は取り消せません。`)) return;
           bucket.splice(idx, 1);
           saveState();
           renderTrashModal();
@@ -10909,13 +10819,16 @@
             const delCommonBtn = e.target.closest("[data-del-srule-common]");
             if (delCommonBtn) {
               const id = delCommonBtn.getAttribute("data-del-srule-common");
+              const rule = (state.scriptRuleTemplates || []).find((r) => r.id === id);
+              const label = (rule && rule.text) ? rule.text.slice(0, 40) : "この共通ルール";
+              if (!window.confirm(`共通ルール「${label}」をこのトークの指示から外しますか？（テンプレからは削除されません）`)) return;
               if (!Array.isArray(content.disabledCommonScriptRuleIds)) content.disabledCommonScriptRuleIds = [];
               if (!content.disabledCommonScriptRuleIds.includes(id)) {
                 content.disabledCommonScriptRuleIds.push(id);
               }
               saveState();
               renderScriptModal();
-              showToast("このトークの台本指示から外しました（テンプレには残ります）");
+              showToast("このトークの指示から外しました（テンプレには残ります）");
               return;
             }
             const delBtn = e.target.closest("[data-del-srule-extra]");
@@ -10923,6 +10836,8 @@
               const id = delBtn.getAttribute("data-del-srule-extra");
               const idx = (content.scriptOneOffRules || []).findIndex((x) => x.id === id);
               if (idx >= 0) {
+                const txt = String(content.scriptOneOffRules[idx].text || "").trim();
+                if (!window.confirm(txt ? `追加指示「${txt.slice(0, 40)}」を削除しますか？` : "この追加指示を削除しますか？")) return;
                 if (content.scriptOneOffRules.length <= 1) {
                   content.scriptOneOffRules[0] = { id: uid(), text: "" };
                 } else {
@@ -11917,7 +11832,7 @@
             if (notices.length) {
               showToast(`YouTube同期：${notices.join("／")}`);
             } else if (matched.candidateMatches.length > 0) {
-              showToast(`YouTubeに似ているタイトルの公開動画が${matched.candidateMatches.length}件あります（「YouTube紐づけ」から確認可）`);
+              showToast(`YouTubeに似ているタイトルの公開動画が${matched.candidateMatches.length}件あります（「動画リンク取得」から確認可）`);
             }
           } else {
             renderYoutubeSyncModal();
@@ -12182,6 +12097,173 @@
         if (!(state.contents || []).length) return;
         runYoutubeSync({ silent: true });
       }
+
+      /* =====================================================================
+         Universal Pointer-Event Drag & Drop Reorder (PC Mouse + Mobile Touch)
+      ===================================================================== */
+      function initGlobalDragReorder() {
+        const CONFIG = {
+          block: { itemSel: ".block-card", containerSel: ".blocks-container" },
+          talk: { itemSel: ".talk-card", containerSel: ".block-body" },
+          bullet: { itemSel: ".bullet-row", containerSel: ".bullet-list" },
+          profBullet: { itemSel: ".bullet-row", containerSel: ".bullet-list" },
+          episode: { itemSel: ".timeline-item", containerSel: ".timeline" },
+          ctplBlock: { itemSel: ".ctpl-block-row", containerSel: ".ctpl-blocks-editor" },
+          mtItem: { itemSel: ".bullet-row", containerSel: ".bullet-list" }
+        };
+
+        document.addEventListener("pointerdown", (e) => {
+          if (e.button === 2) return;
+          const handle = e.target.closest("[data-drag-kind]");
+          if (!handle) return;
+          const kind = handle.getAttribute("data-drag-kind");
+          const cfg = CONFIG[kind];
+          if (!cfg) return;
+
+          const itemEl = handle.closest(cfg.itemSel);
+          const containerEl = itemEl && itemEl.closest(cfg.containerSel);
+          if (!itemEl || !containerEl) return;
+
+          const items = Array.from(containerEl.children).filter((el) => el.matches(cfg.itemSel));
+          const fromIdx = items.indexOf(itemEl);
+          if (fromIdx < 0 || items.length < 2) return;
+
+          e.preventDefault();
+          try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+
+          itemEl.classList.add("is-dragging");
+          const prevUserSelect = document.body.style.userSelect;
+          document.body.style.userSelect = "none";
+
+          let currentToIdx = fromIdx;
+          const clearIndicators = () => {
+            items.forEach((el) => {
+              el.classList.remove("drag-over-before", "drag-over-after");
+            });
+          };
+
+          const scrollParent = containerEl.closest(".modal-body");
+
+          const onPointerMove = (ev) => {
+            ev.preventDefault();
+            const y = ev.clientY;
+
+            // Gentle auto-scroll near edges
+            if (scrollParent) {
+              const sRect = scrollParent.getBoundingClientRect();
+              if (y < sRect.top + 40) scrollParent.scrollTop -= 10;
+              else if (y > sRect.bottom - 40) scrollParent.scrollTop += 10;
+            } else {
+              if (y < 56) window.scrollBy(0, -12);
+              else if (y > window.innerHeight - 56) window.scrollBy(0, 12);
+            }
+
+            let hoverIdx = items.length - 1;
+            for (let i = 0; i < items.length; i++) {
+              const r = items[i].getBoundingClientRect();
+              if (y <= r.bottom) {
+                hoverIdx = i;
+                break;
+              }
+            }
+            if (y < items[0].getBoundingClientRect().top) hoverIdx = 0;
+
+            currentToIdx = hoverIdx;
+            clearIndicators();
+            if (hoverIdx < fromIdx) {
+              items[hoverIdx].classList.add("drag-over-before");
+            } else if (hoverIdx > fromIdx) {
+              items[hoverIdx].classList.add("drag-over-after");
+            }
+          };
+
+          const applyReorder = (toIdx) => {
+            if (toIdx === fromIdx) return;
+            if (kind === "block") {
+              const content = getActiveContent();
+              if (!content || !Array.isArray(content.blocks)) return;
+              const [moved] = content.blocks.splice(fromIdx, 1);
+              content.blocks.splice(toIdx, 0, moved);
+              saveState();
+              renderEditor();
+            } else if (kind === "talk") {
+              const content = getActiveContent();
+              const bId = handle.getAttribute("data-b");
+              const block = content && (content.blocks || []).find((x) => x.id === bId);
+              if (!block || !Array.isArray(block.talks)) return;
+              const [moved] = block.talks.splice(fromIdx, 1);
+              block.talks.splice(toIdx, 0, moved);
+              saveState();
+              renderEditor();
+            } else if (kind === "bullet") {
+              const content = getActiveContent();
+              const bId = handle.getAttribute("data-b");
+              const tId = handle.getAttribute("data-t");
+              const block = content && (content.blocks || []).find((x) => x.id === bId);
+              const talk = block && (block.talks || []).find((x) => x.id === tId);
+              if (!talk || !Array.isArray(talk.items)) return;
+              const checks = ensureTalkItemChecks(talk);
+              const [movedItem] = talk.items.splice(fromIdx, 1);
+              talk.items.splice(toIdx, 0, movedItem);
+              const [movedChk] = checks.splice(fromIdx, 1);
+              checks.splice(toIdx, 0, movedChk);
+              saveState();
+              renderEditor();
+            } else if (kind === "profBullet") {
+              const key = handle.getAttribute("data-prof-bullet-key");
+              const arr = state.profile && state.profile[key];
+              if (!Array.isArray(arr)) return;
+              const [moved] = arr.splice(fromIdx, 1);
+              arr.splice(toIdx, 0, moved);
+              saveState();
+              renderProfilePage();
+            } else if (kind === "episode") {
+              const eps = (state.profile && state.profile.episodes) || [];
+              const fromId = items[fromIdx].getAttribute("data-ep-card");
+              const toId = items[toIdx].getAttribute("data-ep-card");
+              const realFrom = eps.findIndex((x) => x.id === fromId);
+              const realTo = eps.findIndex((x) => x.id === toId);
+              if (realFrom >= 0 && realTo >= 0 && realFrom !== realTo) {
+                const [moved] = eps.splice(realFrom, 1);
+                eps.splice(realTo, 0, moved);
+                saveState();
+                renderProfilePage();
+              }
+            } else if (kind === "ctplBlock") {
+              if (!manageContentDraft || !Array.isArray(manageContentDraft.blocks)) return;
+              syncContentDraftFromDom();
+              const [moved] = manageContentDraft.blocks.splice(fromIdx, 1);
+              manageContentDraft.blocks.splice(toIdx, 0, moved);
+              renderManageModal();
+            } else if (kind === "mtItem") {
+              if (!manageTalkDraft || !Array.isArray(manageTalkDraft.items)) return;
+              syncTalkDraftFromDom();
+              const [moved] = manageTalkDraft.items.splice(fromIdx, 1);
+              manageTalkDraft.items.splice(toIdx, 0, moved);
+              renderManageModal();
+            }
+          };
+
+          const finish = (ev) => {
+            document.removeEventListener("pointermove", onPointerMove);
+            document.removeEventListener("pointerup", finish);
+            document.removeEventListener("pointercancel", finish);
+            try { handle.releasePointerCapture(ev.pointerId); } catch (_) {}
+            itemEl.classList.remove("is-dragging");
+            clearIndicators();
+            document.body.style.userSelect = prevUserSelect;
+            if (ev.type === "pointerup") {
+              applyReorder(currentToIdx);
+            }
+          };
+
+          document.addEventListener("pointermove", onPointerMove, { passive: false });
+          document.addEventListener("pointerup", finish);
+          document.addEventListener("pointercancel", finish);
+        });
+      }
+
+      initGlobalDragReorder();
 
       /* Initial Render & Startup Auto-Sync */
       renderAll();
