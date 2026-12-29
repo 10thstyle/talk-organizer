@@ -7890,7 +7890,6 @@
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-primary" id="btnSaveTalkTpl">${isEditing ? "上書き保存" : "＋ 新規保存"}</button>
-                ${isEditing ? `<button type="button" class="btn btn-sm btn-blue" id="btnSaveTalkTplAsNew">＋ 新規保存</button>` : ""}
                 ${isEditing || manageTalkSourceRef ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
               </div>
             </div>
@@ -7928,7 +7927,6 @@
               <input id="mTargetText" class="input" value="${escapeHtml(manageTargetDraft.text)}" placeholder="ラベル名（例：三日坊主で悩む30代会社員）" />
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-primary" id="btnSaveTargetTplManage">${isEditing ? "上書き保存" : "＋ 新規保存"}</button>
-                ${isEditing ? `<button type="button" class="btn btn-sm btn-blue" id="btnSaveTargetTplManageAsNew">＋ 新規保存</button>` : ""}
                 ${isEditing || manageSimpleTextSourceRef ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
               </div>
             </div>
@@ -7956,7 +7954,6 @@
               <input id="mGoalText" class="input" value="${escapeHtml(manageGoalDraft.text)}" placeholder="ラベル名（例：今夜の1アクションを決める）" />
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-primary" id="btnSaveGoalTplManage">${isEditing ? "上書き保存" : "＋ 新規保存"}</button>
-                ${isEditing ? `<button type="button" class="btn btn-sm btn-blue" id="btnSaveGoalTplManageAsNew">＋ 新規保存</button>` : ""}
                 ${isEditing || manageSimpleTextSourceRef ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
               </div>
             </div>
@@ -7987,7 +7984,6 @@
               <div class="script-rule-hint">※ <code>{名前}</code>（現在：<strong>${escapeHtml(profileNameHint)}</strong>）・<code>{活動名}</code> と書くとプロフィールの値が自動で反映されます。共通ルールの追加・編集・削除はこの画面で行えます。</div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-primary" id="btnSaveScriptRuleTplManage">${isEditing ? "上書き保存" : "＋ 新規保存"}</button>
-                ${isEditing ? `<button type="button" class="btn btn-sm btn-blue" id="btnSaveScriptRuleTplManageAsNew">＋ 新規保存</button>` : ""}
                 ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
               </div>
             </div>
@@ -8016,7 +8012,6 @@
               <textarea id="mToneInstruction" class="textarea" rows="3" placeholder="AIへの話し方指示（例：カメラの前の視聴者1人に語りかけるような、自然で親しみやすい話し言葉）">${escapeHtml(manageToneDraft.instruction)}</textarea>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-primary" id="btnSaveToneTplManage">${isEditing ? "上書き保存" : "＋ 新規保存"}</button>
-                ${isEditing ? `<button type="button" class="btn btn-sm btn-blue" id="btnSaveToneTplManageAsNew">＋ 新規保存</button>` : ""}
                 ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
               </div>
             </div>
