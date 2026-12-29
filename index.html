@@ -2451,6 +2451,7 @@
         <button class="tab-btn" data-tab="target">ターゲット</button>
         <button class="tab-btn" data-tab="goal">ゴール</button>
         <button class="tab-btn" data-tab="scriptRule">台本作成</button>
+        <button class="tab-btn" data-tab="tone">話し方トーン</button>
       </div>
       <div class="modal-body" id="manageModalBody"></div>
     </div>
@@ -2471,6 +2472,7 @@
         <button class="tab-btn" data-trash-tab="targetTemplates">ターゲット</button>
         <button class="tab-btn" data-trash-tab="goalTemplates">ゴール</button>
         <button class="tab-btn" data-trash-tab="scriptRuleTemplates">台本作成</button>
+        <button class="tab-btn" data-trash-tab="toneTemplates">話し方トーン</button>
         <button class="tab-btn" data-trash-tab="episodes">過去ログ</button>
       </div>
       <div class="modal-body" id="trashModalBody"></div>
@@ -3461,6 +3463,12 @@
         { id: "gol_4", text: "環境やコミュニティに興味を持つ" }
       ];
 
+      const DEFAULT_TONE_TEMPLATES = [
+        { id: "friendly", label: "自然で親しみやすい（YouTube向け・おすすめ）", instruction: "カメラの前の視聴者1人に語りかけるような、自然で親しみやすい話し言葉（「〜ですよね」「正直、自分も〜だったんです」）" },
+        { id: "passionate", label: "熱量高め・ストレートに刺す", instruction: "テンポ良く熱量高めで、視聴者の背中をグッと押すようなストレートで力強い話し言葉" },
+        { id: "calm", label: "落ち着いた解説・丁寧め", instruction: "落ち着いて論理的かつ丁寧にわかりやすく伝える話し言葉" }
+      ];
+
       function createSampleContent() {
         return {
           id: uid(),
@@ -3696,6 +3704,7 @@
       let editingTargetTplId = null;
       let editingGoalTplId = null;
       let editingScriptRuleTplId = null;
+      let editingToneTplId = null;
 
       // Teleprompter runtime state
       let tpFlatTalks = [];
@@ -4388,6 +4397,23 @@
           .filter(Boolean);
       }
 
+      function normalizeToneTemplates(arr) {
+        if (!Array.isArray(arr)) return [];
+        return arr
+          .map((item) => {
+            if (!item || typeof item !== "object") return null;
+            const label = String(item.label || item.name || item.text || "").trim();
+            const instruction = String(item.instruction || item.desc || "").trim();
+            if (!label && !instruction) return null;
+            return {
+              id: item.id || uid(),
+              label: label || instruction,
+              instruction: instruction || label
+            };
+          })
+          .filter(Boolean);
+      }
+
       function getSimpleTextTplDisplay(tpl) {
         const text = (tpl && (tpl.text || tpl.label) ? String(tpl.text || tpl.label).trim() : "");
         return text.length > 34 ? text.slice(0, 34) + "…" : text;
@@ -4453,6 +4479,7 @@
           targetTemplates: [],
           goalTemplates: [],
           scriptRuleTemplates: [],
+          toneTemplates: [],
           episodes: []
         };
       }
@@ -4468,6 +4495,7 @@
           targetTemplates: Array.isArray(raw.targetTemplates) ? raw.targetTemplates : [],
           goalTemplates: Array.isArray(raw.goalTemplates) ? raw.goalTemplates : [],
           scriptRuleTemplates: Array.isArray(raw.scriptRuleTemplates) ? raw.scriptRuleTemplates : [],
+          toneTemplates: Array.isArray(raw.toneTemplates) ? raw.toneTemplates : [],
           episodes: Array.isArray(raw.episodes) ? raw.episodes : []
         };
       }
@@ -4481,6 +4509,7 @@
           (tr.targetTemplates || []).length +
           (tr.goalTemplates || []).length +
           (tr.scriptRuleTemplates || []).length +
+          (tr.toneTemplates || []).length +
           (tr.episodes || []).length;
       }
 
@@ -4607,6 +4636,11 @@
                 });
                 profile.scriptRules = [""];
               }
+              const toneTemplates = normalizeToneTemplates(
+                Array.isArray(parsed.toneTemplates) && (parsed.toneTemplates.length || trash.toneTemplates.length)
+                  ? parsed.toneTemplates
+                  : clone(DEFAULT_TONE_TEMPLATES)
+              );
               const seeded = applySeedProfileEpisodesIfNeeded(profile);
               const loaded = {
                 contents,
@@ -4620,6 +4654,7 @@
                 targetTemplates,
                 goalTemplates,
                 scriptRuleTemplates,
+                toneTemplates,
                 updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : ""
               };
               if (seeded) {
@@ -4652,6 +4687,7 @@
           targetTemplates: clone(DEFAULT_TARGET_TEMPLATES),
           goalTemplates: clone(DEFAULT_GOAL_TEMPLATES),
           scriptRuleTemplates: [],
+          toneTemplates: clone(DEFAULT_TONE_TEMPLATES),
           updatedAt: ""
         };
       }
@@ -7524,6 +7560,7 @@
       let manageTargetDraft = null;
       let manageGoalDraft = null;
       let manageScriptRuleDraft = null;
+      let manageToneDraft = null;
 
       function createDefaultContentDraft() {
         return {
@@ -7545,6 +7582,10 @@
         return { text: "" };
       }
 
+      function createDefaultToneDraft() {
+        return { label: "", instruction: "" };
+      }
+
       let manageTalkSourceRef = null;
       let manageSimpleTextSourceRef = null;
 
@@ -7563,6 +7604,8 @@
         manageGoalDraft = null;
         editingScriptRuleTplId = null;
         manageScriptRuleDraft = null;
+        editingToneTplId = null;
+        manageToneDraft = null;
         manageSimpleTextSourceRef = null;
       }
 
@@ -7622,6 +7665,14 @@
           : (kind === "goal" ? "mGoalText" : "mScriptRuleText");
         const textEl = document.getElementById(elId);
         if (textEl) draft.text = textEl.value;
+      }
+
+      function syncToneDraftFromDom() {
+        if (!manageToneDraft) return;
+        const labelEl = document.getElementById("mToneLabel");
+        const instEl = document.getElementById("mToneInstruction");
+        if (labelEl) manageToneDraft.label = labelEl.value;
+        if (instEl) manageToneDraft.instruction = instEl.value;
       }
 
       function syncBlockDraftFromDom() {
@@ -7921,7 +7972,7 @@
               `).join("") : `<div class="empty-state">ゴールテンプレがまだありません。上のフォームまたはトーク画面の「⚙ テンプレ編集」から追加できます。</div>`}
             </div>
           `;
-        } else {
+        } else if (manageActiveTab === "scriptRule") {
           if (!manageScriptRuleDraft) {
             manageScriptRuleDraft = createDefaultSimpleTextDraft();
           }
@@ -7950,6 +8001,38 @@
                   </div>
                 </div>
               `).join("") : `<div class="empty-state">台本作成の共通ルールがまだありません。上のフォームから追加してください。</div>`}
+            </div>
+          `;
+        } else {
+          if (!manageToneDraft) {
+            manageToneDraft = createDefaultToneDraft();
+          }
+          const isEditing = Boolean(editingToneTplId);
+          const list = state.toneTemplates || [];
+          body.innerHTML = `
+            <div class="tpl-form ${isEditing ? "is-editing" : ""}">
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `話し方トーンを編集：${escapeHtml(manageToneDraft.label || "")}` : "新しい話し方トーンを追加"}</div>
+              <input id="mToneLabel" class="input" value="${escapeHtml(manageToneDraft.label)}" placeholder="トーン名（例：自然で親しみやすい）" />
+              <textarea id="mToneInstruction" class="textarea" rows="3" placeholder="AIへの話し方指示（例：カメラの前の視聴者1人に語りかけるような、自然で親しみやすい話し言葉）">${escapeHtml(manageToneDraft.instruction)}</textarea>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-primary" id="btnSaveToneTplManage">${isEditing ? "上書き保存" : "＋ 新規保存"}</button>
+                ${isEditing ? `<button type="button" class="btn btn-sm btn-blue" id="btnSaveToneTplManageAsNew">＋ 新規保存</button>` : ""}
+                ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
+              </div>
+            </div>
+            <div class="manage-list">
+              ${list.length ? list.map((tpl) => `
+                <div class="manage-item">
+                  <div style="min-width:0;">
+                    <div style="font-weight:700; font-size:13px;">${escapeHtml(tpl.label)}</div>
+                    ${tpl.instruction && tpl.instruction !== tpl.label ? `<div style="font-size:12px; color:var(--text-muted); margin-top:2px;">${escapeHtml(tpl.instruction)}</div>` : ""}
+                  </div>
+                  <div class="manage-item-actions">
+                    <button type="button" class="btn btn-xs btn-blue" data-edit-tone-tpl="${escapeHtml(tpl.id)}">編集</button>
+                    <button type="button" class="btn btn-xs btn-danger" data-del-tone-tpl="${escapeHtml(tpl.id)}">削除</button>
+                  </div>
+                </div>
+              `).join("") : `<div class="empty-state">話し方トーンのテンプレがまだありません。上のフォームから追加してください。</div>`}
             </div>
           `;
         }
@@ -8449,6 +8532,54 @@
           return;
         }
 
+        // Save (Add or Overwrite) Tone Template
+        if (e.target.id === "btnSaveToneTplManage" || e.target.id === "btnSaveToneTplManageAsNew") {
+          syncToneDraftFromDom();
+          const saveAsNew = e.target.id === "btnSaveToneTplManageAsNew";
+          const label = (manageToneDraft ? manageToneDraft.label : "").trim();
+          const instruction = (manageToneDraft ? manageToneDraft.instruction : "").trim() || label;
+          if (!label) return showToast("トーン名を入力してください");
+          if (!Array.isArray(state.toneTemplates)) state.toneTemplates = [];
+
+          let savedToneId = null;
+          const duplicate = state.toneTemplates.find(
+            (x) => String(x.label || "").trim() === label && (saveAsNew || x.id !== editingToneTplId)
+          );
+          if (duplicate) {
+            if (!window.confirm(`同じ名前の話し方トーン「${label}」がすでにあります。上書きしますか？`)) {
+              return;
+            }
+            duplicate.label = label;
+            duplicate.instruction = instruction;
+            if (!saveAsNew && editingToneTplId && editingToneTplId !== duplicate.id) {
+              state.toneTemplates = state.toneTemplates.filter((x) => x.id !== editingToneTplId);
+            }
+            savedToneId = duplicate.id;
+            showToast(`話し方トーン「${label}」を上書き保存しました`);
+          } else if (!saveAsNew && editingToneTplId) {
+            const target = state.toneTemplates.find((x) => x.id === editingToneTplId);
+            if (target) {
+              target.label = label;
+              target.instruction = instruction;
+              savedToneId = target.id;
+            }
+            showToast(`話し方トーン「${label}」を上書き保存しました`);
+          } else {
+            const created = { id: uid(), label, instruction };
+            state.toneTemplates.push(created);
+            savedToneId = created.id;
+            showToast(`話し方トーン「${label}」を新規保存しました`);
+          }
+          if (savedToneId && reopenScriptAfterManageClose) {
+            scriptState.tone = savedToneId;
+          }
+          resetManageEditState();
+          saveState();
+          renderManageModal();
+          if (document.getElementById("modalScript").classList.contains("open")) renderScriptModal();
+          return;
+        }
+
         // Start Editing buttons
         const editC = e.target.closest("[data-edit-ctpl]");
         if (editC) {
@@ -8524,6 +8655,17 @@
           if (tpl) {
             editingScriptRuleTplId = tpl.id;
             manageScriptRuleDraft = { text: tpl.text || "" };
+            renderManageModal();
+            body.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return;
+        }
+        const editTone = e.target.closest("[data-edit-tone-tpl]");
+        if (editTone) {
+          const tpl = (state.toneTemplates || []).find((x) => x.id === editTone.getAttribute("data-edit-tone-tpl"));
+          if (tpl) {
+            editingToneTplId = tpl.id;
+            manageToneDraft = { label: tpl.label || "", instruction: tpl.instruction || "" };
             renderManageModal();
             body.scrollTo({ top: 0, behavior: "smooth" });
           }
@@ -8636,6 +8778,24 @@
             if (document.getElementById("modalScript").classList.contains("open")) renderScriptModal();
             showToast(`「${getSimpleTextTplDisplay(removed) || "台本作成ルール"}」をゴミ箱に移動しました`);
           }
+          return;
+        }
+        const delTone = e.target.closest("[data-del-tone-tpl]");
+        if (delTone) {
+          const id = delTone.getAttribute("data-del-tone-tpl");
+          const idx = (state.toneTemplates || []).findIndex((x) => x.id === id);
+          if (idx >= 0) {
+            const [removed] = state.toneTemplates.splice(idx, 1);
+            removed.deletedAt = new Date().toISOString();
+            if (!state.trash) state.trash = createDefaultTrash();
+            if (!Array.isArray(state.trash.toneTemplates)) state.trash.toneTemplates = [];
+            state.trash.toneTemplates.unshift(removed);
+            if (editingToneTplId === id) resetManageEditState();
+            saveState();
+            renderManageModal();
+            if (document.getElementById("modalScript").classList.contains("open")) renderScriptModal();
+            showToast(`「${removed.label || "話し方トーン"}」をゴミ箱に移動しました`);
+          }
         }
       });
 
@@ -8653,6 +8813,7 @@
           targetTemplates: `ターゲット (${(tr.targetTemplates || []).length})`,
           goalTemplates: `ゴール (${(tr.goalTemplates || []).length})`,
           scriptRuleTemplates: `台本作成 (${(tr.scriptRuleTemplates || []).length})`,
+          toneTemplates: `話し方トーン (${(tr.toneTemplates || []).length})`,
           episodes: `過去ログ (${(tr.episodes || []).length})`
         };
         document.querySelectorAll("#trashTabs .tab-btn").forEach((btn) => {
@@ -8698,6 +8859,9 @@
           } else if (trashActiveTab === "talkTemplates") {
             titleHtml = escapeHtml(item.title || "無題のコンテンツ");
             subHtml = (item.items || []).map((i) => "・" + escapeHtml(i)).join(" / ");
+          } else if (trashActiveTab === "toneTemplates") {
+            titleHtml = escapeHtml(item.label || "無題の話し方トーン");
+            subHtml = item.instruction && item.instruction !== item.label ? escapeHtml(item.instruction) : "";
           } else if (trashActiveTab === "episodes") {
             const epDate = formatEpisodeDateLabel(item.when);
             const epCat = (item.category || "").trim();
@@ -8733,7 +8897,7 @@
           // If current tab is empty, auto-pick first non-empty tab for convenience
           const curArr = state.trash[trashActiveTab] || [];
           if (!curArr.length) {
-            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "targetTemplates", "goalTemplates", "scriptRuleTemplates", "episodes"]
+            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "targetTemplates", "goalTemplates", "scriptRuleTemplates", "toneTemplates", "episodes"]
               .find((k) => (state.trash[k] || []).length > 0);
             if (firstNonEmpty) trashActiveTab = firstNonEmpty;
           }
@@ -8819,6 +8983,13 @@
             if (normRule) {
               state.scriptRuleTemplates.push(normRule);
               showToast(`台本作成ルール「${getSimpleTextTplDisplay(normRule) || "無題"}」を復元しました`);
+            }
+          } else if (trashActiveTab === "toneTemplates") {
+            if (!Array.isArray(state.toneTemplates)) state.toneTemplates = [];
+            const [normTone] = normalizeToneTemplates([item]);
+            if (normTone) {
+              state.toneTemplates.push(normTone);
+              showToast(`話し方トーン「${normTone.label || "無題"}」を復元しました`);
             }
           } else if (trashActiveTab === "episodes") {
             if (!state.profile) state.profile = createDefaultProfile();
@@ -8922,6 +9093,7 @@
           targetTemplates: state.targetTemplates || [],
           goalTemplates: state.goalTemplates || [],
           scriptRuleTemplates: state.scriptRuleTemplates || [],
+          toneTemplates: state.toneTemplates || [],
           updatedAt: state.updatedAt || new Date().toISOString()
         };
       }
@@ -8953,6 +9125,7 @@
           targetTemplates: Array.isArray(parsed.targetTemplates) ? normalizeSimpleTextTemplates(parsed.targetTemplates) : state.targetTemplates,
           goalTemplates: Array.isArray(parsed.goalTemplates) ? normalizeSimpleTextTemplates(parsed.goalTemplates) : state.goalTemplates,
           scriptRuleTemplates: Array.isArray(parsed.scriptRuleTemplates) ? normalizeSimpleTextTemplates(parsed.scriptRuleTemplates) : (state.scriptRuleTemplates || []),
+          toneTemplates: Array.isArray(parsed.toneTemplates) ? normalizeToneTemplates(parsed.toneTemplates) : (state.toneTemplates || clone(DEFAULT_TONE_TEMPLATES)),
           updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : new Date().toISOString()
         };
         try { localStorage.setItem(PROFILE_SEED_FLAG_KEY, "1"); } catch (_) {}
@@ -9321,7 +9494,8 @@
           talk: "talkTemplates",
           target: "targetTemplates",
           goal: "goalTemplates",
-          scriptRule: "scriptRuleTemplates"
+          scriptRule: "scriptRuleTemplates",
+          tone: "toneTemplates"
         };
         closeModal("modalManage");
         openTrashModal(map[manageActiveTab] || "contentTemplates");
@@ -9336,11 +9510,9 @@
       /* =====================================================================
          AI Script Generator & Editor Modal (AIで台本作成)
       ===================================================================== */
-      const SCRIPT_TONE_OPTIONS = [
-        { id: "friendly", label: "自然で親しみやすい（YouTube向け・おすすめ）", instruction: "カメラの前の視聴者1人に語りかけるような、自然で親しみやすい話し言葉（「〜ですよね」「正直、自分も〜だったんです」）" },
-        { id: "passionate", label: "熱量高め・ストレートに刺す", instruction: "テンポ良く熱量高めで、視聴者の背中をグッと押すようなストレートで力強い話し言葉" },
-        { id: "calm", label: "落ち着いた解説・丁寧め", instruction: "落ち着いて論理的かつ丁寧にわかりやすく伝える話し言葉" }
-      ];
+      function getToneTemplates() {
+        return (state && Array.isArray(state.toneTemplates)) ? state.toneTemplates : DEFAULT_TONE_TEMPLATES;
+      }
 
       let scriptState = {
         tone: "friendly",
@@ -9508,7 +9680,8 @@
       }
 
       function buildScriptAiPrompt(content, opts = {}) {
-        const toneObj = SCRIPT_TONE_OPTIONS.find((t) => t.id === opts.tone) || SCRIPT_TONE_OPTIONS[0];
+        const toneList = getToneTemplates();
+        const toneObj = toneList.find((t) => t.id === opts.tone) || toneList[0] || null;
         const commonRules = getResolvedCommonScriptRules(content);
         const extraRules = getResolvedOneOffScriptRules(content);
 
@@ -9566,7 +9739,7 @@
           commonRulesBlock,
           extraRulesBlock,
           "【台本作成ルール】",
-          `- 話し方のトーン：${toneObj.instruction}`,
+          toneObj ? `- 話し方のトーン：${resolveScriptRuleText(toneObj.instruction || toneObj.label)}` : "",
           ...customRuleNotices,
           `- 全${blockCount}ブロックすべてに対して、1つずつ対応する台本を作成してください（blockIndex は 1 〜 ${blockCount}）`,
           "- 各ブロックの目安秒数・文字数に沿いつつ、前のブロックから次のブロックへ自然につながる話し言葉にしてください",
@@ -9612,9 +9785,13 @@
         const modelOptionsHtml = effectiveModelOptions.map((m) =>
           `<option value="${escapeHtml(m.id)}" ${m.id === selectedModel ? "selected" : ""}>${escapeHtml(m.label)}</option>`
         ).join("");
-        const toneOptionsHtml = SCRIPT_TONE_OPTIONS.map((t) =>
-          `<option value="${escapeHtml(t.id)}" ${t.id === scriptState.tone ? "selected" : ""}>${escapeHtml(t.label)}</option>`
-        ).join("");
+        const toneList = getToneTemplates();
+        if (toneList.length && !toneList.some((t) => t.id === scriptState.tone)) {
+          scriptState.tone = toneList[0].id;
+        }
+        const toneOptionsHtml = toneList.length
+          ? toneList.map((t) => `<option value="${escapeHtml(t.id)}" ${t.id === scriptState.tone ? "selected" : ""}>${escapeHtml(t.label)}</option>`).join("")
+          : `<option value="">（話し方トーン未登録）</option>`;
 
         const blocks = content.blocks || [];
         const combinedScript = getCombinedBlockScripts(content);
@@ -9690,7 +9867,10 @@
           <div class="wiz-section">
             <div class="tpl-form">
               <div>
-                <label class="field-label" for="scriptToneSelect">話し方トーン</label>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                  <label class="field-label" for="scriptToneSelect" style="margin:0;">話し方トーン</label>
+                  <button type="button" class="btn btn-xs btn-blue" id="btnOpenToneTplManage">⚙ テンプレ編集</button>
+                </div>
                 <select id="scriptToneSelect" class="select">${toneOptionsHtml}</select>
               </div>
 
@@ -9812,6 +9992,26 @@
           scriptState.tone = e.target.value;
           refreshPromptPreview();
         });
+
+        const openToneManageBtn = document.getElementById("btnOpenToneTplManage");
+        if (openToneManageBtn) {
+          openToneManageBtn.addEventListener("click", () => {
+            reopenScriptAfterManageClose = true;
+            closeModal("modalScript");
+            resetManageEditState();
+            manageActiveTab = "tone";
+            const currentTone = getToneTemplates().find((t) => t.id === scriptState.tone);
+            if (currentTone) {
+              editingToneTplId = currentTone.id;
+              manageToneDraft = { label: currentTone.label || "", instruction: currentTone.instruction || "" };
+            }
+            document.querySelectorAll("#manageTabs .tab-btn").forEach((b) => {
+              b.classList.toggle("active", b.getAttribute("data-tab") === manageActiveTab);
+            });
+            renderManageModal();
+            openModal("modalManage");
+          });
+        }
 
         const updateRulesCountLabel = () => {
           const lbl = document.getElementById("scriptRulesCountLabel");
