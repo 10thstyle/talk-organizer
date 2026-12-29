@@ -2059,6 +2059,12 @@
       color: #22c55e;
     }
 
+    .tpl-tag.muted {
+      background: var(--surface-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
     .yt-url-field {
       margin-top: 10px;
       display: flex;
@@ -3802,6 +3808,7 @@
 
       let activeView = "list"; // "list" (ホーム) | "content" | "profile"
       let talkListSearchQuery = "";
+      let talkListPublishFilter = "all"; // "all" | "published" | "unpublished"
       let profileFilterCats = []; // empty = すべて, non-empty = OR multi-select
       let profileSearchQuery = "";
 
@@ -4890,13 +4897,21 @@
       function renderTalkListPage() {
         const editor = document.getElementById("editor");
         const q = (talkListSearchQuery || "").trim().toLowerCase();
+        const allTalks = state.contents || [];
+        const publishedCount = allTalks.filter((c) => Boolean(getSafeHttpUrl(c.videoUrl))).length;
+        const unpublishedCount = allTalks.length - publishedCount;
+
         const drafts = (state.talkDrafts || []).filter((d) => {
+          if (talkListPublishFilter === "published") return false;
           if (!q) return true;
           return (d.title || "").toLowerCase().includes(q) ||
             (d.punchline || "").toLowerCase().includes(q) ||
             (d.memo || "").toLowerCase().includes(q);
         });
-        const talks = (state.contents || []).filter((c) => {
+        const talks = allTalks.filter((c) => {
+          const isPub = Boolean(getSafeHttpUrl(c.videoUrl));
+          if (talkListPublishFilter === "published" && !isPub) return false;
+          if (talkListPublishFilter === "unpublished" && isPub) return false;
           if (!q) return true;
           return (c.title || "").toLowerCase().includes(q) ||
             (c.punchline || "").toLowerCase().includes(q) ||
@@ -4949,8 +4964,10 @@
                     <div class="talk-list-card-title">${escapeHtml(c.title || "無題のトーク")}</div>
                     <div class="talk-list-card-punchline ${punch ? "" : "empty"}">${punch ? escapeHtml(punch) : "パンチライン未設定"}</div>
                     <div class="talk-list-card-meta">
+                      ${safeVideoUrl
+                        ? `<span class="tpl-tag green">▶ 公開中</span><a class="yt-inline-link" href="${escapeHtml(safeVideoUrl)}" target="_blank" rel="noopener noreferrer" data-external-link="1">動画を開く ↗</a>`
+                        : `<span class="tpl-tag muted">未公開</span>`}
                       ${tplBadge}
-                      ${safeVideoUrl ? `<span class="tpl-tag green">▶ 公開済</span><a class="yt-inline-link" href="${escapeHtml(safeVideoUrl)}" target="_blank" rel="noopener noreferrer" data-external-link="1">動画を開く ↗</a>` : ""}
                       <span>${totalBlocks}ブロック ・ 約${formatTime(totalSec)}</span>
                     </div>
                   </div>
@@ -4974,6 +4991,11 @@
               </div>
             </div>
             <input type="text" id="talkListSearchInput" class="input" style="margin-top:12px;" value="${escapeHtml(talkListSearchQuery)}" placeholder="トーク名・パンチライン・フローで検索..." />
+            <div class="filter-bar" style="margin-top:10px; margin-bottom:0;" aria-label="公開状態フィルター">
+              <button type="button" class="filter-chip ${talkListPublishFilter === "all" ? "active" : ""}" data-talk-pub-filter="all">すべて (${allTalks.length})</button>
+              <button type="button" class="filter-chip ${talkListPublishFilter === "published" ? "active" : ""}" data-talk-pub-filter="published">公開中 (${publishedCount})</button>
+              <button type="button" class="filter-chip ${talkListPublishFilter === "unpublished" ? "active" : ""}" data-talk-pub-filter="unpublished">未公開 (${unpublishedCount})</button>
+            </div>
           </div>
           ${draftsHtml}
           ${talksHtml}
@@ -4994,6 +5016,12 @@
         if (ytSyncListBtn) {
           ytSyncListBtn.addEventListener("click", () => openYoutubeSyncModal());
         }
+        editor.querySelectorAll("[data-talk-pub-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            talkListPublishFilter = btn.getAttribute("data-talk-pub-filter") || "all";
+            renderTalkListPage();
+          });
+        });
         const searchEl = document.getElementById("talkListSearchInput");
         if (searchEl) {
           searchEl.addEventListener("input", (e) => {
@@ -11025,6 +11053,133 @@
         return { exactMatches, candidateMatches, alreadyLinkedCount };
       }
 
+      function linkVideoToTalk(talk, video) {
+        if (!talk || !video) return { titleChanged: false, prevTitle: "" };
+        const prevTitle = String(talk.title || "").trim();
+        const videoTitle = String(video.title || "").trim();
+        talk.videoUrl = video.url;
+        let titleChanged = false;
+        if (videoTitle && prevTitle !== videoTitle) {
+          talk.title = videoTitle;
+          titleChanged = true;
+        }
+        return { titleChanged, prevTitle };
+      }
+
+      async function checkLinkedYoutubeVideosStatus(talks, fetchedVideos, apiKey) {
+        const unlinkedDeleted = [];
+        const titleSynced = [];
+        const listTalks = Array.isArray(talks) ? talks : [];
+        const fetchedMap = new Map();
+        (fetchedVideos || []).forEach((v) => {
+          if (v && v.videoId) fetchedMap.set(v.videoId, v);
+        });
+
+        const toVerify = [];
+        listTalks.forEach((talk) => {
+          const rawUrl = String(talk.videoUrl || "").trim();
+          if (!rawUrl) return;
+          const vid = extractYoutubeVideoId(rawUrl);
+          if (!vid) return;
+          const found = fetchedMap.get(vid);
+          if (found) {
+            if (found.title && String(talk.title || "").trim() !== found.title) {
+              const prevTitle = talk.title;
+              talk.title = found.title;
+              titleSynced.push({ talkId: talk.id, prevTitle, newTitle: found.title, url: talk.videoUrl });
+            }
+          } else {
+            toVerify.push({ talk, vid, oldUrl: rawUrl });
+          }
+        });
+
+        if (!toVerify.length) {
+          return { unlinkedDeleted, titleSynced };
+        }
+
+        const cleanKey = String(apiKey || "").trim();
+        if (cleanKey) {
+          const base = "https://www.googleapis.com/youtube/v3";
+          for (let i = 0; i < toVerify.length; i += 50) {
+            const chunk = toVerify.slice(i, i + 50);
+            const ids = Array.from(new Set(chunk.map((x) => x.vid))).join(",");
+            try {
+              const res = await fetch(`${base}/videos?part=status,snippet&id=${encodeURIComponent(ids)}&key=${encodeURIComponent(cleanKey)}`);
+              if (!res.ok) continue;
+              const data = await res.json();
+              const itemMap = new Map();
+              (Array.isArray(data.items) ? data.items : []).forEach((it) => {
+                if (it && it.id) itemMap.set(it.id, it);
+              });
+              chunk.forEach(({ talk, vid, oldUrl }) => {
+                const it = itemMap.get(vid);
+                const st = it && it.status ? it.status : null;
+                const isRemovedOrPrivate = !it || (st && (
+                  st.privacyStatus === "private" ||
+                  st.uploadStatus === "deleted" ||
+                  st.uploadStatus === "rejected"
+                ));
+                if (isRemovedOrPrivate) {
+                  talk.videoUrl = "";
+                  unlinkedDeleted.push({ talkId: talk.id, talkTitle: talk.title, oldUrl });
+                } else if (it.snippet && it.snippet.title) {
+                  const latestTitle = String(it.snippet.title).trim();
+                  if (latestTitle && String(talk.title || "").trim() !== latestTitle) {
+                    const prevTitle = talk.title;
+                    talk.title = latestTitle;
+                    titleSynced.push({ talkId: talk.id, prevTitle, newTitle: latestTitle, url: talk.videoUrl });
+                  }
+                }
+              });
+            } catch (_) {}
+          }
+          return { unlinkedDeleted, titleSynced };
+        }
+
+        // Keyless fallback: verify each linked video not in RSS via YouTube oEmbed / noembed
+        await Promise.all(toVerify.slice(0, 15).map(async ({ talk, vid, oldUrl }) => {
+          const watchUrl = `https://www.youtube.com/watch?v=${vid}`;
+          try {
+            const r1 = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`);
+            if (r1.status === 404 || r1.status === 401 || r1.status === 403 || r1.status === 400) {
+              talk.videoUrl = "";
+              unlinkedDeleted.push({ talkId: talk.id, talkTitle: talk.title, oldUrl });
+              return;
+            }
+            if (r1.ok) {
+              const j1 = await r1.json();
+              const latestTitle = j1 && j1.title ? String(j1.title).trim() : "";
+              if (latestTitle && String(talk.title || "").trim() !== latestTitle) {
+                const prevTitle = talk.title;
+                talk.title = latestTitle;
+                titleSynced.push({ talkId: talk.id, prevTitle, newTitle: latestTitle, url: talk.videoUrl });
+              }
+              return;
+            }
+          } catch (_) {}
+
+          try {
+            const r2 = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(watchUrl)}`);
+            if (r2.ok) {
+              const j2 = await r2.json();
+              if (j2 && j2.error && /(404|401|403|not found|unauthorized)/i.test(String(j2.error))) {
+                talk.videoUrl = "";
+                unlinkedDeleted.push({ talkId: talk.id, talkTitle: talk.title, oldUrl });
+                return;
+              }
+              const latestTitle = j2 && j2.title ? String(j2.title).trim() : "";
+              if (latestTitle && String(talk.title || "").trim() !== latestTitle) {
+                const prevTitle = talk.title;
+                talk.title = latestTitle;
+                titleSynced.push({ talkId: talk.id, prevTitle, newTitle: latestTitle, url: talk.videoUrl });
+              }
+            }
+          } catch (_) {}
+        }));
+
+        return { unlinkedDeleted, titleSynced };
+      }
+
       let ytSyncState = {
         loading: false,
         error: "",
@@ -11032,6 +11187,8 @@
         source: "",
         videos: [],
         autoLinked: [],
+        unlinkedDeleted: [],
+        titleSynced: [],
         lastCheckedAt: ""
       };
 
@@ -11041,7 +11198,7 @@
         if (ch) {
           runYoutubeSync({ silent: false });
         } else {
-          ytSyncState = { loading: false, error: "", channelTitle: "", source: "", videos: [], autoLinked: [], lastCheckedAt: "" };
+          ytSyncState = { loading: false, error: "", channelTitle: "", source: "", videos: [], autoLinked: [], unlinkedDeleted: [], titleSynced: [], lastCheckedAt: "" };
           renderYoutubeSyncModal();
         }
       }
@@ -11060,17 +11217,24 @@
           ytSyncState.loading = true;
           ytSyncState.error = "";
           ytSyncState.autoLinked = [];
+          ytSyncState.unlinkedDeleted = [];
+          ytSyncState.titleSynced = [];
           renderYoutubeSyncModal();
         }
         try {
           const res = await fetchYoutubeChannelVideos(ch, apiKey);
+          // 1. Check already-linked videos for deletion/private or title changes
+          const { unlinkedDeleted, titleSynced } = await checkLinkedYoutubeVideosStatus(state.contents || [], res.videos, apiKey);
+
+          // 2. Match remaining unlinked talks to fetched channel videos
           const matched = matchYoutubeVideosToTalks(state.contents || [], res.videos);
           const newlyLinked = [];
           matched.exactMatches.forEach(({ talk, video }) => {
-            talk.videoUrl = video.url;
-            newlyLinked.push({ talkId: talk.id, talkTitle: talk.title, videoTitle: video.title, url: video.url });
+            const { titleChanged, prevTitle } = linkVideoToTalk(talk, video);
+            newlyLinked.push({ talkId: talk.id, talkTitle: talk.title, prevTitle, titleChanged, videoTitle: video.title, url: video.url });
           });
-          if (newlyLinked.length) {
+
+          if (newlyLinked.length || unlinkedDeleted.length || titleSynced.length) {
             saveState();
             renderAll();
           }
@@ -11081,20 +11245,28 @@
             source: res.source,
             videos: res.videos,
             autoLinked: newlyLinked,
+            unlinkedDeleted,
+            titleSynced,
             lastCheckedAt: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })
           };
           if (silent) {
-            if (newlyLinked.length === 1) {
-              showToast(`YouTube動画「${newlyLinked[0].videoTitle}」のURLを自動紐づけしました`);
-            } else if (newlyLinked.length > 1) {
-              showToast(`YouTube動画 ${newlyLinked.length}件のURLをトークに自動紐づけしました`);
+            const notices = [];
+            if (newlyLinked.length) notices.push(`動画URLを${newlyLinked.length}件自動紐づけ`);
+            if (unlinkedDeleted.length) notices.push(`削除・非公開の動画${unlinkedDeleted.length}件を「未公開」に更新`);
+            if (titleSynced.length) notices.push(`タイトルを${titleSynced.length}件同期`);
+            if (notices.length) {
+              showToast(`YouTube同期：${notices.join("／")}`);
             } else if (matched.candidateMatches.length > 0) {
               showToast(`YouTubeに似ているタイトルの公開動画が${matched.candidateMatches.length}件あります（「YouTube紐づけ」から確認可）`);
             }
           } else {
             renderYoutubeSyncModal();
-            if (newlyLinked.length) {
-              showToast(`${newlyLinked.length}件のトークに動画URLを自動紐づけしました！`);
+            const notices = [];
+            if (newlyLinked.length) notices.push(`${newlyLinked.length}件を自動紐づけ`);
+            if (unlinkedDeleted.length) notices.push(`${unlinkedDeleted.length}件を未公開に更新`);
+            if (titleSynced.length) notices.push(`${titleSynced.length}件のタイトルを同期`);
+            if (notices.length) {
+              showToast(`YouTube同期完了：${notices.join("／")}`);
             }
           }
         } catch (err) {
@@ -11125,8 +11297,30 @@
             <div style="font-weight:700; font-size:13px; color:#22c55e;">✓ 完全一致で自動紐づけ完了（${ytSyncState.autoLinked.length}件）</div>
             ${ytSyncState.autoLinked.map((item) => `
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px;">
-                <span><strong>${escapeHtml(item.talkTitle)}</strong></span>
+                <span><strong>${escapeHtml(item.talkTitle)}</strong>${item.titleChanged ? ` <span class="tpl-tag">タイトル同期済</span>` : ""}</span>
                 <a class="yt-inline-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">▶ 動画を開く ↗</a>
+              </div>
+            `).join("")}
+          </div>
+        ` : "";
+
+        const unlinkedDeletedHtml = (ytSyncState.unlinkedDeleted || []).length ? `
+          <div class="yt-match-card">
+            <div style="font-weight:700; font-size:13px; color:var(--danger);">動画削除・非公開を検知して「未公開」に戻しました（${ytSyncState.unlinkedDeleted.length}件）</div>
+            ${ytSyncState.unlinkedDeleted.map((item) => `
+              <div style="font-size:12px; color:var(--text-muted);">
+                <strong>${escapeHtml(item.talkTitle || "無題のトーク")}</strong>（動画URLをクリアしました）
+              </div>
+            `).join("")}
+          </div>
+        ` : "";
+
+        const titleSyncedHtml = (ytSyncState.titleSynced || []).length ? `
+          <div class="yt-match-card">
+            <div style="font-weight:700; font-size:13px; color:var(--blue);">YouTube動画タイトルに合わせてトークタイトルを更新（${ytSyncState.titleSynced.length}件）</div>
+            ${ytSyncState.titleSynced.map((item) => `
+              <div style="font-size:12px; color:var(--text-muted);">
+                ${escapeHtml(item.prevTitle)} → <strong>${escapeHtml(item.newTitle)}</strong>
               </div>
             `).join("")}
           </div>
@@ -11203,8 +11397,10 @@
                       </span>
                     </div>
                     ${autoLinkedHtml}
+                    ${unlinkedDeletedHtml}
+                    ${titleSyncedHtml}
                     ${candidatesHtml}
-                    ${!ytSyncState.autoLinked.length && !matched.candidateMatches.length
+                    ${!ytSyncState.autoLinked.length && !(ytSyncState.unlinkedDeleted || []).length && !(ytSyncState.titleSynced || []).length && !matched.candidateMatches.length
                       ? `<div class="empty-state" style="padding:16px;">未紐づけトークと一致・類似する動画はありませんでした（下の「公開動画一覧」から手動で紐づけることもできます）。</div>`
                       : ""}
                     ${allVideosHtml}
@@ -11286,11 +11482,14 @@
             const url = sel ? sel.value : "";
             const talk = (state.contents || []).find((c) => c.id === talkId);
             if (!talk || !url) return;
-            talk.videoUrl = url;
+            const video = (ytSyncState.videos || []).find((v) => v.url === url) || { url, title: "" };
+            const { titleChanged } = linkVideoToTalk(talk, video);
             saveState();
             renderAll();
             renderYoutubeSyncModal();
-            showToast(`「${talk.title || "トーク"}」に動画URLを紐づけました`);
+            showToast(titleChanged
+              ? `動画URLを紐づけ、トークタイトルを「${talk.title}」に更新しました`
+              : `「${talk.title || "トーク"}」に動画URLを紐づけました`);
           });
         });
 
@@ -11303,11 +11502,13 @@
             if (!video || !talkId) return showToast("紐づけるトークを選択してください");
             const talk = (state.contents || []).find((c) => c.id === talkId);
             if (!talk) return;
-            talk.videoUrl = video.url;
+            const { titleChanged } = linkVideoToTalk(talk, video);
             saveState();
             renderAll();
             renderYoutubeSyncModal();
-            showToast(`「${talk.title || "トーク"}」に動画URLを紐づけました`);
+            showToast(titleChanged
+              ? `動画URLを紐づけ、トークタイトルを「${talk.title}」に更新しました`
+              : `「${talk.title || "トーク"}」に動画URLを紐づけました`);
           });
         });
       }
@@ -11318,8 +11519,7 @@
         const parsed = parseYoutubeChannelInput(ch);
         const apiKey = loadYoutubeApiKey();
         if (!apiKey && (!parsed || parsed.type !== "channelId")) return;
-        const hasUnlinked = (state.contents || []).some((c) => !String(c.videoUrl || "").trim() && String(c.title || "").trim() !== "");
-        if (!hasUnlinked) return;
+        if (!(state.contents || []).length) return;
         runYoutubeSync({ silent: true });
       }
 
