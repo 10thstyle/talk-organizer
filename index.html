@@ -9652,8 +9652,6 @@
           content.scriptOneOffRules.push({ id: uid(), text: "", enabled: true });
         }
 
-        const p = state.profile || createDefaultProfile();
-        const profileNameHint = (p.realName || "").trim() || (p.name || "").trim() || "未設定（プロフィールで設定可）";
         const disabledCommonSet = new Set(content.disabledCommonScriptRuleIds);
         const visibleCommonRules = state.scriptRuleTemplates.filter((r) => !disabledCommonSet.has(r.id));
         const hiddenCommonCount = state.scriptRuleTemplates.length - visibleCommonRules.length;
@@ -9705,7 +9703,7 @@
                     <button type="button" class="btn btn-xs btn-blue" id="btnOpenScriptRuleTplManage">⚙ テンプレ編集</button>
                   </div>
                 </div>
-                <div class="script-rule-hint">ここにある指示とプロフィール・過去ログをすべて使って台本を作成します。共通ルールの×はこのトークから外すだけで、テンプレからは削除されません（<code>{名前}</code> → <strong>${escapeHtml(profileNameHint)}</strong>）。</div>
+                <div class="script-rule-hint">ここにある指示とプロフィール・過去ログをすべて使って台本を作成します。共通ルールの×はこのトークから外すだけで、テンプレからは削除されません。</div>
                 <div class="bullet-list" id="scriptRulesList">${commonRowsHtml}${extraRowsHtml}</div>
               </div>
 
