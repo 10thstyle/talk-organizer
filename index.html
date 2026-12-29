@@ -375,6 +375,8 @@
       line-height: 1.75;
       font-size: 13px;
       white-space: pre-wrap;
+      resize: vertical;
+      overflow-y: auto;
     }
 
     .tp-script-paragraph {
@@ -4095,6 +4097,40 @@
       let tpMode = "outline"; // "outline" | "script"
 
       let activeView = "list"; // "list" (ホーム) | "content" | "profile"
+      let viewHistory = []; // stack of { view, contentId }
+
+      function navigateTo(nextView, nextContentId = undefined, options = {}) {
+        const targetContentId = nextContentId !== undefined ? nextContentId : state.activeContentId;
+        const isSame = activeView === nextView && (nextView !== "content" || state.activeContentId === targetContentId);
+        if (!isSame && !options.skipHistory) {
+          viewHistory.push({ view: activeView, contentId: state.activeContentId });
+          if (viewHistory.length > 30) viewHistory.shift();
+        }
+        if (nextContentId !== undefined) {
+          state.activeContentId = nextContentId;
+        }
+        activeView = nextView;
+        if (options.save) saveState();
+        renderAll();
+      }
+
+      function navigateBack() {
+        while (viewHistory.length > 0) {
+          const prev = viewHistory.pop();
+          if (!prev || !prev.view) continue;
+          if (prev.view === "content") {
+            const exists = prev.contentId && (state.contents || []).some((c) => c.id === prev.contentId);
+            if (!exists) continue;
+            state.activeContentId = prev.contentId;
+          }
+          activeView = prev.view;
+          renderAll();
+          return;
+        }
+        // Fallback when no history exists
+        activeView = activeView === "list" ? (state.activeContentId ? "content" : "list") : "list";
+        renderAll();
+      }
       let talkListSearchQuery = "";
       let talkListPublishFilter = "all"; // "all" | "published" | "unpublished"
       let profileFilterCats = []; // empty = すべて, non-empty = OR multi-select
@@ -5288,7 +5324,7 @@
                 <span>ホーム</span>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                ${state.activeContentId ? `<button type="button" class="btn btn-sm" id="btnBackToEditorFromList">← 編集中のトークに戻る</button>` : ""}
+                ${viewHistory.length > 0 ? `<button type="button" class="btn btn-sm" id="btnBackPage">戻る</button>` : ""}
                 <button type="button" class="btn btn-sm btn-blue" id="btnOpenYoutubeSyncFromList" title="YouTubeチャンネルの公開動画を取得してトークと紐づけ">▶ YouTube紐づけ</button>
                 <button type="button" class="btn btn-sm btn-primary" id="btnNewTalkFromList">＋ 新規トーク作成</button>
               </div>
@@ -5304,12 +5340,9 @@
           ${talksHtml}
         `;
 
-        const backBtn = document.getElementById("btnBackToEditorFromList");
+        const backBtn = document.getElementById("btnBackPage");
         if (backBtn) {
-          backBtn.addEventListener("click", () => {
-            activeView = "content";
-            renderAll();
-          });
+          backBtn.addEventListener("click", navigateBack);
         }
         const newBtn = document.getElementById("btnNewTalkFromList");
         if (newBtn) {
@@ -5451,7 +5484,7 @@
                 <span class="tpl-tag amber">自動保存</span>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-sm" id="btnBackToContent">← トークエディタに戻る</button>
+                <button type="button" class="btn btn-sm" id="btnBackPage">戻る</button>
               </div>
             </div>
             <p class="profile-page-desc">
@@ -5541,10 +5574,7 @@
           </section>
         `;
 
-        document.getElementById("btnBackToContent").addEventListener("click", () => {
-          activeView = "content";
-          renderAll();
-        });
+        document.getElementById("btnBackPage").addEventListener("click", navigateBack);
         const bindProfileField = (elId, key, evtName = "input", onAfter = null) => {
           const el = document.getElementById(elId);
           if (!el) return;
@@ -5806,13 +5836,13 @@
                 </div>
                 <div class="block-script-box">
                   <div class="block-script-head">
-                    <label class="field-label" style="margin-bottom:0;" for="blockScript_${escapeHtml(b.id)}">台本</label>
+                    <label class="field-label" style="margin-bottom:0;" for="blockScript_${escapeHtml(b.id)}">スクリプト</label>
                     <span class="block-script-meta" data-block-script-meta="${escapeHtml(b.id)}">${escapeHtml(bStatsLabel)}</span>
                   </div>
                   <textarea
                     id="blockScript_${escapeHtml(b.id)}"
                     class="textarea block-script-textarea"
-                    rows="4"
+                    rows="3"
                     placeholder=""
                     data-block-script="${escapeHtml(b.id)}"
                   >${escapeHtml(bScript)}</textarea>
@@ -5844,6 +5874,7 @@
                 <span id="contentTplBadge" class="tpl-tag amber content-tpl-badge" style="${currentTplName ? "" : "display:none;"}">${escapeHtml(currentTplName)}</span>
               </div>
               <div class="content-header-controls">
+                <button type="button" class="btn btn-xs" id="btnBackPage">戻る</button>
                 <select id="contentTemplateTagSelect" class="select content-tpl-select" aria-label="フローテンプレのタグ">${tplOptionsHtml}</select>
                 <button type="button" class="btn btn-xs btn-blue" id="btnOpenScriptModal" title="各ブロックのスクリプトをAIで作成・編集">スクリプト</button>
                 <button type="button" class="btn btn-xs btn-primary" id="btnStartTeleprompter">▶ カンペモード</button>
@@ -5921,6 +5952,10 @@
         `;
 
         // Wire content header inputs
+        const editorBackBtn = document.getElementById("btnBackPage");
+        if (editorBackBtn) {
+          editorBackBtn.addEventListener("click", navigateBack);
+        }
         document.getElementById("contentTemplateTagSelect").addEventListener("change", (e) => {
           content.templateName = e.target.value;
           saveState();
@@ -6115,14 +6150,28 @@
         }
       }
 
+      function autoResizeScriptTextarea(el) {
+        if (!el || el.tagName !== "TEXTAREA") return;
+        el.style.height = "auto";
+        if (el.scrollHeight > 0) {
+          el.style.height = Math.max(88, el.scrollHeight + 4) + "px";
+        }
+      }
+
       function autoResizeAllTextareas(root = document) {
         if (!root || !root.querySelectorAll) return;
         root.querySelectorAll("textarea.auto-grow").forEach(autoResizeElement);
+        root.querySelectorAll("textarea.block-script-textarea").forEach(autoResizeScriptTextarea);
       }
 
       document.addEventListener("input", (e) => {
-        if (e.target && e.target.classList && e.target.classList.contains("auto-grow")) {
+        if (!e.target || !e.target.classList) return;
+        if (e.target.classList.contains("auto-grow")) {
           autoResizeElement(e.target);
+        } else if (e.target.classList.contains("block-script-textarea")) {
+          if (e.target.scrollHeight > e.target.clientHeight) {
+            e.target.style.height = (e.target.scrollHeight + 4) + "px";
+          }
         }
       });
 
@@ -6489,10 +6538,7 @@
           }
           const item = e.target.closest("[data-select-content]");
           if (item) {
-            state.activeContentId = item.getAttribute("data-select-content");
-            activeView = "content";
-            saveState();
-            renderAll();
+            navigateTo("content", item.getAttribute("data-select-content"), { save: true });
           }
           return;
         }
@@ -7103,10 +7149,7 @@
         if (wizState.draftId && Array.isArray(state.talkDrafts)) {
           state.talkDrafts = state.talkDrafts.filter((d) => d.id !== wizState.draftId);
         }
-        state.activeContentId = newContent.id;
-        activeView = "content";
-        saveState();
-        renderAll();
+        navigateTo("content", newContent.id, { save: true });
         closeModal("modalCreateWizard");
         const autoSuffix = addedTplCount > 0 ? `（新コンテンツ${addedTplCount}件をテンプレ自動追加）` : "";
         if (aiData) {
@@ -7437,7 +7480,7 @@
               </div>
               <div class="tpl-grid">${cardsHtml}${noneCardHtml}</div>
               <div class="wiz-footer">
-                <button class="btn" id="btnWizBackTo1">← タイトルに戻る</button>
+                <button class="btn" id="btnWizBackTo1">戻る</button>
                 <div class="wiz-footer-right">
                   <button type="button" class="btn" id="btnWizSaveDraft">下書き保存</button>
                   <button class="btn" id="btnWizCreateDirect">フローのまま作成</button>
@@ -7584,7 +7627,7 @@
               <div class="wiz-footer">
                 ${wizState.mode === "update"
                   ? `<button class="btn" data-close="modalCreateWizard">キャンセル</button>`
-                  : `<button class="btn" id="btnWizBackTo2">← フローに戻る</button>`}
+                  : `<button class="btn" id="btnWizBackTo2">戻る</button>`}
                 <div class="wiz-footer-right">
                   ${wizState.mode === "create" ? `<button type="button" class="btn" id="btnWizSaveDraft">下書き保存</button>` : ""}
                   ${wizState.mode === "create" ? `<button class="btn" id="btnWizCreateDirectFrom3">AIなしで作成</button>` : ""}
@@ -7618,8 +7661,7 @@
           if (editProfileBtn) {
             editProfileBtn.addEventListener("click", () => {
               closeModal("modalCreateWizard");
-              activeView = "profile";
-              renderAll();
+              navigateTo("profile");
             });
           }
 
@@ -9863,8 +9905,7 @@
 
       document.getElementById("topbarBrand").addEventListener("click", () => {
         closeRightDrawer();
-        activeView = "list";
-        renderAll();
+        navigateTo("list");
       });
 
       document.getElementById("btnToggleTheme").addEventListener("click", () => {
@@ -9874,14 +9915,12 @@
 
       document.getElementById("btnTopHome").addEventListener("click", () => {
         closeRightDrawer();
-        activeView = "list";
-        renderAll();
+        navigateTo("list");
       });
 
       document.getElementById("btnTopProfile").addEventListener("click", () => {
         closeRightDrawer();
-        activeView = "profile";
-        renderAll();
+        navigateTo("profile");
       });
 
       document.getElementById("btnOpenTrash").addEventListener("click", () => {
@@ -10792,7 +10831,10 @@
             const mMeta = body.querySelector(`[data-modal-bscript-meta="${bId}"]`);
             if (mMeta) mMeta.textContent = label;
             const eTa = editorEl.querySelector(`[data-block-script="${bId}"]`);
-            if (eTa) eTa.value = b.script;
+            if (eTa) {
+              eTa.value = b.script;
+              autoResizeScriptTextarea(eTa);
+            }
             const eMeta = editorEl.querySelector(`[data-block-script-meta="${bId}"]`);
             if (eMeta) eMeta.textContent = label;
             updateTotalStatsUi();
