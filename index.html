@@ -313,6 +313,36 @@
       gap: 10px;
     }
 
+    .script-rule-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .script-rule-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .script-rule-chip {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .script-rule-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
     .script-stats-bar {
       display: flex;
       align-items: center;
@@ -3765,6 +3795,7 @@
           bio: [""],
           values: [""],
           ngRules: [""],
+          scriptRules: [""],
           episodes: []
         };
       }
@@ -3806,6 +3837,7 @@
           bio: toBulletArray(raw.bio),
           values: toBulletArray(raw.values),
           ngRules: toBulletArray(raw.ngRules),
+          scriptRules: toBulletArray(raw.scriptRules),
           episodes
         };
       }
@@ -3816,7 +3848,7 @@
         const aiEpisodes = episodes.filter((ep) => ep.useForAi !== false && ((ep.title || "").trim() || (ep.detail || "").trim()));
         const basicStrings = [p.name, p.realName, p.birthDate, p.gender];
         const hasBasic = basicStrings.some((v) => String(v || "").trim() !== "");
-        const hasBullets = [p.bio, p.values, p.ngRules].some((arr) =>
+        const hasBullets = [p.bio, p.values, p.ngRules, p.scriptRules].some((arr) =>
           toBulletArray(arr).some((s) => s.trim() !== "")
         );
         return {
@@ -4838,6 +4870,7 @@
         p.bio = toBulletArray(p.bio);
         p.values = toBulletArray(p.values);
         p.ngRules = toBulletArray(p.ngRules);
+        p.scriptRules = toBulletArray(p.scriptRules);
 
         const renderProfileBulletSection = (key, title, placeholder) => {
           const items = p[key];
@@ -4952,6 +4985,7 @@
                 ${renderProfileBulletSection("values", "一貫したスタンス・価値観（ブレない軸）", "例：早起きは気合ではなく前夜の設計で9割決まる")}
                 ${renderProfileBulletSection("ngRules", "言わないこと・NGライン（矛盾・キャラブレ防止）", "例：「毎日100%4時に起きている」と盛らない")}
               </div>
+              ${renderProfileBulletSection("scriptRules", "台本作成の共通ルール（挨拶・口調・呼びかけなど／{名前}でプロフィール名を参照）", "例：冒頭の挨拶は「おはようございます、{名前}です。」にする")}
               ${renderProfileBulletSection("bio", "経歴・補足メモ（Enterで次行を追加）", "例：以前は残業と夜のSNSで毎日疲弊していた")}
             </div>
           </div>
@@ -9281,11 +9315,38 @@
         return { ok: true, scripts: single };
       }
 
+      const SCRIPT_RULE_PRESETS = [
+        { label: "＋ 挨拶「おはようございます、{名前}です。」", text: "冒頭の挨拶は「おはようございます、{名前}です。」にする" },
+        { label: "＋ 「みなさんは」→「あなたは」", text: "視聴者への呼びかけは「みなさんは」ではなく「あなたは」にする" },
+        { label: "＋ 1文を短く・話し言葉で", text: "書き言葉を避け、1文を短くしてカメラの前で話しやすい自然な口語にする" },
+        { label: "＋ 締めに登録・高評価を促す", text: "最後のまとめで、押し付けがましくなく自然にチャンネル登録と高評価を促す" }
+      ];
+
+      function resolveScriptRuleText(text) {
+        const p = (state && state.profile) || createDefaultProfile();
+        const realName = String(p.realName || "").trim();
+        const activityName = String(p.name || "").trim();
+        const nameVal = realName || activityName || "（名前）";
+        const activityVal = activityName || realName || "（活動名）";
+        return String(text || "")
+          .replace(/\{\{?名前\}?\}/g, nameVal)
+          .replace(/\{\{?活動名\}?\}/g, activityVal)
+          .trim();
+      }
+
+      function getResolvedScriptRules() {
+        const p = (state && state.profile) || createDefaultProfile();
+        return toBulletArray(p.scriptRules)
+          .map((r) => resolveScriptRuleText(r))
+          .filter(Boolean);
+      }
+
       function buildScriptAiPrompt(content, opts = {}) {
         const toneObj = SCRIPT_TONE_OPTIONS.find((t) => t.id === opts.tone) || SCRIPT_TONE_OPTIONS[0];
         const checkedOnly = opts.checkedOnly !== false;
         const useProfile = opts.useProfile !== false;
-        const extraNote = String(opts.extraNote || "").trim();
+        const extraNote = resolveScriptRuleText(opts.extraNote || "");
+        const scriptRules = getResolvedScriptRules();
 
         const blockLines = [];
         let totalSec = 0;
@@ -9312,11 +9373,17 @@
         const profileBlock = profileText
           ? `\n【話し手のプロフィール・過去ログ（矛盾防止・実体験の前提）】\n${profileText}\n`
           : "";
+        const scriptRulesBlock = scriptRules.length
+          ? `\n【台本作成の共通ルール（最優先で厳守）】\n${scriptRules.map((r) => `- ${r}`).join("\n")}\n`
+          : "";
         const profileRules = profileText
           ? [
               "- プロフィール・過去ログの事実や数字と矛盾しないようにしてください（書かれていない経歴や数字を捏造しないでください）",
               "- 「言わないこと・NGライン」に記載がある内容は絶対に言わないでください"
             ]
+          : [];
+        const customRuleNotices = scriptRules.length
+          ? ["- 上記の【台本作成の共通ルール（最優先で厳守）】に記載された挨拶・呼びかけ・口調・言い回しは必ず守ってください"]
           : [];
 
         return [
@@ -9332,9 +9399,11 @@
           `【トーク構成（全${blockCount}ブロック）】`,
           blockLines.join("\n\n"),
           profileBlock,
-          extraNote ? `【追加の要望・補足】\n${extraNote}\n` : "",
+          scriptRulesBlock,
+          extraNote ? `【今回だけの追加指示・補足】\n${extraNote}\n` : "",
           "【台本作成ルール】",
           `- 話し方のトーン：${toneObj.instruction}`,
+          ...customRuleNotices,
           `- 全${blockCount}ブロックすべてに対して、1つずつ対応する台本を作成してください（blockIndex は 1 〜 ${blockCount}）`,
           "- 各ブロックの目安秒数・文字数に沿いつつ、前のブロックから次のブロックへ自然につながる話し言葉にしてください",
           "- 箇条書きの要点を自然なつなぎ言葉でつなぎ、読みやすいように適度に改行（\\n）を入れてください",
@@ -9413,6 +9482,31 @@
           `;
         }).join("") : `<div class="empty-state">まずトーク画面でブロックを1つ以上追加してください。</div>`;
 
+        const p = state.profile || (state.profile = createDefaultProfile());
+        p.scriptRules = toBulletArray(p.scriptRules);
+        const profileNameHint = (p.realName || "").trim() || (p.name || "").trim() || "未設定（プロフィールで設定可）";
+        const activeRuleCount = p.scriptRules.filter((r) => String(r || "").trim() !== "").length;
+        const scriptRulesRowsHtml = p.scriptRules.map((rule, idx) => `
+          <div class="bullet-row">
+            <span class="bullet-dot">・</span>
+            <input
+              type="text"
+              class="bullet-input"
+              value="${escapeHtml(rule)}"
+              placeholder="例：冒頭の挨拶は「おはようございます、{名前}です。」にする"
+              data-script-rule-idx="${idx}"
+            />
+            <div class="bullet-actions">
+              <button type="button" class="btn-icon" title="上へ" data-move-script-rule="up" data-script-rule-idx="${idx}">↑</button>
+              <button type="button" class="btn-icon" title="下へ" data-move-script-rule="down" data-script-rule-idx="${idx}">↓</button>
+              <button type="button" class="btn-icon btn-danger" title="削除" data-del-script-rule="${idx}">×</button>
+            </div>
+          </div>
+        `).join("");
+        const scriptRulePresetsHtml = SCRIPT_RULE_PRESETS.map((pr, idx) => `
+          <button type="button" class="script-rule-chip" data-add-script-preset="${idx}">${escapeHtml(pr.label)}</button>
+        `).join("");
+
         body.innerHTML = `
           <div class="wiz-section">
             <div class="tpl-form">
@@ -9422,10 +9516,21 @@
                   <select id="scriptToneSelect" class="select">${toneOptionsHtml}</select>
                 </div>
                 <div>
-                  <label class="field-label" for="scriptExtraNote">追加指示（任意）</label>
+                  <label class="field-label" for="scriptExtraNote">今回だけの追加指示（任意）</label>
                   <input id="scriptExtraNote" class="input" type="text" value="${escapeHtml(scriptState.extraNote)}" placeholder="例：冒頭で問いかけたい／少し長めに書きたい" />
                 </div>
               </div>
+
+              <div class="profile-bullet-card" style="padding:10px 12px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  <label class="field-label" style="margin:0;">台本作成の共通ルール（毎回適用・自動保存${activeRuleCount ? `・${activeRuleCount}件` : ""}）</label>
+                  <button type="button" class="btn btn-xs" id="btnAddScriptRule">＋ ルールを追加</button>
+                </div>
+                <div class="script-rule-hint">※ <code>{名前}</code> と書くとプロフィールの名前（現在：<strong>${escapeHtml(profileNameHint)}</strong>）が自動で入ります。Enterで次の行を追加できます。</div>
+                <div class="bullet-list" id="scriptRulesList">${scriptRulesRowsHtml}</div>
+                <div class="script-rule-presets">${scriptRulePresetsHtml}</div>
+              </div>
+
               <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
                 <label class="inline-check">
                   <input type="checkbox" id="scriptCheckedOnlyCheck" ${scriptState.checkedOnly ? "checked" : ""} />
@@ -9546,6 +9651,86 @@
         extraNoteInput.addEventListener("input", (e) => {
           scriptState.extraNote = e.target.value;
           refreshPromptPreview();
+        });
+
+        const rulesListEl = document.getElementById("scriptRulesList");
+        if (rulesListEl) {
+          rulesListEl.addEventListener("input", (e) => {
+            const idxAttr = e.target.getAttribute("data-script-rule-idx");
+            if (idxAttr === null) return;
+            const idx = Number(idxAttr);
+            p.scriptRules[idx] = e.target.value;
+            saveState();
+            refreshPromptPreview();
+          });
+          rulesListEl.addEventListener("keydown", (e) => {
+            if (e.key !== "Enter" || e.isComposing) return;
+            const idxAttr = e.target.getAttribute("data-script-rule-idx");
+            if (idxAttr === null) return;
+            e.preventDefault();
+            const idx = Number(idxAttr);
+            p.scriptRules.splice(idx + 1, 0, "");
+            saveState();
+            renderScriptModal();
+            const nextInput = document.querySelector(`#scriptRulesList input[data-script-rule-idx="${idx + 1}"]`);
+            if (nextInput) nextInput.focus();
+          });
+          rulesListEl.addEventListener("click", (e) => {
+            const moveBtn = e.target.closest("[data-move-script-rule]");
+            if (moveBtn) {
+              const dir = moveBtn.getAttribute("data-move-script-rule");
+              const idx = Number(moveBtn.getAttribute("data-script-rule-idx"));
+              const target = dir === "up" ? idx - 1 : idx + 1;
+              if (target < 0 || target >= p.scriptRules.length) return;
+              const tmp = p.scriptRules[idx];
+              p.scriptRules[idx] = p.scriptRules[target];
+              p.scriptRules[target] = tmp;
+              saveState();
+              renderScriptModal();
+              return;
+            }
+            const delBtn = e.target.closest("[data-del-script-rule]");
+            if (delBtn) {
+              const idx = Number(delBtn.getAttribute("data-del-script-rule"));
+              if (p.scriptRules.length <= 1) {
+                p.scriptRules[0] = "";
+              } else {
+                p.scriptRules.splice(idx, 1);
+              }
+              saveState();
+              renderScriptModal();
+            }
+          });
+        }
+        const addRuleBtn = document.getElementById("btnAddScriptRule");
+        if (addRuleBtn) {
+          addRuleBtn.addEventListener("click", () => {
+            p.scriptRules.push("");
+            const newIdx = p.scriptRules.length - 1;
+            saveState();
+            renderScriptModal();
+            const inp = document.querySelector(`#scriptRulesList input[data-script-rule-idx="${newIdx}"]`);
+            if (inp) inp.focus();
+          });
+        }
+        body.querySelectorAll("[data-add-script-preset]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const preset = SCRIPT_RULE_PRESETS[Number(btn.getAttribute("data-add-script-preset"))];
+            if (!preset) return;
+            if (p.scriptRules.some((r) => String(r || "").trim() === preset.text)) {
+              showToast("同じルールがすでに登録されています");
+              return;
+            }
+            const emptyIdx = p.scriptRules.findIndex((r) => String(r || "").trim() === "");
+            if (emptyIdx !== -1) {
+              p.scriptRules[emptyIdx] = preset.text;
+            } else {
+              p.scriptRules.push(preset.text);
+            }
+            saveState();
+            renderScriptModal();
+            showToast("共通ルールに追加しました");
+          });
         });
         checkedOnlyEl.addEventListener("change", (e) => {
           scriptState.checkedOnly = !!e.target.checked;
