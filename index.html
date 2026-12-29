@@ -2663,10 +2663,20 @@
         { id: "gemini-2.5-flash", label: "gemini-2.5-flash（おすすめ・高速＆バランス）" },
         { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite（超軽量・混雑回避向け）" },
         { id: "gemini-2.0-flash", label: "gemini-2.0-flash（安定・高速）" },
+        { id: "gemini-2.0-flash-lite", label: "gemini-2.0-flash-lite（軽量・安定）" },
         { id: "gemini-2.5-pro", label: "gemini-2.5-pro（高品質・じっくり構成）" }
       ];
+      const GEMINI_EXCLUDED_MODEL_RE = /(embedding|imagen|veo|tts|audio|live|aqa|robotics|computer-use|vision|image|nano-banana|gemma|deep-research|learnlm|lyria|chirp|whisper|speech|transcribe|music|video|customtools|bidi|moderation|shield)/i;
       let liveGeminiModels = [];
       let liveGeminiModelsKey = "";
+
+      function isUsableTextGeminiModel(id, displayName = "") {
+        const cleanId = String(id || "").trim().toLowerCase();
+        if (!cleanId.startsWith("gemini")) return false;
+        if (GEMINI_EXCLUDED_MODEL_RE.test(cleanId)) return false;
+        if (displayName && GEMINI_EXCLUDED_MODEL_RE.test(String(displayName))) return false;
+        return true;
+      }
 
       function getEffectiveGeminiModels() {
         return liveGeminiModels.length ? liveGeminiModels : GEMINI_MODELS;
@@ -2690,16 +2700,22 @@
         const models = getEffectiveGeminiModels();
         try {
           const saved = localStorage.getItem(GEMINI_MODEL_STORAGE);
-          if (saved) {
+          if (saved && isUsableTextGeminiModel(saved)) {
             if (!liveGeminiModels.length || liveGeminiModels.some((m) => m.id === saved)) {
               return saved;
             }
+          } else if (saved && !isUsableTextGeminiModel(saved)) {
+            saveGeminiModel(models[0].id);
           }
         } catch (_) {}
         return models[0].id;
       }
       function saveGeminiModel(model) {
-        try { if (model) localStorage.setItem(GEMINI_MODEL_STORAGE, model); } catch (_) {}
+        try {
+          if (model && isUsableTextGeminiModel(model)) {
+            localStorage.setItem(GEMINI_MODEL_STORAGE, model);
+          }
+        } catch (_) {}
       }
 
       async function fetchAvailableGeminiModels(apiKey) {
@@ -2721,15 +2737,13 @@
         }
         const data = await res.json();
         const rawModels = Array.isArray(data && data.models) ? data.models : [];
-        const excludeRe = /(embedding|imagen|veo|tts|audio|live|aqa|robotics|computer-use|vision|image-generation|image-preview|nano-banana|gemma)/i;
 
         const usable = rawModels
           .filter((m) => {
             const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
             if (!methods.includes("generateContent")) return false;
             const id = String(m.name || "").replace(/^models\//, "");
-            if (!id.toLowerCase().startsWith("gemini")) return false;
-            if (excludeRe.test(id)) return false;
+            if (!isUsableTextGeminiModel(id, m.displayName || "")) return false;
             return true;
           })
           .map((m) => {
@@ -2744,11 +2758,12 @@
           let s = 0;
           const low = id.toLowerCase();
           if (low.includes("flash") && !low.includes("lite")) s += 40;
-          else if (low.includes("flash")) s += 30;
+          else if (low.includes("flash")) s += 35;
           else if (low.includes("pro")) s += 20;
-          if (!low.includes("exp") && !low.includes("preview") && !/-\d{3}$/.test(low) && !/-\d{4}/.test(low)) s += 15;
+          const isExperimentalOrPreview = low.includes("exp") || low.includes("preview") || /-\d{3}$/.test(low) || /-\d{4}/.test(low);
+          s += isExperimentalOrPreview ? -10 : 30;
           const verMatch = low.match(/gemini-(\d+(?:\.\d+)?)/);
-          if (verMatch) s += parseFloat(verMatch[1]) * 10;
+          if (verMatch) s += Math.min(parseFloat(verMatch[1]), 10) * 5;
           return s;
         };
         usable.sort((a, b) => score(b.id) - score(a.id));
@@ -2757,7 +2772,7 @@
           liveGeminiModels = usable;
           liveGeminiModelsKey = cleanKey;
           const curSaved = (() => { try { return localStorage.getItem(GEMINI_MODEL_STORAGE) || ""; } catch (_) { return ""; } })();
-          if (!curSaved || !usable.some((m) => m.id === curSaved)) {
+          if (!curSaved || !isUsableTextGeminiModel(curSaved) || !usable.some((m) => m.id === curSaved)) {
             saveGeminiModel(usable[0].id);
           }
         }
@@ -2773,9 +2788,11 @@
         return `${ver}-${tier}`;
       }
 
-      function pickDiverseFallbackModels(candidates, triedSet, failedModelId, maxCount = 4) {
+      function pickDiverseFallbackModels(candidates, triedSet, failedModelId, maxCount = 5) {
         const failedFamily = getGeminiModelFamily(failedModelId);
-        const remaining = (candidates || []).filter((m) => m && m.id && !triedSet.has(m.id));
+        const remaining = (candidates || []).filter((m) =>
+          m && m.id && !triedSet.has(m.id) && isUsableTextGeminiModel(m.id, m.label || "")
+        );
         const seenFamilies = new Set([failedFamily]);
         const primary = [];
         const secondary = [];
@@ -6888,6 +6905,9 @@
               saveGeminiApiKey(inputKey);
             }
             let activeModel = modelSelect.value || loadGeminiModel();
+            if (!isUsableTextGeminiModel(activeModel)) {
+              activeModel = getEffectiveGeminiModels()[0].id;
+            }
             saveGeminiModel(activeModel);
 
             wizState.isGenerating = true;
@@ -6928,7 +6948,7 @@
                     deduped.push(m);
                   }
                 }
-                return pickDiverseFallbackModels(deduped, excludeSet, failedModelId, 4);
+                return pickDiverseFallbackModels(deduped, excludeSet, failedModelId, 5);
               };
 
               try {
@@ -6982,7 +7002,7 @@
                           timeoutMs: 30000
                         });
                         activeModel = fb.id;
-                        if (firstErr.status === 404) {
+                        if (firstErr.status === 404 || firstErr.status === 429) {
                           saveGeminiModel(fb.id);
                         }
                         succeeded = true;
@@ -6995,7 +7015,12 @@
                     }
                   }
 
-                  if (!succeeded) throw lastErr;
+                  if (!succeeded) {
+                    if (triedModels.size > 1 && lastErr && lastErr.message) {
+                      lastErr.message = `${lastErr.message}（試行済み: ${[...triedModels].join(" → ")}）`;
+                    }
+                    throw lastErr;
+                  }
                 } else {
                   throw firstErr;
                 }
@@ -9635,6 +9660,9 @@
           }
           if (inputKey && inputKey !== loadGeminiApiKey()) saveGeminiApiKey(inputKey);
           let activeModel = modelSelect.value || loadGeminiModel();
+          if (!isUsableTextGeminiModel(activeModel)) {
+            activeModel = getEffectiveGeminiModels()[0].id;
+          }
           saveGeminiModel(activeModel);
 
           const fullPrompt = buildScriptAiPrompt(content, scriptState);
@@ -9679,7 +9707,7 @@
                   deduped.push(m);
                 }
               }
-              return pickDiverseFallbackModels(deduped, excludeSet, failedModelId, 4);
+              return pickDiverseFallbackModels(deduped, excludeSet, failedModelId, 5);
             };
 
             try {
@@ -9723,7 +9751,7 @@
                   try {
                     resultText = await callGeminiApi(fullPrompt, activeKey, fb.id, scriptApiOpts);
                     activeModel = fb.id;
-                    if (firstErr.status === 404) saveGeminiModel(fb.id);
+                    if (firstErr.status === 404 || firstErr.status === 429) saveGeminiModel(fb.id);
                     succeeded = true;
                     showToast(`${initialModel} が利用できなかったため、${fb.id} で台本を作成しました`);
                     break;
@@ -9733,7 +9761,12 @@
                   }
                 }
               }
-              if (!succeeded) throw lastErr;
+              if (!succeeded) {
+                if (triedModels.size > 1 && lastErr && lastErr.message) {
+                  lastErr.message = `${lastErr.message}（試行済み: ${[...triedModels].join(" → ")}）`;
+                }
+                throw lastErr;
+              }
             }
 
             stopScriptGeneration();
