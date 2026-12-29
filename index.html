@@ -2054,6 +2054,79 @@
       color: var(--accent);
     }
 
+    .tpl-tag.green {
+      background: rgba(34, 197, 94, 0.14);
+      color: #22c55e;
+    }
+
+    .yt-url-field {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .yt-url-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .yt-url-row .input {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .yt-inline-link {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue);
+      text-decoration: none;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .yt-inline-link:hover {
+      border-color: var(--blue);
+      text-decoration: underline;
+    }
+
+    .yt-match-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .yt-match-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .yt-match-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .yt-match-row .select {
+      flex: 1;
+      min-width: 200px;
+    }
+
     .tpl-desc {
       font-size: 12px;
       color: var(--text-muted);
@@ -2501,6 +2574,17 @@
     </div>
   </div>
 
+  <!-- Modal: YouTube Channel Video Auto-Link -->
+  <div class="modal-backdrop" id="modalYoutubeSync">
+    <div class="modal" style="max-width: 780px;">
+      <div class="modal-header">
+        <div class="modal-title">▶ YouTube公開動画の自動紐づけ</div>
+        <button class="btn-icon" data-close="modalYoutubeSync">✕</button>
+      </div>
+      <div class="modal-body" id="youtubeSyncModalBody"></div>
+    </div>
+  </div>
+
   <!-- Teleprompter Mode -->
   <div class="teleprompter" id="teleprompter">
     <div class="tp-topbar">
@@ -2547,6 +2631,7 @@
       const GIST_ID_STORAGE = "toshiki_talk_organizer_gist_id_v1";
       const GIST_LAST_SYNC_STORAGE = "toshiki_talk_organizer_gist_last_sync_v1";
       const GIST_AUTO_SYNC_STORAGE = "toshiki_talk_organizer_gist_auto_sync_v1";
+      const YOUTUBE_API_KEY_STORAGE = "toshiki_talk_organizer_youtube_key_v1";
       const GIST_SYNC_FILENAME = "toshiki_talk_organizer_sync.json";
       const GIST_SYNC_DESC = "Talk Organizer Cloud Sync (Private)";
 
@@ -3474,6 +3559,7 @@
           id: uid(),
           title: "4時起きを辞めたら失うもの（不可逆な損失）",
           templateName: "",
+          videoUrl: "",
           target: "毎日が仕事と疲労で終わり、早起きをサボりがちな過去の自分のような30代",
           goal: "「やめることの方が怖い」と気づき、明日また朝4時に起きる理由を取り戻してもらう",
           punchline: "早起きを辞めることは、自分の人生の主導権を手放すこと。",
@@ -3792,6 +3878,7 @@
           realName: "",
           birthDate: "",
           gender: "",
+          youtubeChannel: "",
           bio: [""],
           values: [""],
           ngRules: [""],
@@ -3834,6 +3921,7 @@
           realName: String(raw.realName || ""),
           birthDate: String(raw.birthDate || ""),
           gender: String(raw.gender || ""),
+          youtubeChannel: String(raw.youtubeChannel || ""),
           bio: toBulletArray(raw.bio),
           values: toBulletArray(raw.values),
           ngRules: toBulletArray(raw.ngRules),
@@ -3846,7 +3934,7 @@
         const p = state.profile || createDefaultProfile();
         const episodes = Array.isArray(p.episodes) ? p.episodes : [];
         const aiEpisodes = episodes.filter((ep) => ep.useForAi !== false && ((ep.title || "").trim() || (ep.detail || "").trim()));
-        const basicStrings = [p.name, p.realName, p.birthDate, p.gender];
+        const basicStrings = [p.name, p.realName, p.birthDate, p.gender, p.youtubeChannel];
         const hasBasic = basicStrings.some((v) => String(v || "").trim() !== "");
         const hasBullets = [p.bio, p.values, p.ngRules, p.scriptRules].some((arr) =>
           toBulletArray(arr).some((s) => s.trim() !== "")
@@ -3869,6 +3957,7 @@
           basicLines.push(`- 生年月日：${p.birthDate.trim()}${age !== null ? `（現在 ${age}歳）` : ""}`);
         }
         if ((p.gender || "").trim()) basicLines.push(`- 性別：${p.gender.trim()}`);
+        if ((p.youtubeChannel || "").trim()) basicLines.push(`- YouTubeチャンネル：${p.youtubeChannel.trim()}`);
         if (basicLines.length) {
           sections.push(`■ 基本プロフィール\n${basicLines.join("\n")}`);
         }
@@ -4362,7 +4451,8 @@
           const disabledCommonScriptRuleIds = Array.isArray(c.disabledCommonScriptRuleIds)
             ? Array.from(new Set(c.disabledCommonScriptRuleIds.map((id) => String(id || "")).filter(Boolean)))
             : [];
-          return { ...c, templateName, script: legacyScript, scriptOneOffRules, disabledCommonScriptRuleIds, blocks };
+          const videoUrl = typeof c.videoUrl === "string" ? c.videoUrl.trim() : "";
+          return { ...c, templateName, videoUrl, script: legacyScript, scriptOneOffRules, disabledCommonScriptRuleIds, blocks };
         });
       }
 
@@ -4852,6 +4942,7 @@
                 ? `<span class="tpl-tag amber">${escapeHtml(c.templateName)}</span>`
                 : "";
               const punch = (c.punchline || "").trim();
+              const safeVideoUrl = getSafeHttpUrl(c.videoUrl);
               return `
                 <div class="talk-list-card ${isActive ? "active" : ""}" data-select-content="${escapeHtml(c.id)}">
                   <div class="talk-list-card-main">
@@ -4859,6 +4950,7 @@
                     <div class="talk-list-card-punchline ${punch ? "" : "empty"}">${punch ? escapeHtml(punch) : "パンチライン未設定"}</div>
                     <div class="talk-list-card-meta">
                       ${tplBadge}
+                      ${safeVideoUrl ? `<span class="tpl-tag green">▶ 公開済</span><a class="yt-inline-link" href="${escapeHtml(safeVideoUrl)}" target="_blank" rel="noopener noreferrer" data-external-link="1">動画を開く ↗</a>` : ""}
                       <span>${totalBlocks}ブロック ・ 約${formatTime(totalSec)}</span>
                     </div>
                   </div>
@@ -4877,6 +4969,7 @@
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 ${state.activeContentId ? `<button type="button" class="btn btn-sm" id="btnBackToEditorFromList">← 編集中のトークに戻る</button>` : ""}
+                <button type="button" class="btn btn-sm btn-blue" id="btnOpenYoutubeSyncFromList" title="YouTubeチャンネルの公開動画を取得してトークと紐づけ">▶ YouTube紐づけ</button>
                 <button type="button" class="btn btn-sm btn-primary" id="btnNewTalkFromList">＋ 新規トーク作成</button>
               </div>
             </div>
@@ -4896,6 +4989,10 @@
         const newBtn = document.getElementById("btnNewTalkFromList");
         if (newBtn) {
           newBtn.addEventListener("click", () => openCreateWizard("create"));
+        }
+        const ytSyncListBtn = document.getElementById("btnOpenYoutubeSyncFromList");
+        if (ytSyncListBtn) {
+          ytSyncListBtn.addEventListener("click", () => openYoutubeSyncModal());
         }
         const searchEl = document.getElementById("talkListSearchInput");
         if (searchEl) {
@@ -5057,6 +5154,25 @@
                   </select>
                 </div>
               </div>
+              <div class="profile-bullet-card" style="padding:10px 12px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  <label class="field-label" for="profYoutubeChannelInput" style="margin:0;">YouTubeチャンネル</label>
+                  <button type="button" class="btn btn-xs btn-blue" id="btnYoutubeSyncFromProfile">▶ 公開動画をチェックして紐づけ</button>
+                </div>
+                <input id="profYoutubeChannelInput" class="input" type="text" value="${escapeHtml(p.youtubeChannel || "")}" placeholder="例：@4jioki_toshiki / https://www.youtube.com/@... / UCから始まるチャンネルID" />
+                <details class="wiz-prompt-details" id="profYoutubeApiDetails">
+                  <summary>YouTube Data API v3 キー設定（${loadYoutubeApiKey() ? "設定済み・@ハンドル対応" : "任意・未設定時はUCチャンネルIDで直近15件取得"}）</summary>
+                  <div class="wiz-key-panel">
+                    <div class="script-rule-hint">YouTube Data API v3 キーを設定すると <code>@ハンドル</code>・チャンネルURL対応で直近50件まで安定取得できます（キーはこの端末のブラウザのみに保存され、クラウド同期には含まれません）。未設定時は <code>UC...</code> チャンネルIDで直近15件を取得します。</div>
+                    <div class="wiz-key-row">
+                      <input id="profYoutubeApiKeyInput" class="input" type="password" value="${escapeHtml(loadYoutubeApiKey())}" placeholder="AIza... で始まる YouTube Data API v3 キー" autocomplete="off" />
+                      <button type="button" class="btn btn-sm" id="btnToggleYtKey">表示</button>
+                      <button type="button" class="btn btn-sm btn-primary" id="btnSaveYtKey">保存</button>
+                      ${loadGeminiApiKey() ? `<button type="button" class="btn btn-sm" id="btnCopyGeminiToYtKey" title="同じGoogle CloudプロジェクトでYouTube Data API v3を有効にしている場合">Geminiキーを使う</button>` : ""}
+                    </div>
+                  </div>
+                </details>
+              </div>
               <div class="profile-fields-2">
                 ${renderProfileBulletSection("values", "一貫したスタンス・価値観（ブレない軸）", "例：早起きは気合ではなく前夜の設計で9割決まる")}
                 ${renderProfileBulletSection("ngRules", "言わないこと・NGライン（矛盾・キャラブレ防止）", "例：「毎日100%4時に起きている」と盛らない")}
@@ -5124,6 +5240,40 @@
           }
         });
         bindProfileField("profGenderSelect", "gender", "change");
+        bindProfileField("profYoutubeChannelInput", "youtubeChannel");
+
+        const ytSyncProfBtn = document.getElementById("btnYoutubeSyncFromProfile");
+        if (ytSyncProfBtn) {
+          ytSyncProfBtn.addEventListener("click", () => openYoutubeSyncModal());
+        }
+        const ytKeyInput = document.getElementById("profYoutubeApiKeyInput");
+        const ytKeyToggleBtn = document.getElementById("btnToggleYtKey");
+        const ytKeySaveBtn = document.getElementById("btnSaveYtKey");
+        const ytKeyCopyGeminiBtn = document.getElementById("btnCopyGeminiToYtKey");
+        if (ytKeyToggleBtn && ytKeyInput) {
+          ytKeyToggleBtn.addEventListener("click", () => {
+            const isPw = ytKeyInput.type === "password";
+            ytKeyInput.type = isPw ? "text" : "password";
+            ytKeyToggleBtn.textContent = isPw ? "隠す" : "表示";
+          });
+        }
+        if (ytKeySaveBtn && ytKeyInput) {
+          ytKeySaveBtn.addEventListener("click", () => {
+            saveYoutubeApiKey(ytKeyInput.value);
+            showToast(ytKeyInput.value.trim() ? "YouTube Data API キーを保存しました" : "YouTube Data API キーをクリアしました");
+            renderProfilePage();
+          });
+        }
+        if (ytKeyCopyGeminiBtn && ytKeyInput) {
+          ytKeyCopyGeminiBtn.addEventListener("click", () => {
+            const gKey = loadGeminiApiKey();
+            if (!gKey) return;
+            ytKeyInput.value = gKey;
+            saveYoutubeApiKey(gKey);
+            showToast("Gemini API キーを YouTube 用にコピーして保存しました");
+            renderProfilePage();
+          });
+        }
 
         const sortEpisodes = (dir) => {
           if (p.episodes.length < 2) return;
@@ -5406,6 +5556,16 @@
                 <textarea id="contentGoalInput" class="textarea" placeholder="見終わった後にどうなってほしいか">${escapeHtml(content.goal || "")}</textarea>
               </div>
             </div>
+            <div class="yt-url-field">
+              <div class="field-label-row">
+                <label class="field-label" for="contentVideoUrlInput">動画URL</label>
+                <button type="button" class="btn-save-tpl" id="btnYoutubeSyncFromEditor" title="YouTubeチャンネルの公開動画からURLを自動取得・紐づけ">▶ YouTubeから取得</button>
+              </div>
+              <div class="yt-url-row">
+                <input id="contentVideoUrlInput" class="input" type="url" value="${escapeHtml(content.videoUrl || "")}" placeholder="例：https://www.youtube.com/watch?v=..." />
+                <a id="btnOpenContentVideoUrl" class="btn btn-sm btn-blue" href="${escapeHtml(getSafeHttpUrl(content.videoUrl) || "#")}" target="_blank" rel="noopener noreferrer" style="${getSafeHttpUrl(content.videoUrl) ? "" : "display:none;"} text-decoration:none;">▶ YouTubeを開く ↗</a>
+              </div>
+            </div>
           </div>
 
           <div class="blocks-container">${blocksHtml}</div>
@@ -5445,6 +5605,28 @@
           saveState();
           renderSidebar();
         });
+        const videoUrlInputEl = document.getElementById("contentVideoUrlInput");
+        const openVideoUrlLinkEl = document.getElementById("btnOpenContentVideoUrl");
+        if (videoUrlInputEl) {
+          videoUrlInputEl.addEventListener("input", (e) => {
+            content.videoUrl = e.target.value.trim();
+            saveState();
+            const safe = getSafeHttpUrl(content.videoUrl);
+            if (openVideoUrlLinkEl) {
+              if (safe) {
+                openVideoUrlLinkEl.href = safe;
+                openVideoUrlLinkEl.style.display = "inline-flex";
+              } else {
+                openVideoUrlLinkEl.href = "#";
+                openVideoUrlLinkEl.style.display = "none";
+              }
+            }
+          });
+        }
+        const ytSyncEditorBtn = document.getElementById("btnYoutubeSyncFromEditor");
+        if (ytSyncEditorBtn) {
+          ytSyncEditorBtn.addEventListener("click", () => openYoutubeSyncModal());
+        }
         const targetInputEl = document.getElementById("contentTargetInput");
         const targetTplSelectEl = document.getElementById("contentTargetTplSelect");
         const editTargetBtnEl = document.getElementById("btnEditTargetTpl");
@@ -5817,6 +5999,7 @@
 
       editorEl.addEventListener("click", (e) => {
         if (activeView === "list") {
+          if (e.target.closest("[data-external-link]")) return;
           const delDraftBtn = e.target.closest("[data-delete-draft]");
           if (delDraftBtn) {
             e.stopPropagation();
@@ -6462,6 +6645,7 @@
           id: uid(),
           title,
           templateName,
+          videoUrl: "",
           punchline: wizState.punchline.trim() || (aiData && aiData.punchline) || "",
           target: wizState.target.trim() || (aiData && aiData.target) || "",
           goal: wizState.goal.trim() || (aiData && aiData.goal) || "",
@@ -10543,6 +10727,602 @@
         }
       });
 
+      /* =====================================================================
+         YouTube Channel Video Fetcher & Title Auto-Link
+      ===================================================================== */
+      function loadYoutubeApiKey() {
+        try { return localStorage.getItem(YOUTUBE_API_KEY_STORAGE) || ""; } catch (_) { return ""; }
+      }
+      function saveYoutubeApiKey(key) {
+        try {
+          const clean = String(key || "").trim();
+          if (clean) localStorage.setItem(YOUTUBE_API_KEY_STORAGE, clean);
+          else localStorage.removeItem(YOUTUBE_API_KEY_STORAGE);
+        } catch (_) {}
+      }
+
+      function getSafeHttpUrl(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return "";
+        try {
+          const u = new URL(s);
+          if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+        } catch (_) {}
+        return "";
+      }
+
+      function parseYoutubeChannelInput(raw) {
+        const s = String(raw || "").trim();
+        if (!s) return null;
+
+        // Direct channel ID (UC...)
+        if (/^UC[A-Za-z0-9_-]{20,}$/.test(s)) {
+          return { type: "channelId", value: s };
+        }
+        // Direct @handle
+        if (/^@[^\s/?#]+$/.test(s)) {
+          return { type: "handle", value: s };
+        }
+
+        // URL parsing
+        let urlStr = s;
+        if (!/^https?:\/\//i.test(urlStr) && /(?:youtube\.com|youtu\.be)/i.test(urlStr)) {
+          urlStr = "https://" + urlStr;
+        }
+        try {
+          const u = new URL(urlStr);
+          const host = u.hostname.toLowerCase();
+          if (host.includes("youtube.com")) {
+            const path = decodeURIComponent(u.pathname || "");
+            const chMatch = path.match(/\/channel\/(UC[A-Za-z0-9_-]{20,})/);
+            if (chMatch) return { type: "channelId", value: chMatch[1] };
+            const handleMatch = path.match(/\/(@[^/?#]+)/);
+            if (handleMatch) return { type: "handle", value: handleMatch[1] };
+            const userMatch = path.match(/\/user\/([^/?#]+)/);
+            if (userMatch) return { type: "username", value: userMatch[1] };
+            const customMatch = path.match(/\/c\/([^/?#]+)/);
+            if (customMatch) return { type: "handle", value: "@" + customMatch[1] };
+          }
+        } catch (_) {}
+
+        // Fallback: treat plain handle name without @ as handle
+        if (/^[A-Za-z0-9._-]{3,}$/.test(s)) {
+          return { type: "handle", value: "@" + s };
+        }
+        return { type: "unknown", value: s };
+      }
+
+      function extractYoutubeVideoId(urlOrGuid) {
+        const s = String(urlOrGuid || "").trim();
+        if (!s) return "";
+        const m1 = s.match(/(?:v=|\/watch\?v=|youtu\.be\/|\/shorts\/|yt:video:)([A-Za-z0-9_-]{11})/);
+        return m1 ? m1[1] : "";
+      }
+
+      function formatYoutubeDate(isoStr) {
+        if (!isoStr) return "";
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return "";
+        return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      async function fetchYoutubeVideosViaApi(parsed, apiKey) {
+        const base = "https://www.googleapis.com/youtube/v3";
+        let chUrl = "";
+        if (parsed.type === "channelId") {
+          chUrl = `${base}/channels?part=contentDetails,snippet&id=${encodeURIComponent(parsed.value)}&key=${encodeURIComponent(apiKey)}`;
+        } else if (parsed.type === "handle") {
+          const handleNoAt = parsed.value.replace(/^@/, "");
+          chUrl = `${base}/channels?part=contentDetails,snippet&forHandle=${encodeURIComponent(handleNoAt)}&key=${encodeURIComponent(apiKey)}`;
+        } else if (parsed.type === "username") {
+          chUrl = `${base}/channels?part=contentDetails,snippet&forUsername=${encodeURIComponent(parsed.value)}&key=${encodeURIComponent(apiKey)}`;
+        } else {
+          throw new Error("YouTubeチャンネルの形式を読み取れませんでした。「@ハンドル」「チャンネルURL」「UC...」のいずれかを入力してください。");
+        }
+
+        const chRes = await fetch(chUrl);
+        if (!chRes.ok) {
+          let detail = "";
+          try {
+            const j = await chRes.json();
+            detail = (j && j.error && j.error.message) || "";
+          } catch (_) {}
+          if (chRes.status === 403) {
+            throw new Error(`YouTube Data API v3 のアクセスが拒否されました（HTTP 403）。Google Cloud で「YouTube Data API v3」が有効になっているか確認してください。${detail ? " / " + detail : ""}`);
+          }
+          if (chRes.status === 400) {
+            throw new Error(`YouTube APIキーまたはリクエストが無効です（HTTP 400）。キーを確認してください。${detail ? " / " + detail : ""}`);
+          }
+          throw new Error(`YouTubeチャンネルの取得に失敗しました（HTTP ${chRes.status}）${detail ? ": " + detail : ""}`);
+        }
+        const chData = await chRes.json();
+        const chItem = Array.isArray(chData.items) && chData.items[0] ? chData.items[0] : null;
+        if (!chItem) {
+          throw new Error(`指定されたYouTubeチャンネル（${parsed.value}）が見つかりませんでした。ハンドル名やチャンネルIDを確認してください。`);
+        }
+        const channelTitle = (chItem.snippet && chItem.snippet.title) || parsed.value;
+        const uploadsId = chItem.contentDetails && chItem.contentDetails.relatedPlaylists && chItem.contentDetails.relatedPlaylists.uploads;
+        if (!uploadsId) {
+          throw new Error("このチャンネルのアップロード済み動画リストを取得できませんでした。");
+        }
+
+        const plUrl = `${base}/playlistItems?part=snippet&playlistId=${encodeURIComponent(uploadsId)}&maxResults=50&key=${encodeURIComponent(apiKey)}`;
+        const plRes = await fetch(plUrl);
+        if (!plRes.ok) {
+          throw new Error(`動画一覧の取得に失敗しました（HTTP ${plRes.status}）`);
+        }
+        const plData = await plRes.json();
+        const items = Array.isArray(plData.items) ? plData.items : [];
+        const videos = items
+          .map((it) => {
+            const sn = it && it.snippet ? it.snippet : {};
+            const vid = (sn.resourceId && sn.resourceId.videoId) || "";
+            const title = String(sn.title || "").trim();
+            if (!vid || !title || title === "Deleted video" || title === "Private video") return null;
+            return {
+              videoId: vid,
+              title,
+              url: `https://www.youtube.com/watch?v=${vid}`,
+              publishedAt: sn.publishedAt || ""
+            };
+          })
+          .filter(Boolean);
+        return { source: "api", channelTitle, videos };
+      }
+
+      async function fetchYoutubeVideosViaRss(channelId) {
+        const feedUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(channelId)}`;
+
+        // 1. Try rss2json (fast JSON)
+        try {
+          const r1 = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`);
+          if (r1.ok) {
+            const j1 = await r1.json();
+            if (j1 && j1.status === "ok" && Array.isArray(j1.items)) {
+              const videos = j1.items
+                .map((it) => {
+                  const vid = extractYoutubeVideoId(it.link || it.guid || "");
+                  const title = String(it.title || "").trim();
+                  if (!vid || !title) return null;
+                  return {
+                    videoId: vid,
+                    title,
+                    url: `https://www.youtube.com/watch?v=${vid}`,
+                    publishedAt: it.pubDate || ""
+                  };
+                })
+                .filter(Boolean);
+              const channelTitle = (j1.feed && j1.feed.title) || channelId;
+              return { source: "rss", channelTitle, videos };
+            }
+          }
+        } catch (_) {}
+
+        // 2. Fallback: allorigins raw XML
+        const r2 = await fetch(`https://api.allorigins.win/raw?url=${encodeURIComponent(feedUrl)}`);
+        if (!r2.ok) {
+          throw new Error(`RSS フィードの取得に失敗しました（HTTP ${r2.status}）。YouTube Data API v3 キーを設定すると安定して取得できます。`);
+        }
+        const xmlText = await r2.text();
+        const doc = new DOMParser().parseFromString(xmlText, "application/xml");
+        if (doc.querySelector("parsererror")) {
+          throw new Error("YouTube RSS フィードを解析できませんでした。チャンネルID（UC...）を確認するか、YouTube Data API v3 キーを設定してください。");
+        }
+        const feedTitleEl = doc.querySelector("feed > title");
+        const channelTitle = (feedTitleEl && feedTitleEl.textContent.trim()) || channelId;
+        const entries = Array.from(doc.querySelectorAll("entry"));
+        const videos = entries
+          .map((entry) => {
+            const titleEl = entry.querySelector("title");
+            const linkEl = entry.querySelector("link[href]");
+            const pubEl = entry.querySelector("published");
+            const idEl = entry.querySelector("id");
+            const title = titleEl ? titleEl.textContent.trim() : "";
+            const href = linkEl ? linkEl.getAttribute("href") : "";
+            const vid = extractYoutubeVideoId(href || (idEl ? idEl.textContent : ""));
+            if (!vid || !title) return null;
+            return {
+              videoId: vid,
+              title,
+              url: `https://www.youtube.com/watch?v=${vid}`,
+              publishedAt: pubEl ? pubEl.textContent.trim() : ""
+            };
+          })
+          .filter(Boolean);
+        return { source: "rss", channelTitle, videos };
+      }
+
+      async function fetchYoutubeChannelVideos(channelRaw, apiKey) {
+        const parsed = parseYoutubeChannelInput(channelRaw);
+        if (!parsed) {
+          throw new Error("プロフィールに「YouTubeチャンネル」を入力してください。");
+        }
+        const cleanKey = String(apiKey || "").trim();
+        if (cleanKey) {
+          return fetchYoutubeVideosViaApi(parsed, cleanKey);
+        }
+        if (parsed.type !== "channelId") {
+          throw new Error("APIキー未設定（RSS取得）の場合は「UC」から始まるチャンネルIDまたは /channel/UC... のURLが必要です。@ハンドルで取得するには YouTube Data API v3 キーを設定してください。");
+        }
+        return fetchYoutubeVideosViaRss(parsed.value);
+      }
+
+      function normalizeTitleForMatch(str) {
+        return String(str || "")
+          .normalize("NFKC")
+          .toLowerCase()
+          .replace(/[\s\u3000【】「」『』\[\]()（）<>＜＞・｜|!！?？。、…〜~—–\-_:：\/／#＃"'’”]+/g, "");
+      }
+
+      function computeTitleSimilarity(talkTitle, videoTitle) {
+        const a = normalizeTitleForMatch(talkTitle);
+        const b = normalizeTitleForMatch(videoTitle);
+        if (!a || !b) return 0;
+        if (a === b) return 1;
+        if (a.length >= 4 && b.length >= 4 && (b.includes(a) || a.includes(b))) {
+          const ratio = Math.min(a.length, b.length) / Math.max(a.length, b.length);
+          return Math.min(0.95, Math.max(0.75, ratio));
+        }
+        const toBigrams = (s) => {
+          const map = new Map();
+          if (s.length < 2) {
+            map.set(s, 1);
+            return map;
+          }
+          for (let i = 0; i < s.length - 1; i++) {
+            const bg = s.slice(i, i + 2);
+            map.set(bg, (map.get(bg) || 0) + 1);
+          }
+          return map;
+        };
+        const bgA = toBigrams(a);
+        const bgB = toBigrams(b);
+        let inter = 0;
+        let totalA = 0;
+        let totalB = 0;
+        bgA.forEach((cnt, bg) => {
+          totalA += cnt;
+          if (bgB.has(bg)) inter += Math.min(cnt, bgB.get(bg));
+        });
+        bgB.forEach((cnt) => { totalB += cnt; });
+        if (!totalA || !totalB) return 0;
+        return (2 * inter) / (totalA + totalB);
+      }
+
+      function matchYoutubeVideosToTalks(talks, videos) {
+        const exactMatches = [];
+        const candidateMatches = [];
+        let alreadyLinkedCount = 0;
+        const listTalks = Array.isArray(talks) ? talks : [];
+        const listVideos = Array.isArray(videos) ? videos : [];
+
+        listTalks.forEach((talk) => {
+          if (String(talk.videoUrl || "").trim() !== "") {
+            alreadyLinkedCount++;
+            return;
+          }
+          const tTitle = String(talk.title || "").trim();
+          if (!tTitle) return;
+
+          let bestVideo = null;
+          let bestScore = 0;
+          for (const v of listVideos) {
+            const sc = computeTitleSimilarity(tTitle, v.title);
+            if (sc > bestScore) {
+              bestScore = sc;
+              bestVideo = v;
+              if (sc === 1) break;
+            }
+          }
+          if (bestVideo && bestScore === 1) {
+            exactMatches.push({ talk, video: bestVideo, score: 1 });
+          } else if (bestVideo && bestScore >= 0.35) {
+            candidateMatches.push({ talk, bestVideo, score: bestScore });
+          }
+        });
+
+        candidateMatches.sort((a, b) => b.score - a.score);
+        return { exactMatches, candidateMatches, alreadyLinkedCount };
+      }
+
+      let ytSyncState = {
+        loading: false,
+        error: "",
+        channelTitle: "",
+        source: "",
+        videos: [],
+        autoLinked: [],
+        lastCheckedAt: ""
+      };
+
+      function openYoutubeSyncModal() {
+        openModal("modalYoutubeSync");
+        const ch = (state.profile && state.profile.youtubeChannel || "").trim();
+        if (ch) {
+          runYoutubeSync({ silent: false });
+        } else {
+          ytSyncState = { loading: false, error: "", channelTitle: "", source: "", videos: [], autoLinked: [], lastCheckedAt: "" };
+          renderYoutubeSyncModal();
+        }
+      }
+
+      async function runYoutubeSync({ silent = false } = {}) {
+        const ch = (state.profile && state.profile.youtubeChannel || "").trim();
+        const apiKey = loadYoutubeApiKey();
+        if (!ch) {
+          if (!silent) {
+            ytSyncState.error = "まずプロフィールまたは下の入力欄に「YouTubeチャンネル」を設定してください。";
+            renderYoutubeSyncModal();
+          }
+          return;
+        }
+        if (!silent) {
+          ytSyncState.loading = true;
+          ytSyncState.error = "";
+          ytSyncState.autoLinked = [];
+          renderYoutubeSyncModal();
+        }
+        try {
+          const res = await fetchYoutubeChannelVideos(ch, apiKey);
+          const matched = matchYoutubeVideosToTalks(state.contents || [], res.videos);
+          const newlyLinked = [];
+          matched.exactMatches.forEach(({ talk, video }) => {
+            talk.videoUrl = video.url;
+            newlyLinked.push({ talkId: talk.id, talkTitle: talk.title, videoTitle: video.title, url: video.url });
+          });
+          if (newlyLinked.length) {
+            saveState();
+            renderAll();
+          }
+          ytSyncState = {
+            loading: false,
+            error: "",
+            channelTitle: res.channelTitle,
+            source: res.source,
+            videos: res.videos,
+            autoLinked: newlyLinked,
+            lastCheckedAt: new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })
+          };
+          if (silent) {
+            if (newlyLinked.length === 1) {
+              showToast(`YouTube動画「${newlyLinked[0].videoTitle}」のURLを自動紐づけしました`);
+            } else if (newlyLinked.length > 1) {
+              showToast(`YouTube動画 ${newlyLinked.length}件のURLをトークに自動紐づけしました`);
+            } else if (matched.candidateMatches.length > 0) {
+              showToast(`YouTubeに似ているタイトルの公開動画が${matched.candidateMatches.length}件あります（「YouTube紐づけ」から確認可）`);
+            }
+          } else {
+            renderYoutubeSyncModal();
+            if (newlyLinked.length) {
+              showToast(`${newlyLinked.length}件のトークに動画URLを自動紐づけしました！`);
+            }
+          }
+        } catch (err) {
+          if (!silent) {
+            ytSyncState.loading = false;
+            ytSyncState.error = (err && err.message) || "YouTube動画の取得に失敗しました。";
+            renderYoutubeSyncModal();
+          }
+        }
+      }
+
+      function renderYoutubeSyncModal() {
+        const body = document.getElementById("youtubeSyncModalBody");
+        if (!body) return;
+        const p = state.profile || (state.profile = createDefaultProfile());
+        const ch = (p.youtubeChannel || "").trim();
+        const apiKey = loadYoutubeApiKey();
+
+        const matched = matchYoutubeVideosToTalks(state.contents || [], ytSyncState.videos || []);
+        const unlinkedTalks = (state.contents || []).filter((c) => !String(c.videoUrl || "").trim());
+
+        const sourceBadge = ytSyncState.source === "api"
+          ? `<span class="tpl-tag blue">YouTube Data API v3</span>`
+          : (ytSyncState.source === "rss" ? `<span class="tpl-tag">RSS（直近15件）</span>` : "");
+
+        const autoLinkedHtml = ytSyncState.autoLinked.length ? `
+          <div class="yt-match-card">
+            <div style="font-weight:700; font-size:13px; color:#22c55e;">✓ 完全一致で自動紐づけ完了（${ytSyncState.autoLinked.length}件）</div>
+            ${ytSyncState.autoLinked.map((item) => `
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12px;">
+                <span><strong>${escapeHtml(item.talkTitle)}</strong></span>
+                <a class="yt-inline-link" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">▶ 動画を開く ↗</a>
+              </div>
+            `).join("")}
+          </div>
+        ` : "";
+
+        const videoOptionsHtml = (selectedVid) => (ytSyncState.videos || []).map((v) => {
+          const dt = formatYoutubeDate(v.publishedAt);
+          const lbl = `${dt ? `[${dt}] ` : ""}${v.title}`;
+          return `<option value="${escapeHtml(v.url)}" ${v.videoId === selectedVid ? "selected" : ""}>${escapeHtml(lbl)}</option>`;
+        }).join("");
+
+        const candidatesHtml = matched.candidateMatches.length ? `
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div style="font-weight:700; font-size:13px;">似ているタイトルの候補（${matched.candidateMatches.length}件）</div>
+            ${matched.candidateMatches.map(({ talk, bestVideo, score }) => `
+              <div class="yt-match-card">
+                <div class="yt-match-head">
+                  <div style="font-weight:700; font-size:13px;">トーク：${escapeHtml(talk.title || "無題のトーク")}</div>
+                  <span class="tpl-tag amber">一致度 ${Math.round(score * 100)}%</span>
+                </div>
+                <div class="yt-match-row">
+                  <select class="select" data-yt-cand-select="${escapeHtml(talk.id)}">${videoOptionsHtml(bestVideo.videoId)}</select>
+                  <button type="button" class="btn btn-sm btn-primary" data-yt-link-talk="${escapeHtml(talk.id)}">このURLを紐づけ</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : "";
+
+        const allVideosHtml = (ytSyncState.videos || []).length ? `
+          <details class="wiz-prompt-details">
+            <summary>取得した公開動画一覧（${ytSyncState.videos.length}件）から手動で紐づける</summary>
+            <div class="wiz-manual-inner" style="max-height:300px; overflow-y:auto;">
+              ${ytSyncState.videos.map((v, idx) => {
+                const linkedTalk = (state.contents || []).find((c) => String(c.videoUrl || "").trim() === v.url);
+                const dt = formatYoutubeDate(v.publishedAt);
+                return `
+                  <div class="manage-item" style="align-items:center;">
+                    <div style="min-width:0; flex:1;">
+                      <div style="font-size:12px; font-weight:700;">${escapeHtml(v.title)}</div>
+                      <div style="font-size:11px; color:var(--text-muted); display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:2px;">
+                        ${dt ? `<span>${escapeHtml(dt)}</span>` : ""}
+                        <a class="yt-inline-link" href="${escapeHtml(v.url)}" target="_blank" rel="noopener noreferrer">▶ YouTube ↗</a>
+                        ${linkedTalk ? `<span class="tpl-tag green">紐づけ済：${escapeHtml(linkedTalk.title)}</span>` : ""}
+                      </div>
+                    </div>
+                    ${!linkedTalk && unlinkedTalks.length ? `
+                      <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                        <select class="select" style="width:auto; max-width:190px; font-size:11px; padding:4px 6px;" data-yt-manual-talk="${idx}">
+                          <option value="">紐づけるトークを選択...</option>
+                          ${unlinkedTalks.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.title || "無題のトーク")}</option>`).join("")}
+                        </select>
+                        <button type="button" class="btn btn-xs btn-blue" data-yt-manual-link="${idx}">紐づけ</button>
+                      </div>
+                    ` : ""}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </details>
+        ` : "";
+
+        const statusAreaHtml = ytSyncState.loading
+          ? `<div class="empty-state"><span class="wiz-spinner"></span> YouTubeチャンネルの公開動画を取得中...</div>`
+          : (ytSyncState.error
+              ? `<div class="wiz-error">${escapeHtml(ytSyncState.error)}</div>`
+              : (ytSyncState.videos.length
+                  ? `
+                    <div class="script-stats-bar">
+                      <span style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <strong>${escapeHtml(ytSyncState.channelTitle || ch)}</strong>
+                        ${sourceBadge}
+                        <span>取得 ${ytSyncState.videos.length}件 ／ 紐づけ済 ${matched.alreadyLinkedCount}件（${escapeHtml(ytSyncState.lastCheckedAt)}）</span>
+                      </span>
+                    </div>
+                    ${autoLinkedHtml}
+                    ${candidatesHtml}
+                    ${!ytSyncState.autoLinked.length && !matched.candidateMatches.length
+                      ? `<div class="empty-state" style="padding:16px;">未紐づけトークと一致・類似する動画はありませんでした（下の「公開動画一覧」から手動で紐づけることもできます）。</div>`
+                      : ""}
+                    ${allVideosHtml}
+                  `
+                  : `<div class="empty-state" style="padding:16px;">YouTubeチャンネルを入力して「公開動画を取得してチェック」を押してください。</div>`));
+
+        body.innerHTML = `
+          <div class="wiz-section">
+            <div class="tpl-form">
+              <div>
+                <label class="field-label" for="ytModalChannelInput">YouTubeチャンネル（プロフィールと連動）</label>
+                <div class="yt-url-row">
+                  <input id="ytModalChannelInput" class="input" type="text" value="${escapeHtml(ch)}" placeholder="例：@4jioki_toshiki / https://www.youtube.com/@... / UC..." />
+                  <button type="button" class="btn btn-sm btn-primary" id="btnRunYoutubeSync" ${ytSyncState.loading ? "disabled" : ""}>🔄 公開動画を取得してチェック</button>
+                </div>
+              </div>
+              <details class="wiz-prompt-details" ${apiKey ? "" : ""}>
+                <summary>YouTube Data API v3 キー設定（${apiKey ? "設定済み・@ハンドル対応" : "未設定・UCチャンネルIDで直近15件取得"}）</summary>
+                <div class="wiz-key-panel">
+                  <div class="wiz-key-row">
+                    <input id="ytModalApiKeyInput" class="input" type="password" value="${escapeHtml(apiKey)}" placeholder="AIza... で始まる YouTube Data API v3 キー" autocomplete="off" />
+                    <button type="button" class="btn btn-sm" id="btnYtModalToggleKey">表示</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="btnYtModalSaveKey">保存</button>
+                    ${loadGeminiApiKey() ? `<button type="button" class="btn btn-sm" id="btnYtModalCopyGeminiKey">Geminiキーを使う</button>` : ""}
+                  </div>
+                </div>
+              </details>
+            </div>
+            ${statusAreaHtml}
+          </div>
+        `;
+
+        const chInp = document.getElementById("ytModalChannelInput");
+        if (chInp) {
+          chInp.addEventListener("input", (e) => {
+            p.youtubeChannel = e.target.value;
+            saveState();
+            const profEl = document.getElementById("profYoutubeChannelInput");
+            if (profEl) profEl.value = p.youtubeChannel;
+          });
+        }
+        const runBtn = document.getElementById("btnRunYoutubeSync");
+        if (runBtn) {
+          runBtn.addEventListener("click", () => runYoutubeSync({ silent: false }));
+        }
+        const keyInp = document.getElementById("ytModalApiKeyInput");
+        const toggleBtn = document.getElementById("btnYtModalToggleKey");
+        const saveBtn = document.getElementById("btnYtModalSaveKey");
+        const copyGemBtn = document.getElementById("btnYtModalCopyGeminiKey");
+        if (toggleBtn && keyInp) {
+          toggleBtn.addEventListener("click", () => {
+            const isPw = keyInp.type === "password";
+            keyInp.type = isPw ? "text" : "password";
+            toggleBtn.textContent = isPw ? "隠す" : "表示";
+          });
+        }
+        if (saveBtn && keyInp) {
+          saveBtn.addEventListener("click", () => {
+            saveYoutubeApiKey(keyInp.value);
+            showToast(keyInp.value.trim() ? "YouTube Data API キーを保存しました" : "YouTube Data API キーをクリアしました");
+            renderYoutubeSyncModal();
+          });
+        }
+        if (copyGemBtn && keyInp) {
+          copyGemBtn.addEventListener("click", () => {
+            const gKey = loadGeminiApiKey();
+            if (!gKey) return;
+            keyInp.value = gKey;
+            saveYoutubeApiKey(gKey);
+            showToast("Gemini API キーを YouTube 用に保存しました");
+            renderYoutubeSyncModal();
+          });
+        }
+
+        body.querySelectorAll("[data-yt-link-talk]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const talkId = btn.getAttribute("data-yt-link-talk");
+            const sel = body.querySelector(`[data-yt-cand-select="${talkId}"]`);
+            const url = sel ? sel.value : "";
+            const talk = (state.contents || []).find((c) => c.id === talkId);
+            if (!talk || !url) return;
+            talk.videoUrl = url;
+            saveState();
+            renderAll();
+            renderYoutubeSyncModal();
+            showToast(`「${talk.title || "トーク"}」に動画URLを紐づけました`);
+          });
+        });
+
+        body.querySelectorAll("[data-yt-manual-link]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const vIdx = Number(btn.getAttribute("data-yt-manual-link"));
+            const video = (ytSyncState.videos || [])[vIdx];
+            const sel = body.querySelector(`[data-yt-manual-talk="${vIdx}"]`);
+            const talkId = sel ? sel.value : "";
+            if (!video || !talkId) return showToast("紐づけるトークを選択してください");
+            const talk = (state.contents || []).find((c) => c.id === talkId);
+            if (!talk) return;
+            talk.videoUrl = video.url;
+            saveState();
+            renderAll();
+            renderYoutubeSyncModal();
+            showToast(`「${talk.title || "トーク"}」に動画URLを紐づけました`);
+          });
+        });
+      }
+
+      function runStartupYoutubeAutoCheck() {
+        const ch = (state && state.profile && state.profile.youtubeChannel || "").trim();
+        if (!ch) return;
+        const parsed = parseYoutubeChannelInput(ch);
+        const apiKey = loadYoutubeApiKey();
+        if (!apiKey && (!parsed || parsed.type !== "channelId")) return;
+        const hasUnlinked = (state.contents || []).some((c) => !String(c.videoUrl || "").trim() && String(c.title || "").trim() !== "");
+        if (!hasUnlinked) return;
+        runYoutubeSync({ silent: true });
+      }
+
       /* Initial Render & Startup Auto-Sync */
       renderAll();
       updateSyncDot();
@@ -10550,6 +11330,7 @@
         syncLastAutoPullAt = Date.now();
         pullStateFromGist({ onlyIfNewer: true, silent: true });
       }
+      setTimeout(runStartupYoutubeAutoCheck, 1500);
     })();
   </script>
 </body>
