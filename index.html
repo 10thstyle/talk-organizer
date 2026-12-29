@@ -610,6 +610,79 @@
       border-color: var(--border-strong);
     }
 
+    .ent-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ent-picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .ent-picker-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+      text-align: left;
+    }
+
+    .ent-picker-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .ent-picker-item.is-selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .ent-picker-check {
+      margin-top: 2px;
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .ent-picker-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .ent-picker-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      word-break: break-word;
+    }
+
+    .ent-picker-detail {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     .episode-header {
       display: flex;
       align-items: center;
@@ -2809,6 +2882,12 @@
         </span>
         <span>アーカイブ</span>
       </button>
+      <button type="button" class="right-drawer-item" id="btnTopEntertainment">
+        <span class="right-drawer-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </span>
+        <span>エンタメ</span>
+      </button>
       <button type="button" class="right-drawer-item" id="btnOpenManage">
         <span class="right-drawer-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -2896,6 +2975,7 @@
         <button class="tab-btn" data-tab="scriptRule">スクリプト</button>
         <button class="tab-btn" data-tab="tone">トーン</button>
         <button class="tab-btn" data-tab="archiveTag">アーカイブ</button>
+        <button class="tab-btn" data-tab="entertainmentTag">エンタメ</button>
       </div>
       <div class="modal-body" id="manageModalBody"></div>
     </div>
@@ -2920,6 +3000,8 @@
         <button class="tab-btn" data-trash-tab="toneTemplates">トーン</button>
         <button class="tab-btn" data-trash-tab="archiveTagTemplates">アーカイブタグ</button>
         <button class="tab-btn" data-trash-tab="episodes">アーカイブ</button>
+        <button class="tab-btn" data-trash-tab="entertainmentTagTemplates">エンタメタグ</button>
+        <button class="tab-btn" data-trash-tab="entertainments">エンタメ</button>
       </div>
       <div class="modal-body" id="trashModalBody"></div>
     </div>
@@ -3942,6 +4024,15 @@
         { id: "atag_6", text: "家族・人間関係" }
       ];
 
+      const DEFAULT_ENTERTAINMENT_TAG_TEMPLATES = [
+        { id: "etag_1", text: "たとえ話" },
+        { id: "etag_2", text: "決めフレーズ" },
+        { id: "etag_3", text: "ツッコミ・自虐" },
+        { id: "etag_4", text: "小ネタ・雑学" },
+        { id: "etag_5", text: "視聴者への問いかけ" },
+        { id: "etag_6", text: "フック・つかみ" }
+      ];
+
       function createSampleContent() {
         return {
           id: uid(),
@@ -4181,6 +4272,7 @@
       let editingScriptRuleTplId = null;
       let editingToneTplId = null;
       let editingArchiveTagTplId = null;
+      let editingEntertainmentTagTplId = null;
 
       // Teleprompter runtime state
       let tpFlatTalks = [];
@@ -4229,6 +4321,8 @@
       let talkListPublishFilter = "all"; // "all" | "published" | "unpublished"
       let profileFilterCats = []; // empty = すべて, non-empty = OR multi-select
       let profileSearchQuery = "";
+      let entertainmentFilterTags = []; // empty = すべて, non-empty = OR multi-select
+      let entertainmentSearchQuery = "";
 
       function toBulletArray(val) {
         if (Array.isArray(val)) {
@@ -4875,8 +4969,11 @@
           const disabledCommonScriptRuleIds = Array.isArray(c.disabledCommonScriptRuleIds)
             ? Array.from(new Set(c.disabledCommonScriptRuleIds.map((id) => String(id || "")).filter(Boolean)))
             : [];
+          const selectedEntertainmentIds = Array.isArray(c.selectedEntertainmentIds)
+            ? Array.from(new Set(c.selectedEntertainmentIds.map((id) => String(id || "")).filter(Boolean)))
+            : [];
           const videoUrl = typeof c.videoUrl === "string" ? c.videoUrl.trim() : "";
-          return { ...c, templateName, videoUrl, script: legacyScript, scriptOneOffRules, disabledCommonScriptRuleIds, blocks };
+          return { ...c, templateName, videoUrl, script: legacyScript, scriptOneOffRules, disabledCommonScriptRuleIds, selectedEntertainmentIds, blocks };
         });
       }
 
@@ -4994,6 +5091,26 @@
         return Array.from(new Set(tpls.map((t) => String(t && t.text || "").trim()).filter(Boolean)));
       }
 
+      function getEntertainmentTagNames() {
+        const tpls = (state && Array.isArray(state.entertainmentTagTemplates)) ? state.entertainmentTagTemplates : DEFAULT_ENTERTAINMENT_TAG_TEMPLATES;
+        return Array.from(new Set(tpls.map((t) => String(t && t.text || "").trim()).filter(Boolean)));
+      }
+
+      function normalizeEntertainments(arr) {
+        if (!Array.isArray(arr)) return [];
+        return arr
+          .map((item) => {
+            if (!item || typeof item !== "object") return null;
+            return {
+              id: item.id || uid(),
+              tag: String(item.tag || item.category || ""),
+              title: String(item.title || ""),
+              detail: String(item.detail || item.body || "")
+            };
+          })
+          .filter(Boolean);
+      }
+
       function createDefaultTrash() {
         return {
           contents: [],
@@ -5006,7 +5123,9 @@
           scriptRuleTemplates: [],
           toneTemplates: [],
           archiveTagTemplates: [],
-          episodes: []
+          episodes: [],
+          entertainmentTagTemplates: [],
+          entertainments: []
         };
       }
 
@@ -5024,7 +5143,9 @@
           scriptRuleTemplates: Array.isArray(raw.scriptRuleTemplates) ? raw.scriptRuleTemplates : [],
           toneTemplates: Array.isArray(raw.toneTemplates) ? raw.toneTemplates : [],
           archiveTagTemplates: Array.isArray(raw.archiveTagTemplates) ? raw.archiveTagTemplates : [],
-          episodes: Array.isArray(raw.episodes) ? raw.episodes : []
+          episodes: Array.isArray(raw.episodes) ? raw.episodes : [],
+          entertainmentTagTemplates: Array.isArray(raw.entertainmentTagTemplates) ? raw.entertainmentTagTemplates : [],
+          entertainments: Array.isArray(raw.entertainments) ? raw.entertainments : []
         };
       }
 
@@ -5040,7 +5161,9 @@
           (tr.scriptRuleTemplates || []).length +
           (tr.toneTemplates || []).length +
           (tr.archiveTagTemplates || []).length +
-          (tr.episodes || []).length;
+          (tr.episodes || []).length +
+          (tr.entertainmentTagTemplates || []).length +
+          (tr.entertainments || []).length;
       }
 
       function normalizeTalkDrafts(arr) {
@@ -5181,12 +5304,19 @@
                   ? parsed.archiveTagTemplates
                   : clone(DEFAULT_ARCHIVE_TAG_TEMPLATES)
               );
+              const entertainmentTagTemplates = normalizeSimpleTextTemplates(
+                Array.isArray(parsed.entertainmentTagTemplates) && (parsed.entertainmentTagTemplates.length || trash.entertainmentTagTemplates.length)
+                  ? parsed.entertainmentTagTemplates
+                  : clone(DEFAULT_ENTERTAINMENT_TAG_TEMPLATES)
+              );
+              const entertainments = normalizeEntertainments(parsed.entertainments);
               const seeded = applySeedProfileEpisodesIfNeeded(profile);
               const loaded = {
                 contents,
                 talkDrafts: normalizeTalkDrafts(parsed.talkDrafts),
                 activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
                 profile,
+                entertainments,
                 trash,
                 contentTemplates,
                 blockTemplates,
@@ -5197,6 +5327,7 @@
                 scriptRuleTemplates,
                 toneTemplates,
                 archiveTagTemplates,
+                entertainmentTagTemplates,
                 updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : ""
               };
               if (seeded) {
@@ -5222,6 +5353,7 @@
           talkDrafts: [],
           activeContentId: sample.id,
           profile,
+          entertainments: [],
           trash: createDefaultTrash(),
           contentTemplates: normalizeContentTemplates(rawDefaultContents, defaultBlocks),
           blockTemplates: defaultBlocks,
@@ -5232,6 +5364,7 @@
           scriptRuleTemplates: [],
           toneTemplates: clone(DEFAULT_TONE_TEMPLATES),
           archiveTagTemplates: clone(DEFAULT_ARCHIVE_TAG_TEMPLATES),
+          entertainmentTagTemplates: clone(DEFAULT_ENTERTAINMENT_TAG_TEMPLATES),
           updatedAt: ""
         };
       }
@@ -5294,6 +5427,7 @@
         const topHomeBtn = document.getElementById("btnTopHome");
         const topProfileBtn = document.getElementById("btnTopProfile");
         const topArchiveBtn = document.getElementById("btnTopArchive");
+        const topEntBtn = document.getElementById("btnTopEntertainment");
         if (topHomeBtn) {
           topHomeBtn.classList.toggle("nav-active", activeView === "list");
         }
@@ -5302,6 +5436,9 @@
         }
         if (topArchiveBtn) {
           topArchiveBtn.classList.toggle("nav-active", activeView === "archive");
+        }
+        if (topEntBtn) {
+          topEntBtn.classList.toggle("nav-active", activeView === "entertainment");
         }
       }
 
@@ -5320,6 +5457,14 @@
           pills.innerHTML = `
             <span class="pill pill-tpl"><strong>アーカイブ</strong></span>
             <span class="pill">記録 <strong>${pStats.totalEpisodes}</strong></span>
+          `;
+          return;
+        }
+        if (activeView === "entertainment") {
+          const entCnt = (state.entertainments || []).filter((x) => (x.title || "").trim() || (x.detail || "").trim()).length;
+          pills.innerHTML = `
+            <span class="pill pill-tpl"><strong>エンタメ</strong></span>
+            <span class="pill">ストック <strong>${entCnt}</strong></span>
           `;
           return;
         }
@@ -5819,6 +5964,132 @@
         requestAnimationFrame(() => autoResizeAllTextareas(editor));
       }
 
+      function renderEntertainmentPage() {
+        const editor = document.getElementById("editor");
+        const items = Array.isArray(state.entertainments) ? state.entertainments : (state.entertainments = []);
+        const tplTags = getEntertainmentTagNames();
+        const usedTags = Array.from(new Set(items.map((x) => (x.tag || "").trim()).filter(Boolean)));
+        const hasUntagged = items.some((x) => !(x.tag || "").trim());
+        const filterTags = Array.from(new Set(["すべて", ...tplTags, ...usedTags, ...(hasUntagged ? ["未分類"] : [])]));
+        entertainmentFilterTags = entertainmentFilterTags.filter((t) => t !== "すべて" && filterTags.includes(t));
+
+        const countForTag = (tag) => {
+          if (tag === "すべて") return items.length;
+          if (tag === "未分類") return items.filter((x) => !(x.tag || "").trim()).length;
+          return items.filter((x) => (x.tag || "").trim() === tag).length;
+        };
+
+        const q = (entertainmentSearchQuery || "").trim().toLowerCase();
+        const filteredItems = items.filter((item) => {
+          const itemTag = (item.tag || "").trim();
+          const matchTag = entertainmentFilterTags.length === 0
+            ? true
+            : entertainmentFilterTags.some((sel) => (sel === "未分類" ? !itemTag : itemTag === sel));
+          const matchQ = !q ||
+            itemTag.toLowerCase().includes(q) ||
+            (item.title || "").toLowerCase().includes(q) ||
+            (item.detail || "").toLowerCase().includes(q);
+          return matchTag && matchQ;
+        });
+
+        const cardsHtml = filteredItems.map((item) => `
+          <div class="episode-card ent-card" data-ent-card="${escapeHtml(item.id)}">
+            <div class="episode-header">
+              <div class="combo-field episode-cat-combo" data-ent-tag-combo="${escapeHtml(item.id)}">
+                <input type="text" class="episode-cat-input" value="${escapeHtml(item.tag)}" placeholder="タグ（例：たとえ話）" data-ent-field="tag" data-ent-id="${escapeHtml(item.id)}" autocomplete="off" />
+                <button type="button" class="combo-toggle-btn" data-toggle-ent-tag="${escapeHtml(item.id)}" title="タグ一覧から選ぶ" aria-label="タグ一覧から選ぶ">▾</button>
+                <div class="combo-dropdown" data-ent-tag-dropdown="${escapeHtml(item.id)}" role="listbox"></div>
+              </div>
+              <textarea rows="1" class="episode-title-input auto-grow" placeholder="ネタ・フレーズのタイトル（例：早起きは筋トレの「最初の1回」と同じ）" data-ent-field="title" data-ent-id="${escapeHtml(item.id)}">${escapeHtml(item.title)}</textarea>
+              <div class="talk-controls">
+                <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="entertainment" data-ent-id="${escapeHtml(item.id)}">⋮⋮</button>
+                <button type="button" class="btn-icon btn-danger" title="削除" data-del-ent="${escapeHtml(item.id)}">✕</button>
+              </div>
+            </div>
+            <textarea class="textarea episode-detail-textarea" rows="2" placeholder="内容・言い回し・使いどころ（例：気合で走るんじゃなく、玄関に靴を並べておくだけで勝てる。冒頭のつかみや中盤のたとえ話に使う）" data-ent-field="detail" data-ent-id="${escapeHtml(item.id)}">${escapeHtml(item.detail)}</textarea>
+          </div>
+        `).join("");
+
+        editor.innerHTML = `
+          <div class="content-header-card">
+            <div class="profile-page-head">
+              <div class="profile-page-title">
+                <span>エンタメ</span>
+                <span class="tpl-tag amber">${items.length}件</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="btnBackPage">戻る</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnAddEntertainment">＋ ネタを追加</button>
+              </div>
+            </div>
+            <p class="profile-page-desc">
+              たとえ話・決めフレーズ・ツッコミ・小ネタ・視聴者への問いかけなど、台本を面白くするエンタメ要素をストックできます。スクリプト作成時に使いたいネタを指定でき、未指定のときはAIが動画に合うネタを自動で選んで織り込みます。
+            </p>
+            <div class="timeline-head-actions" style="margin-top:8px;">
+              <button type="button" class="btn btn-xs btn-blue" id="btnOpenEntTagManage" title="エンタメのタグテンプレを編集">⚙ タグテンプレ編集</button>
+              <button type="button" class="btn btn-xs" id="btnOpenEntTrash" title="削除したエンタメを復元">ゴミ箱</button>
+            </div>
+          </div>
+
+          <section class="block-card">
+            <div class="block-body">
+              <div class="filter-bar" style="margin-bottom:0;" aria-label="エンタメのタグフィルター（複数選択可）">
+                ${filterTags.map((tag) => {
+                  const cnt = countForTag(tag);
+                  const isActive = tag === "すべて" ? entertainmentFilterTags.length === 0 : entertainmentFilterTags.includes(tag);
+                  const prefix = (tag !== "すべて" && isActive) ? "✓ " : "";
+                  return `<button type="button" class="filter-chip ${isActive ? "active" : ""}" data-ent-filter="${escapeHtml(tag)}">${prefix}${escapeHtml(tag)}${cnt > 0 || tag === "すべて" ? ` (${cnt})` : ""}</button>`;
+                }).join("")}
+              </div>
+              <input type="text" id="entSearchInput" class="input" value="${escapeHtml(entertainmentSearchQuery)}" placeholder="エンタメをキーワード検索（例：たとえ話、決めフレーズ、自虐）" />
+              ${cardsHtml
+                ? `<div class="ent-list">${cardsHtml}</div>`
+                : `<div class="empty-state" style="padding:24px 12px;">${items.length ? "選択中のタグ・キーワードに一致するエンタメ要素がありません。" : "まだエンタメ要素が登録されていません。「＋ ネタを追加」からたとえ話や決めフレーズをストックしてみましょう。"}</div>`}
+            </div>
+          </section>
+        `;
+
+        document.getElementById("btnBackPage").addEventListener("click", navigateBack);
+        document.getElementById("btnOpenEntTagManage").addEventListener("click", () => {
+          resetManageEditState();
+          manageActiveTab = "entertainmentTag";
+          document.querySelectorAll("#manageTabs .tab-btn").forEach((b) => {
+            b.classList.toggle("active", b.getAttribute("data-tab") === manageActiveTab);
+          });
+          renderManageModal();
+          openModal("modalManage");
+        });
+        document.getElementById("btnOpenEntTrash").addEventListener("click", () => {
+          openTrashModal("entertainments");
+        });
+        document.getElementById("btnAddEntertainment").addEventListener("click", () => {
+          const singleTag = (entertainmentFilterTags.length === 1 && entertainmentFilterTags[0] !== "未分類") ? entertainmentFilterTags[0] : "";
+          const newItem = {
+            id: uid(),
+            tag: singleTag,
+            title: "",
+            detail: ""
+          };
+          items.unshift(newItem);
+          entertainmentSearchQuery = "";
+          saveState();
+          renderAll();
+          const titleEl = editor.querySelector(`.episode-title-input[data-ent-id="${newItem.id}"]`);
+          if (titleEl) titleEl.focus();
+        });
+        const searchEl = document.getElementById("entSearchInput");
+        searchEl.addEventListener("input", (e) => {
+          entertainmentSearchQuery = e.target.value;
+          renderEntertainmentPage();
+          const nextSearch = document.getElementById("entSearchInput");
+          if (nextSearch) {
+            nextSearch.focus();
+            nextSearch.setSelectionRange(nextSearch.value.length, nextSearch.value.length);
+          }
+        });
+        requestAnimationFrame(() => autoResizeAllTextareas(editor));
+      }
+
       /* =====================================================================
          Rendering: Main Editor
       ===================================================================== */
@@ -5829,6 +6100,10 @@
         }
         if (activeView === "archive") {
           renderArchivePage();
+          return;
+        }
+        if (activeView === "entertainment") {
+          renderEntertainmentPage();
           return;
         }
         if (activeView === "list") {
@@ -6439,6 +6714,12 @@
           }
           return;
         }
+        if (activeView === "entertainment") {
+          if (e.target.getAttribute("data-ent-field") === "tag") {
+            renderEntertainmentPage();
+          }
+          return;
+        }
         const content = getActiveContent();
         if (!content) return;
 
@@ -6505,6 +6786,24 @@
               renderSidebar();
               renderSummary();
               if (epField === "category") {
+                const combo = e.target.closest(".combo-field");
+                if (combo) combo.classList.remove("open");
+              }
+            }
+          }
+          return;
+        }
+        if (activeView === "entertainment") {
+          const entField = e.target.getAttribute("data-ent-field");
+          if (entField) {
+            const entId = e.target.getAttribute("data-ent-id");
+            const item = (state.entertainments || []).find((x) => x.id === entId);
+            if (item) {
+              item[entField] = e.target.value;
+              saveState();
+              renderSidebar();
+              renderSummary();
+              if (entField === "tag") {
                 const combo = e.target.closest(".combo-field");
                 if (combo) combo.classList.remove("open");
               }
@@ -6773,6 +7072,97 @@
               saveState();
               renderAll();
               showToast(`「${removed.title || "無題のアーカイブ"}」をゴミ箱に移動しました`);
+            }
+            return;
+          }
+          return;
+        }
+        if (activeView === "entertainment") {
+          const openEntTagDropdown = (entId) => {
+            const combo = editorEl.querySelector(`[data-ent-tag-combo="${entId}"]`);
+            const dd = editorEl.querySelector(`[data-ent-tag-dropdown="${entId}"]`);
+            const item = (state.entertainments || []).find((x) => x.id === entId);
+            if (!combo || !dd || !item) return;
+            document.querySelectorAll(".combo-field.open").forEach((el) => {
+              if (el !== combo) el.classList.remove("open");
+            });
+            const tplTags = getEntertainmentTagNames();
+            const usedTags = (state.entertainments || []).map((x) => String(x.tag || "").trim()).filter(Boolean);
+            const allTags = Array.from(new Set([...tplTags, ...usedTags]));
+            const cur = String(item.tag || "").trim();
+            dd.innerHTML = allTags.length || cur ? [
+              ...allTags.map((tag) => `<button type="button" class="combo-option ${tag === cur ? "is-selected" : ""}" role="option" data-pick-ent-tag="${escapeHtml(tag)}" data-ent-id="${escapeHtml(entId)}">${escapeHtml(tag)}</button>`),
+              cur ? `<button type="button" class="combo-option" role="option" style="color:var(--text-muted);" data-pick-ent-tag="" data-ent-id="${escapeHtml(entId)}">（タグを外す）</button>` : ""
+            ].join("") : `<div class="combo-empty">タグテンプレがありません（「⚙ タグテンプレ編集」から追加できます）</div>`;
+            combo.classList.add("open");
+          };
+
+          const toggleEntTagBtn = e.target.closest("[data-toggle-ent-tag]");
+          if (toggleEntTagBtn) {
+            e.stopPropagation();
+            const entId = toggleEntTagBtn.getAttribute("data-toggle-ent-tag");
+            const combo = editorEl.querySelector(`[data-ent-tag-combo="${entId}"]`);
+            if (combo && combo.classList.contains("open")) {
+              combo.classList.remove("open");
+            } else {
+              openEntTagDropdown(entId);
+            }
+            return;
+          }
+          const pickEntTagBtn = e.target.closest("[data-pick-ent-tag]");
+          if (pickEntTagBtn) {
+            e.stopPropagation();
+            const entId = pickEntTagBtn.getAttribute("data-ent-id");
+            const val = pickEntTagBtn.getAttribute("data-pick-ent-tag");
+            const item = (state.entertainments || []).find((x) => x.id === entId);
+            if (item) {
+              item.tag = val;
+              saveState();
+              renderEntertainmentPage();
+            }
+            return;
+          }
+          const entTagInp = e.target.closest('input[data-ent-field="tag"]');
+          if (entTagInp && !String(entTagInp.value || "").trim()) {
+            e.stopPropagation();
+            openEntTagDropdown(entTagInp.getAttribute("data-ent-id"));
+            return;
+          }
+          const filterBtn = e.target.closest("[data-ent-filter]");
+          if (filterBtn) {
+            const tag = filterBtn.getAttribute("data-ent-filter");
+            if (tag === "すべて") {
+              entertainmentFilterTags = [];
+            } else if (entertainmentFilterTags.includes(tag)) {
+              entertainmentFilterTags = entertainmentFilterTags.filter((t) => t !== tag);
+            } else {
+              entertainmentFilterTags = [...entertainmentFilterTags, tag];
+            }
+            renderEntertainmentPage();
+            return;
+          }
+          const delEntBtn = e.target.closest("[data-del-ent]");
+          if (delEntBtn) {
+            const entId = delEntBtn.getAttribute("data-del-ent");
+            const list = state.entertainments || [];
+            const idx = list.findIndex((x) => x.id === entId);
+            if (idx >= 0) {
+              const titleLabel = list[idx].title || "無題のエンタメ";
+              if (!window.confirm(`エンタメ「${titleLabel}」を削除（ゴミ箱へ移動）しますか？`)) return;
+              const [removed] = list.splice(idx, 1);
+              removed.deletedAt = new Date().toISOString();
+              if (!state.trash) state.trash = createDefaultTrash();
+              if (!Array.isArray(state.trash.entertainments)) state.trash.entertainments = [];
+              state.trash.entertainments.unshift(removed);
+              // Clean up deleted ID from talks' selectedEntertainmentIds
+              (state.contents || []).forEach((c) => {
+                if (Array.isArray(c.selectedEntertainmentIds)) {
+                  c.selectedEntertainmentIds = c.selectedEntertainmentIds.filter((id) => id !== entId);
+                }
+              });
+              saveState();
+              renderAll();
+              showToast(`「${removed.title || "無題のエンタメ"}」をゴミ箱に移動しました`);
             }
             return;
           }
@@ -8411,6 +8801,7 @@
       let manageScriptRuleDraft = null;
       let manageToneDraft = null;
       let manageArchiveTagDraft = null;
+      let manageEntertainmentTagDraft = null;
 
       function createDefaultContentDraft() {
         return {
@@ -8460,6 +8851,8 @@
         manageToneDraft = null;
         editingArchiveTagTplId = null;
         manageArchiveTagDraft = null;
+        editingEntertainmentTagTplId = null;
+        manageEntertainmentTagDraft = null;
         manageSimpleTextSourceRef = null;
       }
 
@@ -8516,7 +8909,9 @@
             ? manageTargetDraft
             : (kind === "goal"
               ? manageGoalDraft
-              : (kind === "archiveTag" ? manageArchiveTagDraft : manageScriptRuleDraft)));
+              : (kind === "archiveTag"
+                ? manageArchiveTagDraft
+                : (kind === "entertainmentTag" ? manageEntertainmentTagDraft : manageScriptRuleDraft))));
         if (!draft) return;
         const elId = kind === "punchline"
           ? "mPunchlineText"
@@ -8524,7 +8919,9 @@
             ? "mTargetText"
             : (kind === "goal"
               ? "mGoalText"
-              : (kind === "archiveTag" ? "mArchiveTagText" : "mScriptRuleText")));
+              : (kind === "archiveTag"
+                ? "mArchiveTagText"
+                : (kind === "entertainmentTag" ? "mEntertainmentTagText" : "mScriptRuleText"))));
         const textEl = document.getElementById(elId);
         if (textEl) draft.text = textEl.value;
       }
@@ -8916,7 +9313,7 @@
               `).join("") : `<div class="empty-state">トーンのテンプレがまだありません。上のフォームから追加してください。</div>`}
             </div>
           `;
-        } else {
+        } else if (manageActiveTab === "archiveTag") {
           if (!manageArchiveTagDraft) {
             manageArchiveTagDraft = createDefaultSimpleTextDraft();
           }
@@ -8941,6 +9338,33 @@
                   </div>
                 </div>
               `).join("") : `<div class="empty-state">アーカイブタグのテンプレがまだありません。上のフォームから追加してください。</div>`}
+            </div>
+          `;
+        } else {
+          if (!manageEntertainmentTagDraft) {
+            manageEntertainmentTagDraft = createDefaultSimpleTextDraft();
+          }
+          const isEditing = Boolean(editingEntertainmentTagTplId);
+          const list = state.entertainmentTagTemplates || [];
+          body.innerHTML = `
+            <div class="tpl-form ${isEditing ? "is-editing" : ""}">
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `エンタメタグを編集：${escapeHtml(getSimpleTextTplDisplay(manageEntertainmentTagDraft))}` : "新しいエンタメタグを追加"}</div>
+              <input id="mEntertainmentTagText" class="input" value="${escapeHtml(manageEntertainmentTagDraft.text)}" placeholder="タグ名（例：たとえ話、決めフレーズ、ツッコミ・自虐）" />
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-primary" id="btnSaveEntTagTplManage">${isEditing ? "上書き保存" : "＋ 新規保存"}</button>
+                ${isEditing ? `<button type="button" class="btn btn-sm" id="btnCancelManageEdit">編集をキャンセル</button>` : ""}
+              </div>
+            </div>
+            <div class="manage-list">
+              ${list.length ? list.map((tpl) => `
+                <div class="manage-item">
+                  <div style="min-width:0; font-weight:700; font-size:13px;">${escapeHtml(tpl.text)}</div>
+                  <div class="manage-item-actions">
+                    <button type="button" class="btn btn-xs btn-blue" data-edit-etag-tpl="${escapeHtml(tpl.id)}">編集</button>
+                    <button type="button" class="btn btn-xs btn-danger" data-del-etag-tpl="${escapeHtml(tpl.id)}">削除</button>
+                  </div>
+                </div>
+              `).join("") : `<div class="empty-state">エンタメタグのテンプレがまだありません。上のフォームから追加してください。</div>`}
             </div>
           `;
         }
@@ -9550,6 +9974,51 @@
           return;
         }
 
+        // Save (Add or Overwrite) Entertainment Tag Template
+        if (e.target.id === "btnSaveEntTagTplManage") {
+          syncSimpleTextDraftFromDom("entertainmentTag");
+          const text = (manageEntertainmentTagDraft ? manageEntertainmentTagDraft.text : "").trim();
+          if (!text) return showToast("タグ名を入力してください");
+          if (!Array.isArray(state.entertainmentTagTemplates)) state.entertainmentTagTemplates = [];
+
+          let oldText = "";
+          const duplicate = state.entertainmentTagTemplates.find(
+            (x) => String(x.text || "").trim() === text && x.id !== editingEntertainmentTagTplId
+          );
+          if (duplicate) {
+            if (!window.confirm(`同じ名前のエンタメタグ「${text}」がすでにあります。上書きしますか？`)) {
+              return;
+            }
+            if (editingEntertainmentTagTplId && editingEntertainmentTagTplId !== duplicate.id) {
+              const prev = state.entertainmentTagTemplates.find((x) => x.id === editingEntertainmentTagTplId);
+              oldText = prev ? String(prev.text || "").trim() : "";
+              state.entertainmentTagTemplates = state.entertainmentTagTemplates.filter((x) => x.id !== editingEntertainmentTagTplId);
+            }
+            duplicate.text = text;
+            showToast(`エンタメタグ「${text}」を上書き保存しました`);
+          } else if (editingEntertainmentTagTplId) {
+            const target = state.entertainmentTagTemplates.find((x) => x.id === editingEntertainmentTagTplId);
+            if (target) {
+              oldText = String(target.text || "").trim();
+              target.text = text;
+            }
+            showToast(`エンタメタグ「${text}」を上書き保存しました`);
+          } else {
+            state.entertainmentTagTemplates.push({ id: uid(), text });
+            showToast(`エンタメタグ「${text}」を新規保存しました`);
+          }
+          if (oldText && oldText !== text && Array.isArray(state.entertainments)) {
+            state.entertainments.forEach((item) => {
+              if (String(item.tag || "").trim() === oldText) item.tag = text;
+            });
+          }
+          resetManageEditState();
+          saveState();
+          renderManageModal();
+          if (activeView === "entertainment") renderEntertainmentPage();
+          return;
+        }
+
         // Start Editing buttons
         const editC = e.target.closest("[data-edit-ctpl]");
         if (editC) {
@@ -9658,6 +10127,17 @@
           if (tpl) {
             editingArchiveTagTplId = tpl.id;
             manageArchiveTagDraft = { text: tpl.text || "" };
+            renderManageModal();
+            body.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return;
+        }
+        const editEntTag = e.target.closest("[data-edit-etag-tpl]");
+        if (editEntTag) {
+          const tpl = (state.entertainmentTagTemplates || []).find((x) => x.id === editEntTag.getAttribute("data-edit-etag-tpl"));
+          if (tpl) {
+            editingEntertainmentTagTplId = tpl.id;
+            manageEntertainmentTagDraft = { text: tpl.text || "" };
             renderManageModal();
             body.scrollTo({ top: 0, behavior: "smooth" });
           }
@@ -9834,6 +10314,25 @@
             if (activeView === "archive") renderArchivePage();
             showToast(`「${removed.text || "アーカイブタグ"}」をゴミ箱に移動しました`);
           }
+          return;
+        }
+        const delEntTag = e.target.closest("[data-del-etag-tpl]");
+        if (delEntTag) {
+          const id = delEntTag.getAttribute("data-del-etag-tpl");
+          const idx = (state.entertainmentTagTemplates || []).findIndex((x) => x.id === id);
+          if (idx >= 0) {
+            if (!window.confirm(`エンタメタグ「${state.entertainmentTagTemplates[idx].text || "タグ"}」を削除（ゴミ箱へ移動）しますか？`)) return;
+            const [removed] = state.entertainmentTagTemplates.splice(idx, 1);
+            removed.deletedAt = new Date().toISOString();
+            if (!state.trash) state.trash = createDefaultTrash();
+            if (!Array.isArray(state.trash.entertainmentTagTemplates)) state.trash.entertainmentTagTemplates = [];
+            state.trash.entertainmentTagTemplates.unshift(removed);
+            if (editingEntertainmentTagTplId === id) resetManageEditState();
+            saveState();
+            renderManageModal();
+            if (activeView === "entertainment") renderEntertainmentPage();
+            showToast(`「${removed.text || "エンタメタグ"}」をゴミ箱に移動しました`);
+          }
         }
       });
 
@@ -9854,7 +10353,9 @@
           scriptRuleTemplates: `スクリプト (${(tr.scriptRuleTemplates || []).length})`,
           toneTemplates: `トーン (${(tr.toneTemplates || []).length})`,
           archiveTagTemplates: `アーカイブタグ (${(tr.archiveTagTemplates || []).length})`,
-          episodes: `アーカイブ (${(tr.episodes || []).length})`
+          episodes: `アーカイブ (${(tr.episodes || []).length})`,
+          entertainmentTagTemplates: `エンタメタグ (${(tr.entertainmentTagTemplates || []).length})`,
+          entertainments: `エンタメ (${(tr.entertainments || []).length})`
         };
         document.querySelectorAll("#trashTabs .tab-btn").forEach((btn) => {
           const tKey = btn.getAttribute("data-trash-tab");
@@ -9907,6 +10408,10 @@
             const epCat = (item.category || "").trim();
             titleHtml = `${epDate ? `<span class="tpl-tag amber">${escapeHtml(epDate)}</span> ` : ""}${epCat ? `<span class="tpl-tag">${escapeHtml(epCat)}</span> ` : ""}${escapeHtml(item.title || "無題のアーカイブ")}`;
             subHtml = escapeHtml(item.detail || "");
+          } else if (trashActiveTab === "entertainments") {
+            const entTag = (item.tag || "").trim();
+            titleHtml = `${entTag ? `<span class="tpl-tag">${escapeHtml(entTag)}</span> ` : ""}${escapeHtml(item.title || "無題のエンタメ")}`;
+            subHtml = escapeHtml(item.detail || "");
           } else {
             titleHtml = escapeHtml(item.text || item.label || "無題のテンプレ");
             subHtml = "";
@@ -9937,7 +10442,7 @@
           // If current tab is empty, auto-pick first non-empty tab for convenience
           const curArr = state.trash[trashActiveTab] || [];
           if (!curArr.length) {
-            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "punchlineTemplates", "targetTemplates", "goalTemplates", "scriptRuleTemplates", "toneTemplates", "archiveTagTemplates", "episodes"]
+            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "punchlineTemplates", "targetTemplates", "goalTemplates", "scriptRuleTemplates", "toneTemplates", "archiveTagTemplates", "episodes", "entertainmentTagTemplates", "entertainments"]
               .find((k) => (state.trash[k] || []).length > 0);
             if (firstNonEmpty) trashActiveTab = firstNonEmpty;
           }
@@ -10057,6 +10562,22 @@
               useForAi: item.useForAi === false ? false : true
             });
             showToast(`アーカイブ「${item.title || "無題のアーカイブ"}」を復元しました`);
+          } else if (trashActiveTab === "entertainmentTagTemplates") {
+            if (!Array.isArray(state.entertainmentTagTemplates)) state.entertainmentTagTemplates = [];
+            const [normTag] = normalizeSimpleTextTemplates([item]);
+            if (normTag) {
+              state.entertainmentTagTemplates.push(normTag);
+              showToast(`エンタメタグ「${normTag.text || "無題"}」を復元しました`);
+            }
+          } else if (trashActiveTab === "entertainments") {
+            if (!Array.isArray(state.entertainments)) state.entertainments = [];
+            state.entertainments.unshift({
+              id: item.id || uid(),
+              tag: String(item.tag || ""),
+              title: String(item.title || ""),
+              detail: String(item.detail || "")
+            });
+            showToast(`エンタメ「${item.title || "無題のエンタメ"}」を復元しました`);
           }
           saveState();
           renderTrashModal();
@@ -10131,6 +10652,11 @@
         navigateTo("archive");
       });
 
+      document.getElementById("btnTopEntertainment").addEventListener("click", () => {
+        closeRightDrawer();
+        navigateTo("entertainment");
+      });
+
       document.getElementById("btnOpenTrash").addEventListener("click", () => {
         closeRightDrawer();
         openTrashModal();
@@ -10145,6 +10671,7 @@
           talkDrafts: state.talkDrafts || [],
           activeContentId: state.activeContentId || null,
           profile: state.profile || createDefaultProfile(),
+          entertainments: state.entertainments || [],
           trash: state.trash || createDefaultTrash(),
           contentTemplates: state.contentTemplates || [],
           blockTemplates: state.blockTemplates || [],
@@ -10155,6 +10682,7 @@
           scriptRuleTemplates: state.scriptRuleTemplates || [],
           toneTemplates: state.toneTemplates || [],
           archiveTagTemplates: state.archiveTagTemplates || [],
+          entertainmentTagTemplates: state.entertainmentTagTemplates || [],
           updatedAt: state.updatedAt || new Date().toISOString()
         };
       }
@@ -10179,6 +10707,7 @@
           talkDrafts: Array.isArray(parsed.talkDrafts) ? normalizeTalkDrafts(parsed.talkDrafts) : [],
           activeContentId: nextActiveId,
           profile: parsed.profile ? normalizeProfile(parsed.profile) : state.profile,
+          entertainments: Array.isArray(parsed.entertainments) ? normalizeEntertainments(parsed.entertainments) : (state.entertainments || []),
           trash: parsed.trash ? normalizeTrash(parsed.trash) : state.trash,
           contentTemplates,
           blockTemplates,
@@ -10189,6 +10718,7 @@
           scriptRuleTemplates: Array.isArray(parsed.scriptRuleTemplates) ? normalizeSimpleTextTemplates(parsed.scriptRuleTemplates) : (state.scriptRuleTemplates || []),
           toneTemplates: Array.isArray(parsed.toneTemplates) ? normalizeToneTemplates(parsed.toneTemplates) : (state.toneTemplates || clone(DEFAULT_TONE_TEMPLATES)),
           archiveTagTemplates: Array.isArray(parsed.archiveTagTemplates) ? normalizeSimpleTextTemplates(parsed.archiveTagTemplates) : (state.archiveTagTemplates || clone(DEFAULT_ARCHIVE_TAG_TEMPLATES)),
+          entertainmentTagTemplates: Array.isArray(parsed.entertainmentTagTemplates) ? normalizeSimpleTextTemplates(parsed.entertainmentTagTemplates) : (state.entertainmentTagTemplates || clone(DEFAULT_ENTERTAINMENT_TAG_TEMPLATES)),
           updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : new Date().toISOString()
         };
         try { localStorage.setItem(PROFILE_SEED_FLAG_KEY, "1"); } catch (_) {}
@@ -10560,7 +11090,8 @@
           goal: "goalTemplates",
           scriptRule: "scriptRuleTemplates",
           tone: "toneTemplates",
-          archiveTag: "archiveTagTemplates"
+          archiveTag: "archiveTagTemplates",
+          entertainmentTag: "entertainmentTagTemplates"
         };
         closeModal("modalManage");
         openTrashModal(map[manageActiveTab] || "contentTemplates");
@@ -10772,6 +11303,26 @@
         const profileBlock = profileText
           ? `\n【話し手のプロフィール・アーカイブ（矛盾防止・実体験の前提）】\n${profileText}\n`
           : "";
+        const validEnts = (state && Array.isArray(state.entertainments) ? state.entertainments : [])
+          .filter((x) => x && (String(x.title || "").trim() || String(x.detail || "").trim()));
+        const selectedEntSet = new Set(Array.isArray(content.selectedEntertainmentIds) ? content.selectedEntertainmentIds : []);
+        const pickedEnts = validEnts.filter((x) => selectedEntSet.has(x.id));
+        const formatEntLine = (item) => {
+          const tagPart = String(item.tag || "").trim() ? `【${String(item.tag).trim()}】` : "";
+          const titlePart = String(item.title || "").trim();
+          const detailPart = String(item.detail || "").trim();
+          if (titlePart && detailPart) return `- ${tagPart}${titlePart}：${detailPart}`;
+          return `- ${tagPart}${titlePart || detailPart}`;
+        };
+        let entBlock = "";
+        const entRules = [];
+        if (pickedEnts.length) {
+          entBlock = `\n【この動画に必ず織り込むエンタメ要素（指定あり・厳守）】\n${pickedEnts.map(formatEntLine).join("\n")}\n`;
+          entRules.push("- 上記の【この動画に必ず織り込むエンタメ要素】は、話の流れに合う自然なタイミングで必ず台本に組み込んでください");
+        } else if (validEnts.length) {
+          entBlock = `\n【参考に使えるエンタメ要素ストック（AIおまかせ：この動画に合うものを自然に1〜2個取り入れてください。合わない場合は無理に使わなくてOK）】\n${validEnts.map(formatEntLine).join("\n")}\n`;
+          entRules.push("- 【参考に使えるエンタメ要素ストック】の中から、この動画のテーマに合うものがあれば1〜2個ほど自然な言い回しで織り込んでください（無理にこじつける必要はありません）");
+        }
         const commonRulesBlock = commonRules.length
           ? `\n【台本作成の共通ルール（最優先で厳守）】\n${commonRules.map((r) => `- ${r}`).join("\n")}\n`
           : "";
@@ -10801,11 +11352,13 @@
           `【トーク構成（全${blockCount}ブロック）】`,
           blockLines.join("\n\n"),
           profileBlock,
+          entBlock,
           commonRulesBlock,
           extraRulesBlock,
           "【台本作成ルール】",
           toneObj ? `- 話し方のトーン：${resolveScriptRuleText(toneObj.instruction || toneObj.label)}` : "",
           ...customRuleNotices,
+          ...entRules,
           `- 全${blockCount}ブロックすべてに対して、1つずつ対応する台本を作成してください（blockIndex は 1 〜 ${blockCount}）`,
           "- 各ブロックの目安秒数・文字数に沿いつつ、前のブロックから次のブロックへ自然につながる話し言葉にしてください",
           "- 箇条書きの要点を自然なつなぎ言葉でつなぎ、読みやすいように適度に改行（\\n）を入れてください",
@@ -10890,9 +11443,32 @@
         if (!Array.isArray(state.scriptRuleTemplates)) state.scriptRuleTemplates = [];
         if (!Array.isArray(content.scriptOneOffRules)) content.scriptOneOffRules = [];
         if (!Array.isArray(content.disabledCommonScriptRuleIds)) content.disabledCommonScriptRuleIds = [];
+        if (!Array.isArray(content.selectedEntertainmentIds)) content.selectedEntertainmentIds = [];
         if (!content.scriptOneOffRules.length) {
           content.scriptOneOffRules.push({ id: uid(), text: "", enabled: true });
         }
+
+        const validEnts = (Array.isArray(state.entertainments) ? state.entertainments : [])
+          .filter((x) => x && (String(x.title || "").trim() || String(x.detail || "").trim()));
+        const selectedEntSet = new Set(content.selectedEntertainmentIds);
+        const selectedEntCount = validEnts.filter((x) => selectedEntSet.has(x.id)).length;
+        const entPickerRowsHtml = validEnts.map((item) => {
+          const isSel = selectedEntSet.has(item.id);
+          const tagHtml = String(item.tag || "").trim()
+            ? `<span class="tpl-tag">${escapeHtml(String(item.tag).trim())}</span>`
+            : "";
+          const titleText = String(item.title || "").trim() || "（タイトルなし）";
+          const detailText = String(item.detail || "").trim();
+          return `
+            <label class="ent-picker-item ${isSel ? "is-selected" : ""}">
+              <input type="checkbox" class="ent-picker-check" data-script-ent-check="${escapeHtml(item.id)}" ${isSel ? "checked" : ""} />
+              <div class="ent-picker-body">
+                <div class="ent-picker-title">${tagHtml}<span>${escapeHtml(titleText)}</span></div>
+                ${detailText ? `<div class="ent-picker-detail">${escapeHtml(detailText)}</div>` : ""}
+              </div>
+            </label>
+          `;
+        }).join("");
 
         const disabledCommonSet = new Set(content.disabledCommonScriptRuleIds);
         const visibleCommonRules = state.scriptRuleTemplates.filter((r) => !disabledCommonSet.has(r.id));
@@ -10949,6 +11525,20 @@
                 </div>
                 <div class="script-rule-hint">ここにある指示とプロフィール・アーカイブをすべて使って台本を作成します。共通ルールの×はこのトークから外すだけで、テンプレからは削除されません。</div>
                 <div class="bullet-list" id="scriptRulesList">${commonRowsHtml}${extraRowsHtml}</div>
+              </div>
+
+              <div class="profile-bullet-card" style="padding:10px 12px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  <label class="field-label" id="scriptEntCountLabel" style="margin:0;">エンタメ要素（${selectedEntCount > 0 ? `選択中 ${selectedEntCount}件` : (validEnts.length ? "未選択・AIおまかせ" : "未登録")}）</label>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-xs" id="btnClearScriptEntSelection" style="${selectedEntCount > 0 ? "" : "display:none;"}">選択クリア</button>
+                    <button type="button" class="btn btn-xs btn-blue" id="btnOpenEntPageFromScript">エンタメを開く</button>
+                  </div>
+                </div>
+                <div class="script-rule-hint">使いたいネタにチェックを入れると台本に必ず織り込みます。未選択の場合はストックからAIがおまかせで1〜2個選びます。</div>
+                ${validEnts.length
+                  ? `<div class="ent-picker-list" id="scriptEntPickerList">${entPickerRowsHtml}</div>`
+                  : `<div style="font-size:12px; color:var(--text-muted); padding:4px 2px;">まだエンタメ要素が登録されていません。「エンタメを開く」からたとえ話や決めフレーズを追加できます。</div>`}
               </div>
 
               <details class="wiz-prompt-details" id="scriptGeminiSettingsDetails" ${savedKey ? "" : "open"}>
@@ -11187,6 +11777,63 @@
             });
             renderManageModal();
             openModal("modalManage");
+          });
+        }
+
+        const updateScriptEntUi = () => {
+          const validIds = new Set(validEnts.map((x) => x.id));
+          content.selectedEntertainmentIds = (content.selectedEntertainmentIds || []).filter((id) => validIds.has(id));
+          const cnt = content.selectedEntertainmentIds.length;
+          const lbl = document.getElementById("scriptEntCountLabel");
+          if (lbl) {
+            lbl.textContent = `エンタメ要素（${cnt > 0 ? `選択中 ${cnt}件` : (validEnts.length ? "未選択・AIおまかせ" : "未登録")}）`;
+          }
+          const clrBtn = document.getElementById("btnClearScriptEntSelection");
+          if (clrBtn) clrBtn.style.display = cnt > 0 ? "" : "none";
+          refreshPromptPreview();
+        };
+
+        const entPickerListEl = document.getElementById("scriptEntPickerList");
+        if (entPickerListEl) {
+          entPickerListEl.addEventListener("change", (e) => {
+            const entId = e.target.getAttribute("data-script-ent-check");
+            if (!entId) return;
+            if (!Array.isArray(content.selectedEntertainmentIds)) content.selectedEntertainmentIds = [];
+            if (e.target.checked) {
+              if (!content.selectedEntertainmentIds.includes(entId)) {
+                content.selectedEntertainmentIds.push(entId);
+              }
+            } else {
+              content.selectedEntertainmentIds = content.selectedEntertainmentIds.filter((id) => id !== entId);
+            }
+            const row = e.target.closest(".ent-picker-item");
+            if (row) row.classList.toggle("is-selected", !!e.target.checked);
+            saveState();
+            updateScriptEntUi();
+          });
+        }
+
+        const clearScriptEntBtn = document.getElementById("btnClearScriptEntSelection");
+        if (clearScriptEntBtn) {
+          clearScriptEntBtn.addEventListener("click", () => {
+            content.selectedEntertainmentIds = [];
+            if (entPickerListEl) {
+              entPickerListEl.querySelectorAll("[data-script-ent-check]").forEach((cb) => {
+                cb.checked = false;
+                const row = cb.closest(".ent-picker-item");
+                if (row) row.classList.remove("is-selected");
+              });
+            }
+            saveState();
+            updateScriptEntUi();
+          });
+        }
+
+        const openEntFromScriptBtn = document.getElementById("btnOpenEntPageFromScript");
+        if (openEntFromScriptBtn) {
+          openEntFromScriptBtn.addEventListener("click", () => {
+            closeModal("modalScript");
+            navigateTo("entertainment");
           });
         }
 
@@ -12410,6 +13057,7 @@
           bullet: { itemSel: ".bullet-row", containerSel: ".bullet-list" },
           profBullet: { itemSel: ".bullet-row", containerSel: ".bullet-list" },
           episode: { itemSel: ".timeline-item", containerSel: ".timeline" },
+          entertainment: { itemSel: ".ent-card", containerSel: ".ent-list" },
           ctplBlock: { itemSel: ".ctpl-block-row", containerSel: ".ctpl-blocks-editor" },
           mtItem: { itemSel: ".bullet-row", containerSel: ".bullet-list" }
         };
@@ -12530,6 +13178,18 @@
                 eps.splice(realTo, 0, moved);
                 saveState();
                 renderArchivePage();
+              }
+            } else if (kind === "entertainment") {
+              const list = state.entertainments || [];
+              const fromId = items[fromIdx].getAttribute("data-ent-card");
+              const toId = items[toIdx].getAttribute("data-ent-card");
+              const realFrom = list.findIndex((x) => x.id === fromId);
+              const realTo = list.findIndex((x) => x.id === toId);
+              if (realFrom >= 0 && realTo >= 0 && realFrom !== realTo) {
+                const [moved] = list.splice(realFrom, 1);
+                list.splice(realTo, 0, moved);
+                saveState();
+                renderEntertainmentPage();
               }
             } else if (kind === "ctplBlock") {
               if (!manageContentDraft || !Array.isArray(manageContentDraft.blocks)) return;
