@@ -330,6 +330,35 @@
       white-space: pre-wrap;
     }
 
+    .block-script-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .block-script-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .block-script-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .block-script-textarea {
+      min-height: 88px;
+      line-height: 1.75;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+
     .tp-script-paragraph {
       line-height: 1.85;
       white-space: pre-wrap;
@@ -2443,7 +2472,7 @@
   <div class="modal-backdrop" id="modalScript">
     <div class="modal" style="max-width: 820px;">
       <div class="modal-header">
-        <div class="modal-title" id="scriptModalTitle">AIで台本作成</div>
+        <div class="modal-title" id="scriptModalTitle">台本作成</div>
         <button class="btn-icon" data-close="modalScript">✕</button>
       </div>
       <div class="modal-body" id="scriptModalBody"></div>
@@ -4246,6 +4275,7 @@
               blockTemplateId: b.blockTemplateId || matchedIds[0] || "",
               roles,
               role: roles.join(" / "),
+              script: typeof b.script === "string" ? b.script : "",
               talks: (b.talks || []).map((t) => {
                 let ids = [];
                 if (Array.isArray(t.blockTagIds)) {
@@ -5127,6 +5157,12 @@
             `;
           }).join("");
 
+          const bScript = String(b.script || "");
+          const bStats = computeScriptStats(bScript);
+          const bStatsLabel = bStats.chars > 0
+            ? `${bStats.chars.toLocaleString()}文字 ・ 約${formatTime(bStats.estSec)}`
+            : "未作成";
+
           return `
             <section class="block-card" data-block-card="${escapeHtml(b.id)}">
               <div class="block-header">
@@ -5164,6 +5200,19 @@
                   <button class="btn btn-sm" data-add-talk="${escapeHtml(b.id)}">＋ コンテンツを追加</button>
                   <button class="btn btn-sm btn-blue" data-open-talk-tpl="${escapeHtml(b.id)}">＋ コンテンツテンプレから追加</button>
                 </div>
+                <div class="block-script-box">
+                  <div class="block-script-head">
+                    <label class="field-label" style="margin-bottom:0;" for="blockScript_${escapeHtml(b.id)}">台本</label>
+                    <span class="block-script-meta" data-block-script-meta="${escapeHtml(b.id)}">${escapeHtml(bStatsLabel)}</span>
+                  </div>
+                  <textarea
+                    id="blockScript_${escapeHtml(b.id)}"
+                    class="textarea block-script-textarea"
+                    rows="4"
+                    placeholder="このブロックの台本（上部の「台本作成」からAIで自動生成するか、直接入力できます）"
+                    data-block-script="${escapeHtml(b.id)}"
+                  >${escapeHtml(bScript)}</textarea>
+                </div>
               </div>
             </section>
           `;
@@ -5192,8 +5241,7 @@
               </div>
               <div class="content-header-controls">
                 <select id="contentTemplateTagSelect" class="select content-tpl-select" aria-label="フローテンプレのタグ">${tplOptionsHtml}</select>
-                <button type="button" class="btn btn-xs btn-blue" id="btnAiForCurrent" title="このトークのタイトルとフローテンプレでAI用プロンプトを作成・反映">AIでトーク作成</button>
-                <button type="button" class="btn btn-xs btn-blue" id="btnOpenScriptModal" title="このトーク構成からAIで話し言葉の台本を作成・編集">${(content.script || "").trim() ? "📝 AI台本（作成済）" : "📝 AIで台本作成"}</button>
+                <button type="button" class="btn btn-xs btn-blue" id="btnOpenScriptModal" title="各ブロックの台本をAIで作成・編集">台本作成</button>
                 <button type="button" class="btn btn-xs btn-primary" id="btnStartTeleprompter">▶ カンペモード</button>
               </div>
             </div>
@@ -5257,9 +5305,6 @@
               badge.style.display = "none";
             }
           }
-        });
-        document.getElementById("btnAiForCurrent").addEventListener("click", () => {
-          openCreateWizard("update", content);
         });
         const openScriptBtn = document.getElementById("btnOpenScriptModal");
         if (openScriptBtn) {
@@ -5336,6 +5381,7 @@
             roles: ["展開"],
             role: "展開",
             seconds: 60,
+            script: "",
             talks: [{ id: uid(), title: "", blockTagIds: [], items: [""], itemChecks: [true] }]
           });
           saveState();
@@ -5587,6 +5633,24 @@
           if (talk) {
             talk.title = e.target.value;
             saveState();
+          }
+          return;
+        }
+
+        // Block script textarea input
+        const scriptBlockId = e.target.getAttribute("data-block-script");
+        if (scriptBlockId) {
+          const block = content.blocks.find((x) => x.id === scriptBlockId);
+          if (block) {
+            block.script = e.target.value;
+            saveState();
+            const metaEl = editorEl.querySelector(`[data-block-script-meta="${scriptBlockId}"]`);
+            if (metaEl) {
+              const st = computeScriptStats(block.script);
+              metaEl.textContent = st.chars > 0
+                ? `${st.chars.toLocaleString()}文字 ・ 約${formatTime(st.estSec)}`
+                : "未作成";
+            }
           }
           return;
         }
@@ -6219,6 +6283,7 @@
               roles: [],
               role: "",
               seconds: resolved.seconds,
+              script: "",
               talks: (resolved.talks || []).map((t) => ({
                 id: uid(),
                 title: t.title || "コンテンツ",
@@ -6229,7 +6294,7 @@
           });
         } else {
           blocks = [
-            { id: uid(), blockTemplateId: "", title: "オープニング", roles: [], role: "", seconds: 40, talks: [{ id: uid(), title: "", blockTagIds: [], items: [""] }] }
+            { id: uid(), blockTemplateId: "", title: "オープニング", roles: [], role: "", seconds: 40, script: "", talks: [{ id: uid(), title: "", blockTagIds: [], items: [""] }] }
           ];
         }
 
@@ -7199,6 +7264,7 @@
           roles: [],
           role: "",
           seconds: Number(tpl.seconds) || 60,
+          script: "",
           talks: [{
             id: uid(),
             title: "",
@@ -9081,6 +9147,115 @@
         return { chars, estSec };
       }
 
+      function getCombinedBlockScripts(content) {
+        if (!content) return "";
+        const parts = (content.blocks || [])
+          .map((b, idx) => {
+            const sc = String(b.script || "").trim();
+            if (!sc) return "";
+            return `■ ${idx + 1}. ${b.title || `ブロック ${idx + 1}`}\n${sc}`;
+          })
+          .filter(Boolean);
+        if (parts.length) return parts.join("\n\n");
+        return String(content.script || "").trim();
+      }
+
+      function hasAnyScript(content) {
+        if (!content) return false;
+        const hasBlockScript = (content.blocks || []).some((b) => String(b.script || "").trim() !== "");
+        return hasBlockScript || String(content.script || "").trim() !== "";
+      }
+
+      function parseAiBlockScripts(rawText, blocks) {
+        const text = String(rawText || "").trim();
+        const blockCount = Array.isArray(blocks) ? blocks.length : 0;
+        if (!text || !blockCount) {
+          return { ok: false, error: "台本テキストが空か、対象ブロックがありません。" };
+        }
+
+        // 1. Try JSON extraction first
+        const candidates = [text];
+        const fenceMatches = text.match(/```(?:json)?\s*([\s\S]*?)```/gi);
+        if (fenceMatches) {
+          fenceMatches.forEach((fm) => {
+            const inner = fm.replace(/^```(?:json)?\s*/i, "").replace(/```$/, "").trim();
+            if (inner) candidates.push(inner);
+          });
+        }
+        const firstBrace = text.indexOf("{");
+        const lastBrace = text.lastIndexOf("}");
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          candidates.push(text.slice(firstBrace, lastBrace + 1));
+        }
+        const firstBracket = text.indexOf("[");
+        const lastBracket = text.lastIndexOf("]");
+        if (firstBracket !== -1 && lastBracket > firstBracket) {
+          candidates.push(text.slice(firstBracket, lastBracket + 1));
+        }
+
+        let parsed = null;
+        for (const c of candidates) {
+          try {
+            parsed = JSON.parse(c);
+            break;
+          } catch (_) {}
+        }
+
+        if (parsed && typeof parsed === "object") {
+          const arr = Array.isArray(parsed)
+            ? parsed
+            : (Array.isArray(parsed.scripts) ? parsed.scripts : (Array.isArray(parsed.blocks) ? parsed.blocks : null));
+          if (arr && arr.length) {
+            const mapped = new Array(blockCount).fill("");
+            arr.forEach((entry, idx) => {
+              if (typeof entry === "string") {
+                if (idx < blockCount) mapped[idx] = entry.trim();
+                return;
+              }
+              if (entry && typeof entry === "object") {
+                const sc = String(entry.script || entry.text || entry.body || "").trim();
+                if (!sc) return;
+                const bIdx = Number(entry.blockIndex);
+                if (Number.isFinite(bIdx) && bIdx >= 1 && bIdx <= blockCount) {
+                  mapped[bIdx - 1] = sc;
+                } else if (idx < blockCount) {
+                  mapped[idx] = sc;
+                }
+              }
+            });
+            if (mapped.some((s) => s !== "")) {
+              return { ok: true, scripts: mapped };
+            }
+          }
+        }
+
+        // 2. Fallback: split plain text by block headings (■ 1. ... / ## 1. ...)
+        const cleaned = text.replace(/^```(?:markdown|text|txt)?\s*/i, "").replace(/\s*```$/, "").trim();
+        const headingRe = /^(?:■|#{1,3})\s*(\d+)\s*[\.\)．、:：\s](.*)$/gm;
+        const matches = [...cleaned.matchAll(headingRe)];
+        if (matches.length) {
+          const mapped = new Array(blockCount).fill("");
+          matches.forEach((m, mIdx) => {
+            const num = Number(m[1]);
+            const bodyStart = m.index + m[0].length;
+            const bodyEnd = mIdx + 1 < matches.length ? matches[mIdx + 1].index : cleaned.length;
+            const body = cleaned.slice(bodyStart, bodyEnd).trim();
+            const targetIdx = (num >= 1 && num <= blockCount) ? (num - 1) : mIdx;
+            if (targetIdx >= 0 && targetIdx < blockCount && body) {
+              mapped[targetIdx] = mapped[targetIdx] ? `${mapped[targetIdx]}\n\n${body}` : body;
+            }
+          });
+          if (mapped.some((s) => s !== "")) {
+            return { ok: true, scripts: mapped };
+          }
+        }
+
+        // 3. Final fallback: put entire plain text into first block
+        const single = new Array(blockCount).fill("");
+        single[0] = cleaned;
+        return { ok: true, scripts: single };
+      }
+
       function buildScriptAiPrompt(content, opts = {}) {
         const toneObj = SCRIPT_TONE_OPTIONS.find((t) => t.id === opts.tone) || SCRIPT_TONE_OPTIONS[0];
         const checkedOnly = opts.checkedOnly !== false;
@@ -9104,12 +9279,10 @@
             const bulletText = items.map((s) => `    ・${s.trim()}`).join("\n");
             talkParts.push(bulletText ? `${head}\n${bulletText}` : head);
           });
-          if (talkParts.length || String(b.title || "").trim()) {
-            blockLines.push(`■ ${bIdx + 1}. ${b.title || "ブロック"}（目安：${sec}秒）\n${talkParts.join("\n") || "  （要点なし・ブロックの役割に沿って作成）"}`);
-          }
+          blockLines.push(`■ ブロック ${bIdx + 1}: ${b.title || "ブロック"}（目安：${sec}秒 / 約${Math.max(80, Math.round((sec / 60) * 300))}文字）\n${talkParts.join("\n") || "  （要点なし・ブロックの役割に沿って作成）"}`);
         });
 
-        const targetChars = Math.max(300, Math.round((totalSec / 60) * 300));
+        const blockCount = (content.blocks || []).length;
         const profileText = useProfile ? buildProfileContextText() : "";
         const profileBlock = profileText
           ? `\n【話し手のプロフィール・過去ログ（矛盾防止・実体験の前提）】\n${profileText}\n`
@@ -9122,7 +9295,7 @@
           : [];
 
         return [
-          "あなたはYouTube動画の専属台本ライターです。以下のトーク構成をもとに、カメラの前でそのまま読み上げられる「完全な話し言葉の台本」を作成してください。",
+          "あなたはYouTube動画の専属台本ライターです。以下のトーク構成をもとに、各ブロックに紐づく「カメラの前でそのまま読み上げられる話し言葉の台本」をJSON形式で作成してください。",
           "",
           "【動画タイトル】",
           (content.title || "無題のトーク").trim(),
@@ -9131,18 +9304,26 @@
           (content.target || "").trim() ? `【ターゲット】${content.target.trim()}` : "",
           (content.goal || "").trim() ? `【視聴後のゴール】${content.goal.trim()}` : "",
           "",
-          "【トーク構成（ブロック・話す要点）】",
-          blockLines.length ? blockLines.join("\n\n") : "（ブロック構成はまだ空です。タイトル・パンチライン・ターゲット・ゴールに沿って自然な構成で台本を書いてください）",
+          `【トーク構成（全${blockCount}ブロック）】`,
+          blockLines.join("\n\n"),
           profileBlock,
           extraNote ? `【追加の要望・補足】\n${extraNote}\n` : "",
           "【台本作成ルール】",
           `- 話し方のトーン：${toneObj.instruction}`,
-          `- 全体のボリューム目安：約${formatTime(totalSec)}（日本語で約${targetChars}文字前後を目安に、各ブロックの目安秒数に合う長さで）`,
-          "- ブロックごとに「■ 1. ブロック名」の見出しを入れ、その下にそのまま声に出して読めるセリフを自然な段落分けで書いてください",
-          "- 箇条書きの要点を自然なつなぎ言葉でつなぎ、視聴者が飽きないリズム（問いかけ・共感・具体例・締め）を意識してください",
-          "- パンチラインは印象に残る形で必ずセリフの中に自然に組み込んでください",
+          `- 全${blockCount}ブロックすべてに対して、1つずつ対応する台本を作成してください（blockIndex は 1 〜 ${blockCount}）`,
+          "- 各ブロックの目安秒数・文字数に沿いつつ、前のブロックから次のブロックへ自然につながる話し言葉にしてください",
+          "- 箇条書きの要点を自然なつなぎ言葉でつなぎ、読みやすいように適度に改行（\\n）を入れてください",
+          "- パンチラインは印象に残る形でセリフの中に自然に組み込んでください",
           ...profileRules,
-          "- 前置きや解説・JSON・Markdownのコードブロック記号（```）は付けず、台本本文のみをそのまま出力してください"
+          "- 出力は必ず以下のJSON形式のみ（前置きや解説なし）で返してください",
+          "",
+          "【出力JSON形式】",
+          "{",
+          '  "scripts": [',
+          '    { "blockIndex": 1, "script": "ブロック1のそのまま読み上げられる話し言葉の台本..." },',
+          '    { "blockIndex": 2, "script": "ブロック2のそのまま読み上げられる話し言葉の台本..." }',
+          "  ]",
+          "}"
         ].filter((line) => line !== "").join("\n").replace(/\n{3,}/g, "\n\n");
       }
 
@@ -9162,7 +9343,7 @@
         const body = document.getElementById("scriptModalBody");
         if (!content || !body) return;
         const titleEl = document.getElementById("scriptModalTitle");
-        if (titleEl) titleEl.textContent = `AIで台本作成：${content.title || "無題のトーク"}`;
+        if (titleEl) titleEl.textContent = `台本作成：${content.title || "無題のトーク"}`;
 
         const savedKey = loadGeminiApiKey();
         const modelList = getEffectiveGeminiModels();
@@ -9178,10 +9359,34 @@
         ).join("");
 
         const pStats = getProfileStats();
-        const currentScript = String(content.script || "");
-        const stats = computeScriptStats(currentScript);
+        const blocks = content.blocks || [];
+        const combinedScript = getCombinedBlockScripts(content);
+        const totalStats = computeScriptStats(combinedScript);
         const promptText = buildScriptAiPrompt(content, scriptState);
-        const genLabel = currentScript.trim() ? "✨ Geminiで台本を再生成" : "✨ Geminiで台本を自動生成";
+        const genLabel = hasAnyScript(content)
+          ? "✨ Geminiで全ブロックの台本を再生成"
+          : "✨ Geminiで各ブロックの台本を自動生成";
+
+        const perBlockHtml = blocks.length ? blocks.map((b, idx) => {
+          const st = computeScriptStats(b.script || "");
+          return `
+            <div class="tpl-form" style="gap:6px;">
+              <div class="block-script-head">
+                <div style="display:flex; align-items:center; gap:7px; font-weight:700; font-size:13px;">
+                  <span class="block-index">${idx + 1}</span>
+                  <span>${escapeHtml(b.title || `ブロック ${idx + 1}`)}</span>
+                </div>
+                <span class="block-script-meta" data-modal-bscript-meta="${escapeHtml(b.id)}">${st.chars > 0 ? `${st.chars.toLocaleString()}文字 ・ 約${formatTime(st.estSec)}` : "未作成"}</span>
+              </div>
+              <textarea
+                class="textarea block-script-textarea"
+                rows="4"
+                data-modal-bscript="${escapeHtml(b.id)}"
+                placeholder="このブロックの台本"
+              >${escapeHtml(b.script || "")}</textarea>
+            </div>
+          `;
+        }).join("") : `<div class="empty-state">まずトーク画面でブロックを1つ以上追加してください。</div>`;
 
         body.innerHTML = `
           <div class="wiz-section">
@@ -9225,8 +9430,8 @@
               </details>
 
               <div class="wiz-gen-row">
-                <button type="button" class="btn btn-primary wiz-gen-btn" id="btnScriptGeminiGen" ${scriptState.isGenerating ? "disabled" : ""}>
-                  ${scriptState.isGenerating ? `<span class="wiz-spinner"></span><span>台本を作成中...</span>` : genLabel}
+                <button type="button" class="btn btn-primary wiz-gen-btn" id="btnScriptGeminiGen" ${scriptState.isGenerating || !blocks.length ? "disabled" : ""}>
+                  ${scriptState.isGenerating ? `<span class="wiz-spinner"></span><span>各ブロックの台本を作成中...</span>` : genLabel}
                 </button>
                 <button type="button" class="btn btn-danger" id="btnScriptGeminiCancel" style="${scriptState.isGenerating ? "" : "display:none;"}">キャンセル</button>
               </div>
@@ -9236,7 +9441,7 @@
               </div>
 
               <details class="wiz-prompt-details" id="scriptManualDetails">
-                <summary>手動コピペ用プロンプトを確認・コピー（ChatGPT / Gemini 画面）</summary>
+                <summary>手動コピペで作る（ChatGPT / Gemini 画面）</summary>
                 <div class="wiz-manual-inner">
                   <div class="wiz-ai-actions">
                     <button type="button" class="btn btn-sm" id="btnScriptCopyPrompt">台本用プロンプトをコピー</button>
@@ -9244,20 +9449,25 @@
                     <a class="btn btn-sm" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">ChatGPT を開く ↗</a>
                   </div>
                   <textarea id="scriptPromptPreview" class="textarea wiz-prompt-area" readonly>${escapeHtml(promptText)}</textarea>
+                  <textarea id="scriptManualPaste" class="textarea wiz-ai-area" placeholder="AIの返答（JSON または ■ 1. 見出し付きテキスト）を貼り付けて「各ブロックへ反映」を押してください"></textarea>
+                  <div>
+                    <button type="button" class="btn btn-sm btn-blue" id="btnApplyManualScript">貼り付けた台本を各ブロックへ反映</button>
+                  </div>
                 </div>
               </details>
             </div>
 
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              <div class="script-stats-bar">
-                <span id="scriptStatsText">文字数：<strong>${stats.chars.toLocaleString()}文字</strong> ／ 読み上げ目安：<strong>${stats.estSec > 0 ? "約" + formatTime(stats.estSec) : "-"}</strong>（自動保存）</span>
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-xs" id="btnCopyScript">台本をコピー</button>
-                  <button type="button" class="btn btn-xs btn-primary" id="btnReadScriptTeleprompter">▶ 台本をカンペで読む</button>
-                  <button type="button" class="btn btn-xs btn-danger" id="btnClearScript">クリア</button>
-                </div>
+            <div class="script-stats-bar">
+              <span id="scriptStatsText">合計文字数：<strong>${totalStats.chars.toLocaleString()}文字</strong> ／ 読み上げ目安：<strong>${totalStats.estSec > 0 ? "約" + formatTime(totalStats.estSec) : "-"}</strong>（各ブロックと連動・自動保存）</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-xs" id="btnCopyScript">全ブロックの台本をコピー</button>
+                <button type="button" class="btn btn-xs btn-primary" id="btnReadScriptTeleprompter">▶ 台本をカンペで読む</button>
+                <button type="button" class="btn btn-xs btn-danger" id="btnClearScript">クリア</button>
               </div>
-              <textarea id="scriptEditorArea" class="textarea script-editor-area" placeholder="上の「✨ Geminiで台本を自動生成」を押すか、ここに台本を直接入力・貼り付けしてください（自動保存されます）">${escapeHtml(currentScript)}</textarea>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              ${perBlockHtml}
             </div>
           </div>
         `;
@@ -9267,7 +9477,6 @@
         const checkedOnlyEl = document.getElementById("scriptCheckedOnlyCheck");
         const useProfileEl = document.getElementById("scriptUseProfileCheck");
         const promptPreview = document.getElementById("scriptPromptPreview");
-        const scriptArea = document.getElementById("scriptEditorArea");
         const statsEl = document.getElementById("scriptStatsText");
         const keyInput = document.getElementById("scriptGeminiKeyInput");
         const modelSelect = document.getElementById("scriptGeminiModelSelect");
@@ -9279,16 +9488,31 @@
         const refreshPromptPreview = () => {
           if (promptPreview) promptPreview.value = buildScriptAiPrompt(content, scriptState);
         };
-        const updateStatsUi = (txt) => {
-          const st = computeScriptStats(txt);
+        const updateTotalStatsUi = () => {
+          const st = computeScriptStats(getCombinedBlockScripts(content));
           if (statsEl) {
-            statsEl.innerHTML = `文字数：<strong>${st.chars.toLocaleString()}文字</strong> ／ 読み上げ目安：<strong>${st.estSec > 0 ? "約" + formatTime(st.estSec) : "-"}</strong>（自動保存）`;
-          }
-          const openBtn = document.getElementById("btnOpenScriptModal");
-          if (openBtn) {
-            openBtn.textContent = String(txt || "").trim() ? "📝 AI台本（作成済）" : "📝 AIで台本作成";
+            statsEl.innerHTML = `合計文字数：<strong>${st.chars.toLocaleString()}文字</strong> ／ 読み上げ目安：<strong>${st.estSec > 0 ? "約" + formatTime(st.estSec) : "-"}</strong>（各ブロックと連動・自動保存）`;
           }
         };
+
+        body.querySelectorAll("[data-modal-bscript]").forEach((ta) => {
+          ta.addEventListener("input", (e) => {
+            const bId = ta.getAttribute("data-modal-bscript");
+            const b = (content.blocks || []).find((x) => x.id === bId);
+            if (!b) return;
+            b.script = e.target.value;
+            saveState();
+            const st = computeScriptStats(b.script);
+            const label = st.chars > 0 ? `${st.chars.toLocaleString()}文字 ・ 約${formatTime(st.estSec)}` : "未作成";
+            const mMeta = body.querySelector(`[data-modal-bscript-meta="${bId}"]`);
+            if (mMeta) mMeta.textContent = label;
+            const eTa = editorEl.querySelector(`[data-block-script="${bId}"]`);
+            if (eTa) eTa.value = b.script;
+            const eMeta = editorEl.querySelector(`[data-block-script-meta="${bId}"]`);
+            if (eMeta) eMeta.textContent = label;
+            updateTotalStatsUi();
+          });
+        });
 
         toneSelect.addEventListener("change", (e) => {
           scriptState.tone = e.target.value;
@@ -9308,12 +9532,6 @@
             refreshPromptPreview();
           });
         }
-
-        scriptArea.addEventListener("input", (e) => {
-          content.script = e.target.value;
-          saveState();
-          updateStatsUi(content.script);
-        });
 
         document.getElementById("btnScriptToggleKey").addEventListener("click", (e) => {
           const isPw = keyInput.type === "password";
@@ -9351,23 +9569,48 @@
           if (details) details.open = true;
         });
 
+        const applyParsedBlockScripts = (rawText) => {
+          const parsed = parseAiBlockScripts(rawText, content.blocks || []);
+          if (!parsed.ok) return parsed;
+          (content.blocks || []).forEach((b, idx) => {
+            b.script = parsed.scripts[idx] || "";
+          });
+          content.script = "";
+          saveState();
+          renderEditor();
+          renderScriptModal();
+          return { ok: true };
+        };
+
+        document.getElementById("btnApplyManualScript").addEventListener("click", () => {
+          const pasteEl = document.getElementById("scriptManualPaste");
+          const res = applyParsedBlockScripts(pasteEl ? pasteEl.value : "");
+          if (!res.ok) {
+            showToast(res.error);
+            return;
+          }
+          showToast("貼り付けた台本を各ブロックへ反映しました");
+        });
+
         document.getElementById("btnCopyScript").addEventListener("click", () => {
-          if (!String(content.script || "").trim()) return showToast("コピーする台本がまだありません");
-          copyTextToClipboard(content.script, "台本をコピーしました");
+          const full = getCombinedBlockScripts(content);
+          if (!full) return showToast("コピーする台本がまだありません");
+          copyTextToClipboard(full, "全ブロックの台本をコピーしました");
         });
         document.getElementById("btnReadScriptTeleprompter").addEventListener("click", () => {
-          if (!String(content.script || "").trim()) return showToast("先に台本を作成または入力してください");
+          if (!hasAnyScript(content)) return showToast("先に台本を作成または入力してください");
           closeModal("modalScript");
           openTeleprompter("script");
         });
         document.getElementById("btnClearScript").addEventListener("click", () => {
-          if (!String(content.script || "").trim()) return;
-          if (!window.confirm("このトークの台本をクリアしますか？")) return;
+          if (!hasAnyScript(content)) return;
+          if (!window.confirm("このトークの全ブロックの台本をクリアしますか？")) return;
+          (content.blocks || []).forEach((b) => { b.script = ""; });
           content.script = "";
-          scriptArea.value = "";
           saveState();
-          updateStatsUi("");
-          showToast("台本をクリアしました");
+          renderEditor();
+          renderScriptModal();
+          showToast("全ブロックの台本をクリアしました");
         });
 
         cancelBtn.addEventListener("click", () => {
@@ -9379,7 +9622,7 @@
         });
 
         genBtn.addEventListener("click", async () => {
-          if (scriptState.isGenerating) return;
+          if (scriptState.isGenerating || !blocks.length) return;
           const inputKey = keyInput.value.trim();
           const activeKey = inputKey || loadGeminiApiKey();
           if (!activeKey) {
@@ -9398,7 +9641,7 @@
           scriptState.isGenerating = true;
           scriptAbortController = new AbortController();
           const startTime = Date.now();
-          let currentLabel = `${activeModel} で台本を作成中...`;
+          let currentLabel = `${activeModel} で各ブロックの台本を作成中...`;
           const updateProgress = (prefix) => {
             const sec = Math.floor((Date.now() - startTime) / 1000);
             genBtn.innerHTML = `<span class="wiz-spinner"></span><span>${escapeHtml(prefix)}（${sec}秒）</span>`;
@@ -9414,7 +9657,7 @@
           const scriptApiOpts = {
             signal: scriptAbortController.signal,
             timeoutMs: 45000,
-            responseMimeType: "text/plain",
+            responseMimeType: "application/json",
             maxOutputTokens: 8192,
             temperature: 0.75
           };
@@ -9493,19 +9736,12 @@
               if (!succeeded) throw lastErr;
             }
 
-            const cleanedScript = String(resultText || "")
-              .replace(/^```(?:markdown|text|txt)?\s*/i, "")
-              .replace(/\s*```$/, "")
-              .trim();
-            content.script = cleanedScript;
-            saveState();
             stopScriptGeneration();
-            scriptArea.value = cleanedScript;
-            updateStatsUi(cleanedScript);
-            genBtn.disabled = false;
-            genBtn.innerHTML = "✨ Geminiで台本を再生成";
-            cancelBtn.style.display = "none";
-            showToast("AIで台本を作成して保存しました！");
+            const applied = applyParsedBlockScripts(resultText);
+            if (!applied.ok) {
+              throw new Error(applied.error);
+            }
+            showToast("各ブロックの台本を作成して反映しました！");
           } catch (err) {
             stopScriptGeneration();
             genBtn.disabled = false;
@@ -9545,7 +9781,7 @@
           <div class="tp-meta-item"><strong>ゴール</strong>${escapeHtml(content.goal || "-")}</div>
         `;
 
-        const hasScript = Boolean((content.script || "").trim());
+        const hasScript = hasAnyScript(content);
         const modeSwitch = document.getElementById("tpModeSwitch");
         if (modeSwitch) {
           modeSwitch.style.display = hasScript ? "inline-flex" : "none";
@@ -9558,27 +9794,41 @@
         tpFlatTalks = [];
         let html = "";
         if (tpMode === "script" && hasScript) {
-          const chunks = String(content.script || "")
-            .split(/\n{2,}/)
-            .map((s) => s.trim())
-            .filter(Boolean);
-          chunks.forEach((chunk) => {
-            if (/^[■#【]/.test(chunk) && !chunk.includes("\n")) {
+          const blocksWithScript = (content.blocks || [])
+            .map((b, bIdx) => ({ b, bIdx, text: String(b.script || "").trim() }))
+            .filter((entry) => entry.text !== "");
+          if (blocksWithScript.length) {
+            blocksWithScript.forEach(({ b, bIdx, text }) => {
               html += `
                 <div class="tp-block-heading">
-                  <span>${escapeHtml(chunk.replace(/^#+\s*/, ""))}</span>
+                  <span class="block-index">${bIdx + 1}</span>
+                  <span>${escapeHtml(b.title || `ブロック ${bIdx + 1}`)}</span>
+                  <span style="margin-left:auto; font-size:12px;">目安 ${Number(b.seconds) || 0}秒</span>
                 </div>
               `;
-              return;
-            }
-            const flatIdx = tpFlatTalks.length;
-            tpFlatTalks.push({ scriptChunk: chunk });
-            html += `
-              <div class="tp-talk-card ${flatIdx === tpActiveIdx ? "active" : ""}" data-tp-idx="${flatIdx}">
-                <p class="tp-script-paragraph" style="font-size:${tpFontSize}px;">${escapeHtml(chunk)}</p>
-              </div>
-            `;
-          });
+              const chunks = text.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
+              chunks.forEach((chunk) => {
+                const flatIdx = tpFlatTalks.length;
+                tpFlatTalks.push({ block: b, scriptChunk: chunk });
+                html += `
+                  <div class="tp-talk-card ${flatIdx === tpActiveIdx ? "active" : ""}" data-tp-idx="${flatIdx}">
+                    <p class="tp-script-paragraph" style="font-size:${tpFontSize}px;">${escapeHtml(chunk)}</p>
+                  </div>
+                `;
+              });
+            });
+          } else {
+            const chunks = String(content.script || "").split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
+            chunks.forEach((chunk) => {
+              const flatIdx = tpFlatTalks.length;
+              tpFlatTalks.push({ scriptChunk: chunk });
+              html += `
+                <div class="tp-talk-card ${flatIdx === tpActiveIdx ? "active" : ""}" data-tp-idx="${flatIdx}">
+                  <p class="tp-script-paragraph" style="font-size:${tpFontSize}px;">${escapeHtml(chunk)}</p>
+                </div>
+              `;
+            });
+          }
           document.getElementById("tpInner").innerHTML = html || `<div class="empty-state">表示できる台本がありません</div>`;
         } else {
           (content.blocks || []).forEach((b, bIdx) => {
