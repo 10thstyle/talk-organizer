@@ -630,16 +630,30 @@
       flex-shrink: 0;
     }
 
+    .episode-cat-combo {
+      flex: 0 0 132px;
+      width: 132px;
+    }
+
     .episode-cat-input {
-      width: 112px;
+      width: 100%;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 6px 8px;
+      padding: 6px 28px 6px 8px;
       font-size: 12px;
       font-weight: 600;
       color: var(--blue);
       outline: none;
+    }
+
+    .episode-cat-combo .combo-toggle-btn {
+      top: 50%;
+      transform: translateY(-50%);
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      font-size: 11px;
     }
 
     .episode-title-input {
@@ -2648,16 +2662,16 @@
       }
 
       .bullet-actions {
-        flex-direction: column;
-        gap: 2px;
-        margin-top: 0;
+        flex-direction: row;
+        gap: 3px;
+        margin-top: 2px;
       }
 
       .bullet-actions .btn-icon {
-        width: 24px;
-        height: 22px;
+        width: 26px;
+        height: 26px;
         padding: 0;
-        font-size: 11px;
+        font-size: 12px;
       }
 
       .block-footer {
@@ -2722,11 +2736,15 @@
         padding: 6px 6px;
       }
 
-      .episode-cat-input {
-        flex: 1;
+      .episode-cat-combo {
+        flex: 1 1 92px;
         width: auto;
-        min-width: 72px;
-        padding: 6px 7px;
+        min-width: 86px;
+      }
+
+      .episode-cat-input {
+        width: 100%;
+        padding: 6px 28px 6px 7px;
       }
 
       .episode-header .talk-controls {
@@ -4325,7 +4343,7 @@
         const aiEpisodes = episodes.filter((ep) => (ep.title || "").trim() || (ep.detail || "").trim());
         const basicStrings = [p.name, p.realName, p.birthDate, p.gender, p.youtubeChannel];
         const hasBasic = basicStrings.some((v) => String(v || "").trim() !== "");
-        const hasBullets = [p.bio, p.values, p.ngRules, p.scriptRules].some((arr) =>
+        const hasBullets = [p.values, p.ngRules, p.scriptRules].some((arr) =>
           toBulletArray(arr).some((s) => s.trim() !== "")
         );
         return {
@@ -4356,11 +4374,10 @@
         }
         const ngItems = toBulletArray(p.ngRules).map((s) => s.trim()).filter(Boolean);
         if (ngItems.length) {
-          sections.push(`■ 言わないこと・NGライン（厳守）\n${ngItems.map((s) => `- ${s}`).join("\n")}`);
-        }
-        const bioItems = toBulletArray(p.bio).map((s) => s.trim()).filter(Boolean);
-        if (bioItems.length) {
-          sections.push(`■ 経歴・補足メモ\n${bioItems.map((s) => `- ${s}`).join("\n")}`);
+          sections.push(
+            `■ 言わないこと・NGライン（禁止事項：以下の内容は肯定文で書かれていても、すべて「絶対に言わない・主張しない・否定すべき表現」です）\n` +
+            ngItems.map((s) => `- 【発言禁止】「${s}」とは言わない・主張しない`).join("\n")
+          );
         }
         const aiEpisodes = (p.episodes || []).filter((ep) => (ep.title || "").trim() || (ep.detail || "").trim());
         if (aiEpisodes.length) {
@@ -5504,7 +5521,11 @@
               <div class="episode-card">
                 <div class="episode-header">
                   <input type="date" class="episode-when-input" value="${escapeHtml(isoDateVal)}" aria-label="時期（日付）" data-ep-field="when" data-ep-id="${escapeHtml(ep.id)}" />
-                  <input type="text" class="episode-cat-input" list="episodeCatPresets" value="${escapeHtml(ep.category)}" placeholder="カテゴリ（例：転機）" data-ep-field="category" data-ep-id="${escapeHtml(ep.id)}" />
+                  <div class="combo-field episode-cat-combo" data-ep-cat-combo="${escapeHtml(ep.id)}">
+                    <input type="text" class="episode-cat-input" value="${escapeHtml(ep.category)}" placeholder="タグ（例：転機）" data-ep-field="category" data-ep-id="${escapeHtml(ep.id)}" autocomplete="off" />
+                    <button type="button" class="combo-toggle-btn" data-toggle-ep-cat="${escapeHtml(ep.id)}" title="タグ一覧から選ぶ" aria-label="タグ一覧から選ぶ">▾</button>
+                    <div class="combo-dropdown" data-ep-cat-dropdown="${escapeHtml(ep.id)}" role="listbox"></div>
+                  </div>
                   <textarea rows="1" class="episode-title-input auto-grow" placeholder="出来事の見出し（例：初めて朝4時起きに挑戦した）" data-ep-field="title" data-ep-id="${escapeHtml(ep.id)}">${escapeHtml(ep.title)}</textarea>
                   <div class="talk-controls">
                     <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="episode" data-ep-id="${escapeHtml(ep.id)}">⋮⋮</button>
@@ -5518,10 +5539,6 @@
         }).join("");
 
         editor.innerHTML = `
-          <datalist id="episodeCatPresets">
-            ${presetCats.map((c) => `<option value="${escapeHtml(c)}"></option>`).join("")}
-          </datalist>
-
           <div class="content-header-card">
             <div class="profile-page-head">
               <div class="profile-page-title">
@@ -5582,10 +5599,9 @@
                 </details>
               </div>
               <div class="profile-fields-2">
-                ${renderProfileBulletSection("values", "一貫したスタンス・価値観（ブレない軸）", "例：早起きは気合ではなく前夜で9割決まる")}
-                ${renderProfileBulletSection("ngRules", "言わないこと・NGライン（矛盾・キャラブレ防止）", "例：「毎日100%4時に起きている」と盛らない")}
+                ${renderProfileBulletSection("values", "一貫したスタンス・価値観（ブレない軸）", "例：早起きは気合ではなく前夜決まる")}
+                ${renderProfileBulletSection("ngRules", "言わないこと・NGライン（矛盾・キャラブレ防止）", "例：毎日100%4時に起きている")}
               </div>
-              ${renderProfileBulletSection("bio", "経歴・補足メモ（Enterで次行を追加）", "例：以前は残業と夜のSNSで毎日疲弊していた")}
             </div>
           </div>
 
@@ -6409,6 +6425,10 @@
               saveState();
               renderSidebar();
               renderSummary();
+              if (epField === "category") {
+                const combo = e.target.closest(".combo-field");
+                if (combo) combo.classList.remove("open");
+              }
             }
           }
           return;
@@ -6565,6 +6585,57 @@
           return;
         }
         if (activeView === "profile") {
+          const openEpCatDropdown = (epId) => {
+            const combo = editorEl.querySelector(`[data-ep-cat-combo="${epId}"]`);
+            const dd = editorEl.querySelector(`[data-ep-cat-dropdown="${epId}"]`);
+            const ep = (state.profile.episodes || []).find((x) => x.id === epId);
+            if (!combo || !dd || !ep) return;
+            document.querySelectorAll(".combo-field.open").forEach((el) => {
+              if (el !== combo) el.classList.remove("open");
+            });
+            const presetCats = ["転機", "失敗談", "成功体験", "日常・ルーティン", "仕事", "家族・人間関係"];
+            const usedCats = (state.profile.episodes || []).map((x) => String(x.category || "").trim()).filter(Boolean);
+            const allCats = Array.from(new Set([...presetCats, ...usedCats]));
+            const cur = String(ep.category || "").trim();
+            dd.innerHTML = [
+              ...allCats.map((cat) => `<button type="button" class="combo-option ${cat === cur ? "is-selected" : ""}" role="option" data-pick-ep-cat="${escapeHtml(cat)}" data-ep-id="${escapeHtml(epId)}">${escapeHtml(cat)}</button>`),
+              cur ? `<button type="button" class="combo-option" role="option" style="color:var(--text-muted);" data-pick-ep-cat="" data-ep-id="${escapeHtml(epId)}">（タグを外す）</button>` : ""
+            ].join("");
+            combo.classList.add("open");
+          };
+
+          const toggleEpCatBtn = e.target.closest("[data-toggle-ep-cat]");
+          if (toggleEpCatBtn) {
+            e.stopPropagation();
+            const epId = toggleEpCatBtn.getAttribute("data-toggle-ep-cat");
+            const combo = editorEl.querySelector(`[data-ep-cat-combo="${epId}"]`);
+            if (combo && combo.classList.contains("open")) {
+              combo.classList.remove("open");
+            } else {
+              openEpCatDropdown(epId);
+            }
+            return;
+          }
+          const pickEpCatBtn = e.target.closest("[data-pick-ep-cat]");
+          if (pickEpCatBtn) {
+            e.stopPropagation();
+            const epId = pickEpCatBtn.getAttribute("data-ep-id");
+            const val = pickEpCatBtn.getAttribute("data-pick-ep-cat");
+            const ep = (state.profile.episodes || []).find((x) => x.id === epId);
+            if (ep) {
+              ep.category = val;
+              saveState();
+              renderProfilePage();
+            }
+            return;
+          }
+          const epCatInp = e.target.closest('input[data-ep-field="category"]');
+          if (epCatInp && !String(epCatInp.value || "").trim()) {
+            e.stopPropagation();
+            openEpCatDropdown(epCatInp.getAttribute("data-ep-id"));
+            return;
+          }
+
           const addProfBulletBtn = e.target.closest("[data-add-prof-bullet]");
           if (addProfBulletBtn) {
             const key = addProfBulletBtn.getAttribute("data-add-prof-bullet");
@@ -6884,7 +6955,7 @@
           ? [
               "- 上記のプロフィール・過去の事実・一貫したスタンスと矛盾しない内容にしてください",
               "- 実体験や具体例は提供された事実の範囲で自然に取り入れ、書かれていない経歴や数字を勝手に捏造しないでください",
-              "- 「言わないこと・NGライン」に記載がある場合は必ず守ってください"
+              "- 「言わないこと・NGライン」に記載された項目は肯定文で書かれていてもすべて【発言禁止・NG表現】です。そのまま発言したり肯定したりせず、必ず避けてください"
             ]
           : [];
 
@@ -10504,7 +10575,7 @@
         const profileRules = profileText
           ? [
               "- プロフィール・過去ログの事実や数字と矛盾しないようにしてください（書かれていない経歴や数字を捏造しないでください）",
-              "- 「言わないこと・NGライン」に記載がある内容は絶対に言わないでください"
+              "- 「言わないこと・NGライン」に記載された項目は肯定文で書かれていてもすべて【発言禁止・NG表現】です。そのまま発言したり肯定したりしないでください（例：「毎日100%4時に起きている」とあれば、その発言は絶対にしない）"
             ]
           : [];
         const customRuleNotices = (commonRules.length || extraRules.length)
