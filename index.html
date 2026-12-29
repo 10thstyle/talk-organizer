@@ -329,14 +329,6 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 7px;
-      cursor: pointer;
-      user-select: none;
-      transition: opacity var(--transition);
-    }
-
-    .script-rule-readonly.is-unchecked {
-      opacity: 0.45;
-      text-decoration: line-through;
     }
 
     .script-stats-bar {
@@ -7949,12 +7941,10 @@
               </div>
             </div>
             <div class="manage-list">
-              ${list.length ? list.map((tpl, idx) => `
+              ${list.length ? list.map((tpl) => `
                 <div class="manage-item">
                   <div style="min-width:0; font-weight:700; font-size:13px;">${escapeHtml(tpl.text)}</div>
                   <div class="manage-item-actions">
-                    <button type="button" class="btn-icon" title="上へ" data-move-srule-tpl="up" data-srule-tpl-idx="${idx}">↑</button>
-                    <button type="button" class="btn-icon" title="下へ" data-move-srule-tpl="down" data-srule-tpl-idx="${idx}">↓</button>
                     <button type="button" class="btn btn-xs btn-blue" data-edit-srule-tpl="${escapeHtml(tpl.id)}">編集</button>
                     <button type="button" class="btn btn-xs btn-danger" data-del-srule-tpl="${escapeHtml(tpl.id)}">削除</button>
                   </div>
@@ -8456,23 +8446,6 @@
           saveState();
           renderManageModal();
           if (document.getElementById("modalScript").classList.contains("open")) renderScriptModal();
-          return;
-        }
-
-        const moveSruleBtn = e.target.closest("[data-move-srule-tpl]");
-        if (moveSruleBtn) {
-          const dir = moveSruleBtn.getAttribute("data-move-srule-tpl");
-          const idx = Number(moveSruleBtn.getAttribute("data-srule-tpl-idx"));
-          const list = state.scriptRuleTemplates || [];
-          const target = dir === "up" ? idx - 1 : idx + 1;
-          if (target >= 0 && target < list.length) {
-            const tmp = list[idx];
-            list[idx] = list[target];
-            list[target] = tmp;
-            saveState();
-            renderManageModal();
-            if (document.getElementById("modalScript").classList.contains("open")) renderScriptModal();
-          }
           return;
         }
 
@@ -9371,8 +9344,6 @@
 
       let scriptState = {
         tone: "friendly",
-        checkedOnly: true,
-        useProfile: true,
         isGenerating: false
       };
       let scriptAbortController = null;
@@ -9532,15 +9503,12 @@
       function getResolvedOneOffScriptRules(content) {
         const list = (content && Array.isArray(content.scriptOneOffRules)) ? content.scriptOneOffRules : [];
         return list
-          .filter((r) => r && r.enabled !== false)
-          .map((r) => resolveScriptRuleText(r.text))
+          .map((r) => resolveScriptRuleText(r && r.text))
           .filter(Boolean);
       }
 
       function buildScriptAiPrompt(content, opts = {}) {
         const toneObj = SCRIPT_TONE_OPTIONS.find((t) => t.id === opts.tone) || SCRIPT_TONE_OPTIONS[0];
-        const checkedOnly = opts.checkedOnly !== false;
-        const useProfile = opts.useProfile !== false;
         const commonRules = getResolvedCommonScriptRules(content);
         const extraRules = getResolvedOneOffScriptRules(content);
 
@@ -9552,10 +9520,7 @@
           const talkParts = [];
           (b.talks || []).forEach((t) => {
             const checks = ensureTalkItemChecks(t);
-            const items = (t.items || []).filter((s, i) => {
-              if (String(s || "").trim() === "") return false;
-              return checkedOnly ? checks[i] !== false : true;
-            });
+            const items = (t.items || []).filter((s, i) => String(s || "").trim() !== "" && checks[i] !== false);
             if (!items.length && !String(t.title || "").trim()) return;
             const head = String(t.title || "").trim() ? `  ▼ ${t.title.trim()}` : "  ▼（見出しなし）";
             const bulletText = items.map((s) => `    ・${s.trim()}`).join("\n");
@@ -9565,7 +9530,7 @@
         });
 
         const blockCount = (content.blocks || []).length;
-        const profileText = useProfile ? buildProfileContextText() : "";
+        const profileText = buildProfileContextText();
         const profileBlock = profileText
           ? `\n【話し手のプロフィール・過去ログ（矛盾防止・実体験の前提）】\n${profileText}\n`
           : "";
@@ -9651,7 +9616,6 @@
           `<option value="${escapeHtml(t.id)}" ${t.id === scriptState.tone ? "selected" : ""}>${escapeHtml(t.label)}</option>`
         ).join("");
 
-        const pStats = getProfileStats();
         const blocks = content.blocks || [];
         const combinedScript = getCombinedBlockScripts(content);
         const totalStats = computeScriptStats(combinedScript);
@@ -9691,57 +9655,38 @@
         const p = state.profile || createDefaultProfile();
         const profileNameHint = (p.realName || "").trim() || (p.name || "").trim() || "未設定（プロフィールで設定可）";
         const disabledCommonSet = new Set(content.disabledCommonScriptRuleIds);
-        const enabledCommonCount = state.scriptRuleTemplates.filter((r) => String(r.text || "").trim() !== "" && !disabledCommonSet.has(r.id)).length;
-        const enabledExtraCount = content.scriptOneOffRules.filter((r) => String(r.text || "").trim() !== "" && r.enabled !== false).length;
+        const visibleCommonRules = state.scriptRuleTemplates.filter((r) => !disabledCommonSet.has(r.id));
+        const hiddenCommonCount = state.scriptRuleTemplates.length - visibleCommonRules.length;
+        const commonCount = visibleCommonRules.filter((r) => String(r.text || "").trim() !== "").length;
+        const extraCount = content.scriptOneOffRules.filter((r) => String(r.text || "").trim() !== "").length;
 
-        const commonRowsHtml = state.scriptRuleTemplates.map((rule) => {
-          const isEnabled = !disabledCommonSet.has(rule.id);
-          const cbId = `sruleCommonCb_${rule.id}`;
-          return `
-            <div class="bullet-row">
-              <input
-                type="checkbox"
-                id="${escapeHtml(cbId)}"
-                class="bullet-check"
-                ${isEnabled ? "checked" : ""}
-                title="チェックあり＝台本作成時に考慮する ／ チェックなし＝考慮しない"
-                data-srule-check-kind="common"
-                data-srule-id="${escapeHtml(rule.id)}"
-              />
-              <label for="${escapeHtml(cbId)}" class="script-rule-readonly ${isEnabled ? "" : "is-unchecked"}" data-srule-text-common="${escapeHtml(rule.id)}">${escapeHtml(rule.text || "")}</label>
-              <span class="tpl-tag amber" style="flex-shrink:0;">共通</span>
+        const commonRowsHtml = visibleCommonRules.map((rule) => `
+          <div class="bullet-row">
+            <span class="bullet-dot">・</span>
+            <div class="script-rule-readonly">${escapeHtml(rule.text || "")}</div>
+            <span class="tpl-tag amber" style="flex-shrink:0;">共通</span>
+            <div class="bullet-actions">
+              <button type="button" class="btn-icon btn-danger" title="このトークから外す（テンプレからは削除されません）" data-del-srule-common="${escapeHtml(rule.id)}">×</button>
             </div>
-          `;
-        }).join("");
+          </div>
+        `).join("");
 
-        const extraRowsHtml = content.scriptOneOffRules.map((rule, idx) => {
-          const isEnabled = rule.enabled !== false;
-          return `
-            <div class="bullet-row">
-              <input
-                type="checkbox"
-                class="bullet-check"
-                ${isEnabled ? "checked" : ""}
-                title="チェックあり＝台本作成時に考慮する ／ チェックなし＝考慮しない"
-                data-srule-check-kind="extra"
-                data-srule-id="${escapeHtml(rule.id)}"
-              />
-              <input
-                type="text"
-                class="bullet-input ${isEnabled ? "" : "is-unchecked"}"
-                value="${escapeHtml(rule.text || "")}"
-                placeholder="追加の指示を入力（Enterで次の行を追加）"
-                data-srule-input-extra="${escapeHtml(rule.id)}"
-              />
-              <span class="tpl-tag" style="flex-shrink:0;">追加</span>
-              <div class="bullet-actions">
-                <button type="button" class="btn-icon" title="上へ" data-move-srule-extra="up" data-srule-idx="${idx}">↑</button>
-                <button type="button" class="btn-icon" title="下へ" data-move-srule-extra="down" data-srule-idx="${idx}">↓</button>
-                <button type="button" class="btn-icon btn-danger" title="削除" data-del-srule-extra="${escapeHtml(rule.id)}">×</button>
-              </div>
+        const extraRowsHtml = content.scriptOneOffRules.map((rule) => `
+          <div class="bullet-row">
+            <span class="bullet-dot">・</span>
+            <input
+              type="text"
+              class="bullet-input"
+              value="${escapeHtml(rule.text || "")}"
+              placeholder="追加の指示を入力（Enterで次の行を追加）"
+              data-srule-input-extra="${escapeHtml(rule.id)}"
+            />
+            <span class="tpl-tag" style="flex-shrink:0;">追加</span>
+            <div class="bullet-actions">
+              <button type="button" class="btn-icon btn-danger" title="削除" data-del-srule-extra="${escapeHtml(rule.id)}">×</button>
             </div>
-          `;
-        }).join("");
+          </div>
+        `).join("");
 
         body.innerHTML = `
           <div class="wiz-section">
@@ -9753,27 +9698,15 @@
 
               <div class="profile-bullet-card" style="padding:10px 12px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                  <label class="field-label" id="scriptRulesCountLabel" style="margin:0;">台本作成の指示（考慮中：共通 ${enabledCommonCount}件 ／ 追加 ${enabledExtraCount}件）</label>
+                  <label class="field-label" id="scriptRulesCountLabel" style="margin:0;">台本作成の指示（共通 ${commonCount}件 ／ 追加 ${extraCount}件）</label>
                   <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    ${hiddenCommonCount > 0 ? `<button type="button" class="btn btn-xs" id="btnRestoreCommonScriptRules" title="このトークから外した共通ルールを戻す">共通を戻す（${hiddenCommonCount}）</button>` : ""}
                     <button type="button" class="btn btn-xs" id="btnAddScriptRule">追加</button>
                     <button type="button" class="btn btn-xs btn-blue" id="btnOpenScriptRuleTplManage">⚙ テンプレ編集</button>
                   </div>
                 </div>
-                <div class="script-rule-hint">☑ チェックあり＝台本作成時に考慮する ／ ☐ チェックなし＝考慮しない。共通ルールの追加・編集・削除は「⚙ テンプレ編集」から行えます（<code>{名前}</code> → <strong>${escapeHtml(profileNameHint)}</strong>）。</div>
+                <div class="script-rule-hint">ここにある指示とプロフィール・過去ログをすべて使って台本を作成します。共通ルールの×はこのトークから外すだけで、テンプレからは削除されません（<code>{名前}</code> → <strong>${escapeHtml(profileNameHint)}</strong>）。</div>
                 <div class="bullet-list" id="scriptRulesList">${commonRowsHtml}${extraRowsHtml}</div>
-              </div>
-
-              <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
-                <label class="inline-check">
-                  <input type="checkbox" id="scriptCheckedOnlyCheck" ${scriptState.checkedOnly ? "checked" : ""} />
-                  <span>チェック済みの箇条書きだけを使う</span>
-                </label>
-                ${pStats.hasAny ? `
-                  <label class="inline-check">
-                    <input type="checkbox" id="scriptUseProfileCheck" ${scriptState.useProfile ? "checked" : ""} />
-                    <span>プロフィール・過去ログを参照（${pStats.aiEpisodeCount}件）</span>
-                  </label>
-                ` : ""}
               </div>
 
               <details class="wiz-prompt-details" id="scriptGeminiSettingsDetails" ${savedKey ? "" : "open"}>
@@ -9835,8 +9768,6 @@
         `;
 
         const toneSelect = document.getElementById("scriptToneSelect");
-        const checkedOnlyEl = document.getElementById("scriptCheckedOnlyCheck");
-        const useProfileEl = document.getElementById("scriptUseProfileCheck");
         const promptPreview = document.getElementById("scriptPromptPreview");
         const statsEl = document.getElementById("scriptStatsText");
         const keyInput = document.getElementById("scriptGeminiKeyInput");
@@ -9889,8 +9820,8 @@
           if (!lbl) return;
           const dSet = new Set(content.disabledCommonScriptRuleIds || []);
           const cCnt = (state.scriptRuleTemplates || []).filter((r) => String(r.text || "").trim() !== "" && !dSet.has(r.id)).length;
-          const eCnt = (content.scriptOneOffRules || []).filter((r) => String(r.text || "").trim() !== "" && r.enabled !== false).length;
-          lbl.textContent = `台本作成の指示（考慮中：共通 ${cCnt}件 ／ 追加 ${eCnt}件）`;
+          const eCnt = (content.scriptOneOffRules || []).filter((r) => String(r.text || "").trim() !== "").length;
+          lbl.textContent = `台本作成の指示（共通 ${cCnt}件 ／ 追加 ${eCnt}件）`;
         };
 
         const rulesListEl = document.getElementById("scriptRulesList");
@@ -9907,45 +9838,13 @@
             }
           });
 
-          rulesListEl.addEventListener("change", (e) => {
-            const checkKind = e.target.getAttribute("data-srule-check-kind");
-            if (!checkKind) return;
-            const id = e.target.getAttribute("data-srule-id");
-            const isChecked = !!e.target.checked;
-            if (checkKind === "common") {
-              if (!Array.isArray(content.disabledCommonScriptRuleIds)) content.disabledCommonScriptRuleIds = [];
-              if (isChecked) {
-                content.disabledCommonScriptRuleIds = content.disabledCommonScriptRuleIds.filter((x) => x !== id);
-              } else if (!content.disabledCommonScriptRuleIds.includes(id)) {
-                content.disabledCommonScriptRuleIds.push(id);
-              }
-              const txtEl = rulesListEl.querySelector(`[data-srule-text-common="${id}"]`);
-              if (txtEl) txtEl.classList.toggle("is-unchecked", !isChecked);
-              saveState();
-              updateRulesCountLabel();
-              refreshPromptPreview();
-              return;
-            }
-            if (checkKind === "extra") {
-              const item = (content.scriptOneOffRules || []).find((x) => x.id === id);
-              if (item) {
-                item.enabled = isChecked;
-                const inpEl = rulesListEl.querySelector(`[data-srule-input-extra="${id}"]`);
-                if (inpEl) inpEl.classList.toggle("is-unchecked", !isChecked);
-                saveState();
-                updateRulesCountLabel();
-                refreshPromptPreview();
-              }
-            }
-          });
-
           rulesListEl.addEventListener("keydown", (e) => {
             if (e.key !== "Enter" || e.isComposing) return;
             const extraId = e.target.getAttribute("data-srule-input-extra");
             if (!extraId) return;
             e.preventDefault();
             const idx = (content.scriptOneOffRules || []).findIndex((x) => x.id === extraId);
-            const newItem = { id: uid(), text: "", enabled: true };
+            const newItem = { id: uid(), text: "" };
             content.scriptOneOffRules.splice(idx >= 0 ? idx + 1 : content.scriptOneOffRules.length, 0, newItem);
             saveState();
             renderScriptModal();
@@ -9954,19 +9853,16 @@
           });
 
           rulesListEl.addEventListener("click", (e) => {
-            const moveBtn = e.target.closest("[data-move-srule-extra]");
-            if (moveBtn) {
-              const dir = moveBtn.getAttribute("data-move-srule-extra");
-              const idx = Number(moveBtn.getAttribute("data-srule-idx"));
-              const list = content.scriptOneOffRules || [];
-              const target = dir === "up" ? idx - 1 : idx + 1;
-              if (target >= 0 && target < list.length) {
-                const tmp = list[idx];
-                list[idx] = list[target];
-                list[target] = tmp;
-                saveState();
-                renderScriptModal();
+            const delCommonBtn = e.target.closest("[data-del-srule-common]");
+            if (delCommonBtn) {
+              const id = delCommonBtn.getAttribute("data-del-srule-common");
+              if (!Array.isArray(content.disabledCommonScriptRuleIds)) content.disabledCommonScriptRuleIds = [];
+              if (!content.disabledCommonScriptRuleIds.includes(id)) {
+                content.disabledCommonScriptRuleIds.push(id);
               }
+              saveState();
+              renderScriptModal();
+              showToast("このトークの台本指示から外しました（テンプレには残ります）");
               return;
             }
             const delBtn = e.target.closest("[data-del-srule-extra]");
@@ -9975,7 +9871,7 @@
               const idx = (content.scriptOneOffRules || []).findIndex((x) => x.id === id);
               if (idx >= 0) {
                 if (content.scriptOneOffRules.length <= 1) {
-                  content.scriptOneOffRules[0] = { id: uid(), text: "", enabled: true };
+                  content.scriptOneOffRules[0] = { id: uid(), text: "" };
                 } else {
                   content.scriptOneOffRules.splice(idx, 1);
                 }
@@ -9986,10 +9882,20 @@
           });
         }
 
+        const restoreCommonBtn = document.getElementById("btnRestoreCommonScriptRules");
+        if (restoreCommonBtn) {
+          restoreCommonBtn.addEventListener("click", () => {
+            content.disabledCommonScriptRuleIds = [];
+            saveState();
+            renderScriptModal();
+            showToast("外した共通ルールをこのトークに戻しました");
+          });
+        }
+
         const addRuleBtn = document.getElementById("btnAddScriptRule");
         if (addRuleBtn) {
           addRuleBtn.addEventListener("click", () => {
-            const newItem = { id: uid(), text: "", enabled: true };
+            const newItem = { id: uid(), text: "" };
             content.scriptOneOffRules.push(newItem);
             saveState();
             renderScriptModal();
@@ -10010,16 +9916,6 @@
             });
             renderManageModal();
             openModal("modalManage");
-          });
-        }
-        checkedOnlyEl.addEventListener("change", (e) => {
-          scriptState.checkedOnly = !!e.target.checked;
-          refreshPromptPreview();
-        });
-        if (useProfileEl) {
-          useProfileEl.addEventListener("change", (e) => {
-            scriptState.useProfile = !!e.target.checked;
-            refreshPromptPreview();
           });
         }
 
