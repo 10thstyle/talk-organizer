@@ -1510,6 +1510,99 @@
       flex: 1;
     }
 
+    .combo-field {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .combo-field .textarea {
+      padding-right: 36px;
+      width: 100%;
+    }
+
+    .combo-toggle-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .combo-toggle-btn:hover,
+    .combo-field.open .combo-toggle-btn {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .combo-dropdown {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      z-index: 80;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow);
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .combo-field.open .combo-dropdown {
+      display: flex;
+    }
+
+    .combo-option {
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      white-space: normal;
+      word-break: break-word;
+      transition: background var(--transition);
+    }
+
+    .combo-option:hover {
+      background: var(--surface-elevated);
+    }
+
+    .combo-option.is-selected {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .combo-empty {
+      padding: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
     .field-label-row {
       display: flex;
       align-items: center;
@@ -5562,26 +5655,32 @@
                   <label class="field-label" for="contentTargetInput">ターゲット</label>
                   <button
                     type="button"
-                    class="btn-save-tpl"
-                    id="btnEditTargetTpl"
-                    title="ターゲットのテンプレ編集画面を開く"
-                  >⚙ テンプレ編集</button>
+                    class="btn-save-tpl ${isTargetTextNew(content.target) ? "is-new" : ""}"
+                    id="btnSaveTargetTpl"
+                    title="入力中のターゲットをテンプレに保存"
+                  >★ テンプレ保存</button>
                 </div>
-                <select id="contentTargetTplSelect" class="select field-tpl-select-full" aria-label="ターゲットテンプレから選択">${buildSimpleTextTplOptionsHtml(state.targetTemplates, "テンプレから選ぶ...")}</select>
-                <textarea id="contentTargetInput" class="textarea" placeholder="誰に向けて話すか">${escapeHtml(content.target || "")}</textarea>
+                <div class="combo-field" id="targetComboField">
+                  <textarea id="contentTargetInput" class="textarea" placeholder="テンプレから選ぶ、または自由に入力">${escapeHtml(content.target || "")}</textarea>
+                  <button type="button" class="combo-toggle-btn" id="btnToggleTargetCombo" title="ターゲットテンプレから選ぶ" aria-label="ターゲットテンプレから選ぶ">▾</button>
+                  <div class="combo-dropdown" id="targetComboDropdown" role="listbox"></div>
+                </div>
               </div>
               <div class="meta-field">
                 <div class="field-label-row">
                   <label class="field-label" for="contentGoalInput">ゴール</label>
                   <button
                     type="button"
-                    class="btn-save-tpl"
-                    id="btnEditGoalTpl"
-                    title="ゴールのテンプレ編集画面を開く"
-                  >⚙ テンプレ編集</button>
+                    class="btn-save-tpl ${isGoalTextNew(content.goal) ? "is-new" : ""}"
+                    id="btnSaveGoalTpl"
+                    title="入力中のゴールをテンプレに保存"
+                  >★ テンプレ保存</button>
                 </div>
-                <select id="contentGoalTplSelect" class="select field-tpl-select-full" aria-label="ゴールテンプレから選択">${buildSimpleTextTplOptionsHtml(state.goalTemplates, "テンプレから選ぶ...")}</select>
-                <textarea id="contentGoalInput" class="textarea" placeholder="見終わった後にどうなってほしいか">${escapeHtml(content.goal || "")}</textarea>
+                <div class="combo-field" id="goalComboField">
+                  <textarea id="contentGoalInput" class="textarea" placeholder="テンプレから選ぶ、または自由に入力">${escapeHtml(content.goal || "")}</textarea>
+                  <button type="button" class="combo-toggle-btn" id="btnToggleGoalCombo" title="ゴールテンプレから選ぶ" aria-label="ゴールテンプレから選ぶ">▾</button>
+                  <div class="combo-dropdown" id="goalComboDropdown" role="listbox"></div>
+                </div>
               </div>
             </div>
             <div class="yt-url-field">
@@ -5655,54 +5754,106 @@
         if (ytSyncEditorBtn) {
           ytSyncEditorBtn.addEventListener("click", () => openYoutubeSyncModal());
         }
-        const targetInputEl = document.getElementById("contentTargetInput");
-        const targetTplSelectEl = document.getElementById("contentTargetTplSelect");
-        const editTargetBtnEl = document.getElementById("btnEditTargetTpl");
-        const goalInputEl = document.getElementById("contentGoalInput");
-        const goalTplSelectEl = document.getElementById("contentGoalTplSelect");
-        const editGoalBtnEl = document.getElementById("btnEditGoalTpl");
+        const wireMetaCombobox = ({ kind, fieldId, inputId, toggleId, dropdownId, saveBtnId }) => {
+          const fieldEl = document.getElementById(fieldId);
+          const inputEl = document.getElementById(inputId);
+          const toggleEl = document.getElementById(toggleId);
+          const dropdownEl = document.getElementById(dropdownId);
+          const saveBtnEl = document.getElementById(saveBtnId);
+          if (!fieldEl || !inputEl || !toggleEl || !dropdownEl) return;
 
-        targetInputEl.addEventListener("input", (e) => {
-          content.target = e.target.value;
-          saveState();
-        });
-        targetTplSelectEl.addEventListener("change", (e) => {
-          const tplId = e.target.value;
-          if (!tplId) return;
-          const tpl = (state.targetTemplates || []).find((x) => x.id === tplId);
-          if (tpl) {
-            content.target = tpl.text;
-            targetInputEl.value = tpl.text;
-            saveState();
-          }
-          e.target.value = "";
-        });
-        if (editTargetBtnEl) {
-          editTargetBtnEl.addEventListener("click", () => {
-            openSimpleTextTemplateEditor("target", content.target, { source: "editor", contentId: content.id });
-          });
-        }
+          const isTarget = kind === "target";
+          const getList = () => (isTarget ? (state.targetTemplates || []) : (state.goalTemplates || []));
+          const isNewFn = (val) => (isTarget ? isTargetTextNew(val) : isGoalTextNew(val));
 
-        goalInputEl.addEventListener("input", (e) => {
-          content.goal = e.target.value;
-          saveState();
-        });
-        goalTplSelectEl.addEventListener("change", (e) => {
-          const tplId = e.target.value;
-          if (!tplId) return;
-          const tpl = (state.goalTemplates || []).find((x) => x.id === tplId);
-          if (tpl) {
-            content.goal = tpl.text;
-            goalInputEl.value = tpl.text;
-            saveState();
-          }
-          e.target.value = "";
-        });
-        if (editGoalBtnEl) {
-          editGoalBtnEl.addEventListener("click", () => {
-            openSimpleTextTemplateEditor("goal", content.goal, { source: "editor", contentId: content.id });
+          const updateSaveBtnState = () => {
+            if (saveBtnEl) {
+              saveBtnEl.classList.toggle("is-new", isNewFn(inputEl.value));
+            }
+          };
+
+          const renderOptions = () => {
+            const list = getList();
+            const curVal = String(inputEl.value || "").trim();
+            if (!list.length) {
+              dropdownEl.innerHTML = `<div class="combo-empty">テンプレがありません（入力後「★ テンプレ保存」で登録できます）</div>`;
+              return;
+            }
+            dropdownEl.innerHTML = list.map((tpl) => {
+              const selected = String(tpl.text || "").trim() === curVal;
+              return `<button type="button" class="combo-option ${selected ? "is-selected" : ""}" role="option" data-combo-tpl-id="${escapeHtml(tpl.id)}">${escapeHtml(tpl.text)}</button>`;
+            }).join("");
+          };
+
+          const openDropdown = () => {
+            document.querySelectorAll(".combo-field.open").forEach((el) => {
+              if (el !== fieldEl) el.classList.remove("open");
+            });
+            renderOptions();
+            fieldEl.classList.add("open");
+          };
+          const closeDropdown = () => fieldEl.classList.remove("open");
+
+          toggleEl.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (fieldEl.classList.contains("open")) closeDropdown();
+            else openDropdown();
           });
-        }
+
+          inputEl.addEventListener("focus", () => {
+            if (!String(inputEl.value || "").trim() && getList().length) {
+              openDropdown();
+            }
+          });
+
+          inputEl.addEventListener("input", (e) => {
+            content[kind] = e.target.value;
+            saveState();
+            updateSaveBtnState();
+            closeDropdown();
+          });
+
+          dropdownEl.addEventListener("click", (e) => {
+            const opt = e.target.closest("[data-combo-tpl-id]");
+            if (!opt) return;
+            const tplId = opt.getAttribute("data-combo-tpl-id");
+            const tpl = getList().find((x) => x.id === tplId);
+            if (tpl) {
+              content[kind] = tpl.text;
+              inputEl.value = tpl.text;
+              saveState();
+              updateSaveBtnState();
+            }
+            closeDropdown();
+          });
+
+          if (saveBtnEl) {
+            saveBtnEl.addEventListener("click", () => {
+              const res = saveSimpleTextTemplate(kind, inputEl.value);
+              if (res && res.saved) {
+                updateSaveBtnState();
+                if (fieldEl.classList.contains("open")) renderOptions();
+              }
+            });
+          }
+        };
+
+        wireMetaCombobox({
+          kind: "target",
+          fieldId: "targetComboField",
+          inputId: "contentTargetInput",
+          toggleId: "btnToggleTargetCombo",
+          dropdownId: "targetComboDropdown",
+          saveBtnId: "btnSaveTargetTpl"
+        });
+        wireMetaCombobox({
+          kind: "goal",
+          fieldId: "goalComboField",
+          inputId: "contentGoalInput",
+          toggleId: "btnToggleGoalCombo",
+          dropdownId: "goalComboDropdown",
+          saveBtnId: "btnSaveGoalTpl"
+        });
 
         document.getElementById("contentPunchlineInput").addEventListener("input", (e) => {
           content.punchline = e.target.value;
@@ -10734,8 +10885,19 @@
         renderTeleprompter();
       });
 
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".combo-field")) {
+          document.querySelectorAll(".combo-field.open").forEach((el) => el.classList.remove("open"));
+        }
+      });
+
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
+          const openCombos = document.querySelectorAll(".combo-field.open");
+          if (openCombos.length) {
+            openCombos.forEach((el) => el.classList.remove("open"));
+            return;
+          }
           const drawer = document.getElementById("rightDrawer");
           if (drawer && drawer.classList.contains("open")) {
             closeRightDrawer();
