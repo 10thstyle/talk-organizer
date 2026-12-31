@@ -2884,9 +2884,9 @@
       </button>
       <button type="button" class="right-drawer-item" id="btnTopEntertainment">
         <span class="right-drawer-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.2 6.8c.5-1.8 1.8-3 3.3-3.3"/><path d="M13 8.5c1.5-2 4.3-2 5.5-.3 1.1 4.6-3 11.3-14 11.8 3.7-2.5 6-8 8.5-11.5z"/><path d="M12.8 9.2c1.8 1 3.7 1.2 5.6.3"/></svg>
         </span>
-        <span>エンタメ</span>
+        <span>スパイス</span>
       </button>
       <button type="button" class="right-drawer-item" id="btnOpenManage">
         <span class="right-drawer-icon" aria-hidden="true">
@@ -2975,7 +2975,7 @@
         <button class="tab-btn" data-tab="scriptRule">スクリプト</button>
         <button class="tab-btn" data-tab="tone">トーン</button>
         <button class="tab-btn" data-tab="archiveTag">アーカイブ</button>
-        <button class="tab-btn" data-tab="entertainmentTag">エンタメ</button>
+        <button class="tab-btn" data-tab="entertainmentTag">スパイス</button>
       </div>
       <div class="modal-body" id="manageModalBody"></div>
     </div>
@@ -3000,8 +3000,8 @@
         <button class="tab-btn" data-trash-tab="toneTemplates">トーン</button>
         <button class="tab-btn" data-trash-tab="archiveTagTemplates">アーカイブタグ</button>
         <button class="tab-btn" data-trash-tab="episodes">アーカイブ</button>
-        <button class="tab-btn" data-trash-tab="entertainmentTagTemplates">エンタメタグ</button>
-        <button class="tab-btn" data-trash-tab="entertainments">エンタメ</button>
+        <button class="tab-btn" data-trash-tab="entertainmentTagTemplates">スパイスタグ</button>
+        <button class="tab-btn" data-trash-tab="entertainments">スパイス</button>
       </div>
       <div class="modal-body" id="trashModalBody"></div>
     </div>
@@ -5463,7 +5463,7 @@
         if (activeView === "entertainment") {
           const entCnt = (state.entertainments || []).filter((x) => (x.title || "").trim() || (x.detail || "").trim()).length;
           pills.innerHTML = `
-            <span class="pill pill-tpl"><strong>エンタメ</strong></span>
+            <span class="pill pill-tpl"><strong>スパイス</strong></span>
             <span class="pill">ストック <strong>${entCnt}</strong></span>
           `;
           return;
@@ -6014,26 +6014,26 @@
           <div class="content-header-card">
             <div class="profile-page-head">
               <div class="profile-page-title">
-                <span>エンタメ</span>
+                <span>スパイス</span>
                 <span class="tpl-tag amber">${items.length}件</span>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm" id="btnBackPage">戻る</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btnAddEntertainment">＋ ネタを追加</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnAddEntertainment">＋ スパイスを追加</button>
               </div>
             </div>
             <p class="profile-page-desc">
-              たとえ話・決めフレーズ・ツッコミ・小ネタ・視聴者への問いかけなど、台本を面白くするエンタメ要素をストックできます。スクリプト作成時に使いたいネタを指定でき、未指定のときはAIが動画に合うネタを自動で選んで織り込みます。
+              たとえ話・決めフレーズ・ツッコミ・小ネタ・視聴者への問いかけなど、台本を面白くするスパイスをストックできます。スクリプト作成時に使いたいスパイスを指定でき、未指定のときはAIが動画に合うものを自動で選んで織り込みます。
             </p>
             <div class="timeline-head-actions" style="margin-top:8px;">
-              <button type="button" class="btn btn-xs btn-blue" id="btnOpenEntTagManage" title="エンタメのタグテンプレを編集">⚙ タグテンプレ編集</button>
-              <button type="button" class="btn btn-xs" id="btnOpenEntTrash" title="削除したエンタメを復元">ゴミ箱</button>
+              <button type="button" class="btn btn-xs btn-blue" id="btnOpenEntTagManage" title="スパイスのタグテンプレを編集">⚙ タグテンプレ編集</button>
+              <button type="button" class="btn btn-xs" id="btnOpenEntTrash" title="削除したスパイスを復元">ゴミ箱</button>
             </div>
           </div>
 
           <section class="block-card">
             <div class="block-body">
-              <div class="filter-bar" style="margin-bottom:0;" aria-label="エンタメのタグフィルター（複数選択可）">
+              <div class="filter-bar" style="margin-bottom:0;" aria-label="スパイスのタグフィルター（複数選択可）">
                 ${filterTags.map((tag) => {
                   const cnt = countForTag(tag);
                   const isActive = tag === "すべて" ? entertainmentFilterTags.length === 0 : entertainmentFilterTags.includes(tag);
@@ -6041,10 +6041,10 @@
                   return `<button type="button" class="filter-chip ${isActive ? "active" : ""}" data-ent-filter="${escapeHtml(tag)}">${prefix}${escapeHtml(tag)}${cnt > 0 || tag === "すべて" ? ` (${cnt})` : ""}</button>`;
                 }).join("")}
               </div>
-              <input type="text" id="entSearchInput" class="input" value="${escapeHtml(entertainmentSearchQuery)}" placeholder="エンタメをキーワード検索（例：たとえ話、決めフレーズ、自虐）" />
+              <input type="text" id="entSearchInput" class="input" value="${escapeHtml(entertainmentSearchQuery)}" placeholder="スパイスをキーワード検索（例：たとえ話、決めフレーズ、自虐）" />
               ${cardsHtml
                 ? `<div class="ent-list">${cardsHtml}</div>`
-                : `<div class="empty-state" style="padding:24px 12px;">${items.length ? "選択中のタグ・キーワードに一致するエンタメ要素がありません。" : "まだエンタメ要素が登録されていません。「＋ ネタを追加」からたとえ話や決めフレーズをストックしてみましょう。"}</div>`}
+                : `<div class="empty-state" style="padding:24px 12px;">${items.length ? "選択中のタグ・キーワードに一致するスパイスがありません。" : "まだスパイスが登録されていません。「＋ スパイスを追加」からたとえ話や決めフレーズをストックしてみましょう。"}</div>`}
             </div>
           </section>
         `;
@@ -7147,8 +7147,8 @@
             const list = state.entertainments || [];
             const idx = list.findIndex((x) => x.id === entId);
             if (idx >= 0) {
-              const titleLabel = list[idx].title || "無題のエンタメ";
-              if (!window.confirm(`エンタメ「${titleLabel}」を削除（ゴミ箱へ移動）しますか？`)) return;
+              const titleLabel = list[idx].title || "無題のスパイス";
+              if (!window.confirm(`スパイス「${titleLabel}」を削除（ゴミ箱へ移動）しますか？`)) return;
               const [removed] = list.splice(idx, 1);
               removed.deletedAt = new Date().toISOString();
               if (!state.trash) state.trash = createDefaultTrash();
@@ -7162,7 +7162,7 @@
               });
               saveState();
               renderAll();
-              showToast(`「${removed.title || "無題のエンタメ"}」をゴミ箱に移動しました`);
+              showToast(`「${removed.title || "無題のスパイス"}」をゴミ箱に移動しました`);
             }
             return;
           }
@@ -9348,7 +9348,7 @@
           const list = state.entertainmentTagTemplates || [];
           body.innerHTML = `
             <div class="tpl-form ${isEditing ? "is-editing" : ""}">
-              <div style="font-size:13px; font-weight:700;">${isEditing ? `エンタメタグを編集：${escapeHtml(getSimpleTextTplDisplay(manageEntertainmentTagDraft))}` : "新しいエンタメタグを追加"}</div>
+              <div style="font-size:13px; font-weight:700;">${isEditing ? `スパイスタグを編集：${escapeHtml(getSimpleTextTplDisplay(manageEntertainmentTagDraft))}` : "新しいスパイスタグを追加"}</div>
               <input id="mEntertainmentTagText" class="input" value="${escapeHtml(manageEntertainmentTagDraft.text)}" placeholder="タグ名（例：たとえ話、決めフレーズ、ツッコミ・自虐）" />
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm btn-primary" id="btnSaveEntTagTplManage">${isEditing ? "上書き保存" : "＋ 新規保存"}</button>
@@ -9364,7 +9364,7 @@
                     <button type="button" class="btn btn-xs btn-danger" data-del-etag-tpl="${escapeHtml(tpl.id)}">削除</button>
                   </div>
                 </div>
-              `).join("") : `<div class="empty-state">エンタメタグのテンプレがまだありません。上のフォームから追加してください。</div>`}
+              `).join("") : `<div class="empty-state">スパイスタグのテンプレがまだありません。上のフォームから追加してください。</div>`}
             </div>
           `;
         }
@@ -9986,7 +9986,7 @@
             (x) => String(x.text || "").trim() === text && x.id !== editingEntertainmentTagTplId
           );
           if (duplicate) {
-            if (!window.confirm(`同じ名前のエンタメタグ「${text}」がすでにあります。上書きしますか？`)) {
+            if (!window.confirm(`同じ名前のスパイスタグ「${text}」がすでにあります。上書きしますか？`)) {
               return;
             }
             if (editingEntertainmentTagTplId && editingEntertainmentTagTplId !== duplicate.id) {
@@ -9995,17 +9995,17 @@
               state.entertainmentTagTemplates = state.entertainmentTagTemplates.filter((x) => x.id !== editingEntertainmentTagTplId);
             }
             duplicate.text = text;
-            showToast(`エンタメタグ「${text}」を上書き保存しました`);
+            showToast(`スパイスタグ「${text}」を上書き保存しました`);
           } else if (editingEntertainmentTagTplId) {
             const target = state.entertainmentTagTemplates.find((x) => x.id === editingEntertainmentTagTplId);
             if (target) {
               oldText = String(target.text || "").trim();
               target.text = text;
             }
-            showToast(`エンタメタグ「${text}」を上書き保存しました`);
+            showToast(`スパイスタグ「${text}」を上書き保存しました`);
           } else {
             state.entertainmentTagTemplates.push({ id: uid(), text });
-            showToast(`エンタメタグ「${text}」を新規保存しました`);
+            showToast(`スパイスタグ「${text}」を新規保存しました`);
           }
           if (oldText && oldText !== text && Array.isArray(state.entertainments)) {
             state.entertainments.forEach((item) => {
@@ -10321,7 +10321,7 @@
           const id = delEntTag.getAttribute("data-del-etag-tpl");
           const idx = (state.entertainmentTagTemplates || []).findIndex((x) => x.id === id);
           if (idx >= 0) {
-            if (!window.confirm(`エンタメタグ「${state.entertainmentTagTemplates[idx].text || "タグ"}」を削除（ゴミ箱へ移動）しますか？`)) return;
+            if (!window.confirm(`スパイスタグ「${state.entertainmentTagTemplates[idx].text || "タグ"}」を削除（ゴミ箱へ移動）しますか？`)) return;
             const [removed] = state.entertainmentTagTemplates.splice(idx, 1);
             removed.deletedAt = new Date().toISOString();
             if (!state.trash) state.trash = createDefaultTrash();
@@ -10331,7 +10331,7 @@
             saveState();
             renderManageModal();
             if (activeView === "entertainment") renderEntertainmentPage();
-            showToast(`「${removed.text || "エンタメタグ"}」をゴミ箱に移動しました`);
+            showToast(`「${removed.text || "スパイスタグ"}」をゴミ箱に移動しました`);
           }
         }
       });
@@ -10354,8 +10354,8 @@
           toneTemplates: `トーン (${(tr.toneTemplates || []).length})`,
           archiveTagTemplates: `アーカイブタグ (${(tr.archiveTagTemplates || []).length})`,
           episodes: `アーカイブ (${(tr.episodes || []).length})`,
-          entertainmentTagTemplates: `エンタメタグ (${(tr.entertainmentTagTemplates || []).length})`,
-          entertainments: `エンタメ (${(tr.entertainments || []).length})`
+          entertainmentTagTemplates: `スパイスタグ (${(tr.entertainmentTagTemplates || []).length})`,
+          entertainments: `スパイス (${(tr.entertainments || []).length})`
         };
         document.querySelectorAll("#trashTabs .tab-btn").forEach((btn) => {
           const tKey = btn.getAttribute("data-trash-tab");
@@ -10410,7 +10410,7 @@
             subHtml = escapeHtml(item.detail || "");
           } else if (trashActiveTab === "entertainments") {
             const entTag = (item.tag || "").trim();
-            titleHtml = `${entTag ? `<span class="tpl-tag">${escapeHtml(entTag)}</span> ` : ""}${escapeHtml(item.title || "無題のエンタメ")}`;
+            titleHtml = `${entTag ? `<span class="tpl-tag">${escapeHtml(entTag)}</span> ` : ""}${escapeHtml(item.title || "無題のスパイス")}`;
             subHtml = escapeHtml(item.detail || "");
           } else {
             titleHtml = escapeHtml(item.text || item.label || "無題のテンプレ");
@@ -10567,7 +10567,7 @@
             const [normTag] = normalizeSimpleTextTemplates([item]);
             if (normTag) {
               state.entertainmentTagTemplates.push(normTag);
-              showToast(`エンタメタグ「${normTag.text || "無題"}」を復元しました`);
+              showToast(`スパイスタグ「${normTag.text || "無題"}」を復元しました`);
             }
           } else if (trashActiveTab === "entertainments") {
             if (!Array.isArray(state.entertainments)) state.entertainments = [];
@@ -10577,7 +10577,7 @@
               title: String(item.title || ""),
               detail: String(item.detail || "")
             });
-            showToast(`エンタメ「${item.title || "無題のエンタメ"}」を復元しました`);
+            showToast(`スパイス「${item.title || "無題のスパイス"}」を復元しました`);
           }
           saveState();
           renderTrashModal();
@@ -11317,11 +11317,11 @@
         let entBlock = "";
         const entRules = [];
         if (pickedEnts.length) {
-          entBlock = `\n【この動画に必ず織り込むエンタメ要素（指定あり・厳守）】\n${pickedEnts.map(formatEntLine).join("\n")}\n`;
-          entRules.push("- 上記の【この動画に必ず織り込むエンタメ要素】は、話の流れに合う自然なタイミングで必ず台本に組み込んでください");
+          entBlock = `\n【この動画に必ず織り込むスパイス（指定あり・厳守）】\n${pickedEnts.map(formatEntLine).join("\n")}\n`;
+          entRules.push("- 上記の【この動画に必ず織り込むスパイス】は、話の流れに合う自然なタイミングで必ず台本に組み込んでください");
         } else if (validEnts.length) {
-          entBlock = `\n【参考に使えるエンタメ要素ストック（AIおまかせ：この動画に合うものを自然に1〜2個取り入れてください。合わない場合は無理に使わなくてOK）】\n${validEnts.map(formatEntLine).join("\n")}\n`;
-          entRules.push("- 【参考に使えるエンタメ要素ストック】の中から、この動画のテーマに合うものがあれば1〜2個ほど自然な言い回しで織り込んでください（無理にこじつける必要はありません）");
+          entBlock = `\n【参考に使えるスパイスストック（AIおまかせ：この動画に合うものを自然に1〜2個取り入れてください。合わない場合は無理に使わなくてOK）】\n${validEnts.map(formatEntLine).join("\n")}\n`;
+          entRules.push("- 【参考に使えるスパイスストック】の中から、この動画のテーマに合うものがあれば1〜2個ほど自然な言い回しで織り込んでください（無理にこじつける必要はありません）");
         }
         const commonRulesBlock = commonRules.length
           ? `\n【台本作成の共通ルール（最優先で厳守）】\n${commonRules.map((r) => `- ${r}`).join("\n")}\n`
@@ -11529,16 +11529,16 @@
 
               <div class="profile-bullet-card" style="padding:10px 12px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                  <label class="field-label" id="scriptEntCountLabel" style="margin:0;">エンタメ要素（${selectedEntCount > 0 ? `選択中 ${selectedEntCount}件` : (validEnts.length ? "未選択・AIおまかせ" : "未登録")}）</label>
+                  <label class="field-label" id="scriptEntCountLabel" style="margin:0;">スパイス（${selectedEntCount > 0 ? `選択中 ${selectedEntCount}件` : (validEnts.length ? "未選択・AIおまかせ" : "未登録")}）</label>
                   <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button type="button" class="btn btn-xs" id="btnClearScriptEntSelection" style="${selectedEntCount > 0 ? "" : "display:none;"}">選択クリア</button>
-                    <button type="button" class="btn btn-xs btn-blue" id="btnOpenEntPageFromScript">エンタメを開く</button>
+                    <button type="button" class="btn btn-xs btn-blue" id="btnOpenEntPageFromScript">スパイスを開く</button>
                   </div>
                 </div>
-                <div class="script-rule-hint">使いたいネタにチェックを入れると台本に必ず織り込みます。未選択の場合はストックからAIがおまかせで1〜2個選びます。</div>
+                <div class="script-rule-hint">使いたいスパイスにチェックを入れると台本に必ず織り込みます。未選択の場合はストックからAIがおまかせで1〜2個選びます。</div>
                 ${validEnts.length
                   ? `<div class="ent-picker-list" id="scriptEntPickerList">${entPickerRowsHtml}</div>`
-                  : `<div style="font-size:12px; color:var(--text-muted); padding:4px 2px;">まだエンタメ要素が登録されていません。「エンタメを開く」からたとえ話や決めフレーズを追加できます。</div>`}
+                  : `<div style="font-size:12px; color:var(--text-muted); padding:4px 2px;">まだスパイスが登録されていません。「スパイスを開く」からたとえ話や決めフレーズを追加できます。</div>`}
               </div>
 
               <details class="wiz-prompt-details" id="scriptGeminiSettingsDetails" ${savedKey ? "" : "open"}>
@@ -11786,7 +11786,7 @@
           const cnt = content.selectedEntertainmentIds.length;
           const lbl = document.getElementById("scriptEntCountLabel");
           if (lbl) {
-            lbl.textContent = `エンタメ要素（${cnt > 0 ? `選択中 ${cnt}件` : (validEnts.length ? "未選択・AIおまかせ" : "未登録")}）`;
+            lbl.textContent = `スパイス（${cnt > 0 ? `選択中 ${cnt}件` : (validEnts.length ? "未選択・AIおまかせ" : "未登録")}）`;
           }
           const clrBtn = document.getElementById("btnClearScriptEntSelection");
           if (clrBtn) clrBtn.style.display = cnt > 0 ? "" : "none";
