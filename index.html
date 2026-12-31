@@ -616,6 +616,50 @@
       gap: 10px;
     }
 
+    .diary-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .diary-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .diary-date-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .diary-field-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .diary-field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .diary-ai-textarea {
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.04);
+    }
+
+    .diary-ai-textarea:focus {
+      border-color: var(--blue);
+    }
+
     .ent-picker-list {
       display: flex;
       flex-direction: column;
@@ -2908,6 +2952,12 @@
         </span>
         <span>スパイス</span>
       </button>
+      <button type="button" class="right-drawer-item" id="btnTopDiary">
+        <span class="right-drawer-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7"/><path d="M9 11h5"/></svg>
+        </span>
+        <span>ダイアリー</span>
+      </button>
       <button type="button" class="right-drawer-item" id="btnOpenManage">
         <span class="right-drawer-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -3022,6 +3072,7 @@
         <button class="tab-btn" data-trash-tab="episodes">アーカイブ</button>
         <button class="tab-btn" data-trash-tab="entertainmentTagTemplates">スパイスタグ</button>
         <button class="tab-btn" data-trash-tab="entertainments">スパイス</button>
+        <button class="tab-btn" data-trash-tab="diaries">ダイアリー</button>
       </div>
       <div class="modal-body" id="trashModalBody"></div>
     </div>
@@ -4343,6 +4394,8 @@
       let profileSearchQuery = "";
       let entertainmentFilterTags = []; // empty = すべて, non-empty = OR multi-select
       let entertainmentSearchQuery = "";
+      let diaryFilterMode = "all"; // "all" | "ai"
+      let diarySearchQuery = "";
 
       function toBulletArray(val) {
         if (Array.isArray(val)) {
@@ -5131,6 +5184,31 @@
           .filter(Boolean);
       }
 
+      function getTodayIsoDate() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        const d = String(now.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function normalizeDiaries(arr) {
+        if (!Array.isArray(arr)) return [];
+        return arr
+          .map((item) => {
+            if (!item || typeof item !== "object") return null;
+            const rawDate = String(item.date || "").trim();
+            const date = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : normalizeEpisodeDate(rawDate);
+            return {
+              id: item.id || uid(),
+              date: date || getTodayIsoDate(),
+              body: String(item.body || ""),
+              aiMemo: String(item.aiMemo || "")
+            };
+          })
+          .filter(Boolean);
+      }
+
       function createDefaultTrash() {
         return {
           contents: [],
@@ -5145,7 +5223,8 @@
           archiveTagTemplates: [],
           episodes: [],
           entertainmentTagTemplates: [],
-          entertainments: []
+          entertainments: [],
+          diaries: []
         };
       }
 
@@ -5165,7 +5244,8 @@
           archiveTagTemplates: Array.isArray(raw.archiveTagTemplates) ? raw.archiveTagTemplates : [],
           episodes: Array.isArray(raw.episodes) ? raw.episodes : [],
           entertainmentTagTemplates: Array.isArray(raw.entertainmentTagTemplates) ? raw.entertainmentTagTemplates : [],
-          entertainments: Array.isArray(raw.entertainments) ? raw.entertainments : []
+          entertainments: Array.isArray(raw.entertainments) ? raw.entertainments : [],
+          diaries: Array.isArray(raw.diaries) ? raw.diaries : []
         };
       }
 
@@ -5183,7 +5263,8 @@
           (tr.archiveTagTemplates || []).length +
           (tr.episodes || []).length +
           (tr.entertainmentTagTemplates || []).length +
-          (tr.entertainments || []).length;
+          (tr.entertainments || []).length +
+          (tr.diaries || []).length;
       }
 
       function normalizeTalkDrafts(arr) {
@@ -5330,6 +5411,7 @@
                   : clone(DEFAULT_ENTERTAINMENT_TAG_TEMPLATES)
               );
               const entertainments = normalizeEntertainments(parsed.entertainments);
+              const diaries = normalizeDiaries(parsed.diaries);
               const seeded = applySeedProfileEpisodesIfNeeded(profile);
               const loaded = {
                 contents,
@@ -5337,6 +5419,7 @@
                 activeContentId: parsed.activeContentId || (contents[0] ? contents[0].id : null),
                 profile,
                 entertainments,
+                diaries,
                 trash,
                 contentTemplates,
                 blockTemplates,
@@ -5374,6 +5457,7 @@
           activeContentId: sample.id,
           profile,
           entertainments: [],
+          diaries: [],
           trash: createDefaultTrash(),
           contentTemplates: normalizeContentTemplates(rawDefaultContents, defaultBlocks),
           blockTemplates: defaultBlocks,
@@ -5448,6 +5532,7 @@
         const topProfileBtn = document.getElementById("btnTopProfile");
         const topArchiveBtn = document.getElementById("btnTopArchive");
         const topEntBtn = document.getElementById("btnTopEntertainment");
+        const topDiaryBtn = document.getElementById("btnTopDiary");
         if (topHomeBtn) {
           topHomeBtn.classList.toggle("nav-active", activeView === "list");
         }
@@ -5459,6 +5544,9 @@
         }
         if (topEntBtn) {
           topEntBtn.classList.toggle("nav-active", activeView === "entertainment");
+        }
+        if (topDiaryBtn) {
+          topDiaryBtn.classList.toggle("nav-active", activeView === "diary");
         }
       }
 
@@ -5485,6 +5573,16 @@
           pills.innerHTML = `
             <span class="pill pill-tpl"><strong>スパイス</strong></span>
             <span class="pill">ストック <strong>${entCnt}</strong></span>
+          `;
+          return;
+        }
+        if (activeView === "diary") {
+          const allDiaries = state.diaries || [];
+          const aiMemoCnt = allDiaries.filter((x) => (x.aiMemo || "").trim() !== "").length;
+          pills.innerHTML = `
+            <span class="pill pill-tpl"><strong>ダイアリー</strong></span>
+            <span class="pill">記録 <strong>${allDiaries.length}</strong></span>
+            <span class="pill">AI参考 <strong>${aiMemoCnt}</strong></span>
           `;
           return;
         }
@@ -6110,6 +6208,138 @@
         requestAnimationFrame(() => autoResizeAllTextareas(editor));
       }
 
+      function renderDiaryPage() {
+        const editor = document.getElementById("editor");
+        const list = Array.isArray(state.diaries) ? state.diaries : (state.diaries = []);
+        const aiCount = list.filter((d) => String(d.aiMemo || "").trim() !== "").length;
+        const q = (diarySearchQuery || "").trim().toLowerCase();
+
+        const filtered = list.filter((item) => {
+          const hasAi = String(item.aiMemo || "").trim() !== "";
+          if (diaryFilterMode === "ai" && !hasAi) return false;
+          if (!q) return true;
+          const dateLabel = formatEpisodeDateLabel(item.date);
+          return (
+            String(item.date || "").toLowerCase().includes(q) ||
+            dateLabel.toLowerCase().includes(q) ||
+            String(item.body || "").toLowerCase().includes(q) ||
+            String(item.aiMemo || "").toLowerCase().includes(q)
+          );
+        });
+
+        const cardsHtml = filtered.map((item) => {
+          const isoDateVal = /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "").trim()) ? String(item.date).trim() : "";
+          const hasAi = String(item.aiMemo || "").trim() !== "";
+          return `
+            <div class="episode-card diary-card" data-diary-card="${escapeHtml(item.id)}">
+              <div class="diary-card-header">
+                <div class="diary-date-wrap">
+                  <input type="date" class="episode-when-input" value="${escapeHtml(isoDateVal)}" aria-label="日付" data-diary-field="date" data-diary-id="${escapeHtml(item.id)}" />
+                  ${hasAi ? `<span class="tpl-tag" data-diary-ai-badge="${escapeHtml(item.id)}">AI参考あり</span>` : `<span class="tpl-tag" data-diary-ai-badge="${escapeHtml(item.id)}" style="display:none;">AI参考あり</span>`}
+                </div>
+                <div class="talk-controls">
+                  <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="diary" data-diary-id="${escapeHtml(item.id)}">⋮⋮</button>
+                  <button type="button" class="btn-icon btn-danger" title="削除" data-del-diary="${escapeHtml(item.id)}">✕</button>
+                </div>
+              </div>
+              <div class="diary-field-block">
+                <label class="field-label" style="margin:0;">日記</label>
+                <textarea class="textarea episode-detail-textarea" rows="3" placeholder="今日あったこと、感じたこと、気づきなどを自由に書く..." data-diary-field="body" data-diary-id="${escapeHtml(item.id)}">${escapeHtml(item.body)}</textarea>
+              </div>
+              <div class="diary-field-block">
+                <div class="diary-field-head">
+                  <label class="field-label" style="margin:0; color:var(--blue);">AI台本作成の参考に含めたい文章</label>
+                </div>
+                <textarea class="textarea episode-detail-textarea diary-ai-textarea" rows="2" placeholder="この日記の中から台本づくりに活かしたい実体験・本音・気づきを書く（この欄の内容だけがAI台本作成の参考に含まれます）" data-diary-field="aiMemo" data-diary-id="${escapeHtml(item.id)}">${escapeHtml(item.aiMemo)}</textarea>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        editor.innerHTML = `
+          <div class="content-header-card">
+            <div class="profile-page-head">
+              <div class="profile-page-title">
+                <span>ダイアリー</span>
+                <span class="tpl-tag amber">${list.length}件</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="btnBackPage">戻る</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnAddDiary">＋ 日記を書く</button>
+              </div>
+            </div>
+            <p class="profile-page-desc">
+              日々の出来事や気づきを日付ごとに記録できます。「AI台本作成の参考に含めたい文章」に書いた内容だけが、スクリプト作成時にAIの参考情報として自動で組み込まれます。
+            </p>
+            <div class="timeline-head-actions" style="margin-top:8px;">
+              <button type="button" class="btn btn-xs" id="btnSortDiaryDesc" title="日付の新しい順に並べ替え">↓ 新しい順</button>
+              <button type="button" class="btn btn-xs" id="btnSortDiaryAsc" title="日付の古い順に並べ替え">↑ 古い順</button>
+              <button type="button" class="btn btn-xs" id="btnOpenDiaryTrash" title="削除したダイアリーを復元">ゴミ箱</button>
+            </div>
+          </div>
+
+          <section class="block-card">
+            <div class="block-body">
+              <div class="filter-bar" style="margin-bottom:0;" aria-label="ダイアリーフィルター">
+                <button type="button" class="filter-chip ${diaryFilterMode === "all" ? "active" : ""}" data-diary-filter="all">すべて (${list.length})</button>
+                <button type="button" class="filter-chip ${diaryFilterMode === "ai" ? "active" : ""}" data-diary-filter="ai">AI参考あり (${aiCount})</button>
+              </div>
+              <input type="text" id="diarySearchInput" class="input" value="${escapeHtml(diarySearchQuery)}" placeholder="ダイアリーをキーワード・日付で検索" />
+              ${cardsHtml
+                ? `<div class="diary-list">${cardsHtml}</div>`
+                : `<div class="empty-state" style="padding:24px 12px;">${list.length ? "条件に一致するダイアリーがありません。" : "まだダイアリーがありません。「＋ 日記を書く」から今日の日記を書いてみましょう。"}</div>`}
+            </div>
+          </section>
+        `;
+
+        document.getElementById("btnBackPage").addEventListener("click", navigateBack);
+        const sortDiaries = (dir) => {
+          if (list.length < 2) return;
+          list.sort((a, b) => {
+            const ka = parseWhenSortKey(a.date);
+            const kb = parseWhenSortKey(b.date);
+            if (ka === null && kb === null) return 0;
+            if (ka === null) return 1;
+            if (kb === null) return -1;
+            return dir === "asc" ? ka - kb : kb - ka;
+          });
+          saveState();
+          renderDiaryPage();
+          showToast(dir === "asc" ? "日付の古い順に並べ替えました" : "日付の新しい順に並べ替えました");
+        };
+        document.getElementById("btnSortDiaryDesc").addEventListener("click", () => sortDiaries("desc"));
+        document.getElementById("btnSortDiaryAsc").addEventListener("click", () => sortDiaries("asc"));
+        document.getElementById("btnOpenDiaryTrash").addEventListener("click", () => {
+          openTrashModal("diaries");
+        });
+        document.getElementById("btnAddDiary").addEventListener("click", () => {
+          const newEntry = {
+            id: uid(),
+            date: getTodayIsoDate(),
+            body: "",
+            aiMemo: ""
+          };
+          list.unshift(newEntry);
+          diaryFilterMode = "all";
+          diarySearchQuery = "";
+          saveState();
+          renderAll();
+          const bodyEl = editor.querySelector(`[data-diary-field="body"][data-diary-id="${newEntry.id}"]`);
+          if (bodyEl) bodyEl.focus();
+        });
+        const searchEl = document.getElementById("diarySearchInput");
+        searchEl.addEventListener("input", (e) => {
+          diarySearchQuery = e.target.value;
+          renderDiaryPage();
+          const nextSearch = document.getElementById("diarySearchInput");
+          if (nextSearch) {
+            nextSearch.focus();
+            nextSearch.setSelectionRange(nextSearch.value.length, nextSearch.value.length);
+          }
+        });
+        requestAnimationFrame(() => autoResizeAllTextareas(editor));
+      }
+
       /* =====================================================================
          Rendering: Main Editor
       ===================================================================== */
@@ -6124,6 +6354,10 @@
         }
         if (activeView === "entertainment") {
           renderEntertainmentPage();
+          return;
+        }
+        if (activeView === "diary") {
+          renderDiaryPage();
           return;
         }
         if (activeView === "list") {
@@ -6740,6 +6974,7 @@
           }
           return;
         }
+        if (activeView === "diary") return;
         const content = getActiveContent();
         if (!content) return;
 
@@ -6826,6 +7061,28 @@
               if (entField === "tag") {
                 const combo = e.target.closest(".combo-field");
                 if (combo) combo.classList.remove("open");
+              }
+            }
+          }
+          return;
+        }
+        if (activeView === "diary") {
+          const diaryField = e.target.getAttribute("data-diary-field");
+          if (diaryField) {
+            const diaryId = e.target.getAttribute("data-diary-id");
+            const item = (state.diaries || []).find((x) => x.id === diaryId);
+            if (item) {
+              item[diaryField] = e.target.value;
+              saveState();
+              renderSummary();
+              if (diaryField === "aiMemo") {
+                const badge = editorEl.querySelector(`[data-diary-ai-badge="${diaryId}"]`);
+                if (badge) badge.style.display = String(item.aiMemo || "").trim() ? "" : "none";
+                const aiBtn = editorEl.querySelector('[data-diary-filter="ai"]');
+                if (aiBtn) {
+                  const aiCnt = (state.diaries || []).filter((d) => String(d.aiMemo || "").trim() !== "").length;
+                  aiBtn.textContent = `AI参考あり (${aiCnt})`;
+                }
               }
             }
           }
@@ -7183,6 +7440,34 @@
               saveState();
               renderAll();
               showToast(`「${removed.title || "無題のスパイス"}」をゴミ箱に移動しました`);
+            }
+            return;
+          }
+          return;
+        }
+        if (activeView === "diary") {
+          const filterBtn = e.target.closest("[data-diary-filter]");
+          if (filterBtn) {
+            diaryFilterMode = filterBtn.getAttribute("data-diary-filter") || "all";
+            renderDiaryPage();
+            return;
+          }
+          const delDiaryBtn = e.target.closest("[data-del-diary]");
+          if (delDiaryBtn) {
+            const diaryId = delDiaryBtn.getAttribute("data-del-diary");
+            const list = state.diaries || [];
+            const idx = list.findIndex((x) => x.id === diaryId);
+            if (idx >= 0) {
+              const dateLabel = formatEpisodeDateLabel(list[idx].date) || "無題";
+              if (!window.confirm(`ダイアリー（${dateLabel}）を削除（ゴミ箱へ移動）しますか？`)) return;
+              const [removed] = list.splice(idx, 1);
+              removed.deletedAt = new Date().toISOString();
+              if (!state.trash) state.trash = createDefaultTrash();
+              if (!Array.isArray(state.trash.diaries)) state.trash.diaries = [];
+              state.trash.diaries.unshift(removed);
+              saveState();
+              renderAll();
+              showToast(`ダイアリー（${dateLabel}）をゴミ箱に移動しました`);
             }
             return;
           }
@@ -10391,7 +10676,8 @@
           archiveTagTemplates: `アーカイブタグ (${(tr.archiveTagTemplates || []).length})`,
           episodes: `アーカイブ (${(tr.episodes || []).length})`,
           entertainmentTagTemplates: `スパイスタグ (${(tr.entertainmentTagTemplates || []).length})`,
-          entertainments: `スパイス (${(tr.entertainments || []).length})`
+          entertainments: `スパイス (${(tr.entertainments || []).length})`,
+          diaries: `ダイアリー (${(tr.diaries || []).length})`
         };
         document.querySelectorAll("#trashTabs .tab-btn").forEach((btn) => {
           const tKey = btn.getAttribute("data-trash-tab");
@@ -10448,6 +10734,12 @@
             const entTag = (item.tag || "").trim();
             titleHtml = `${entTag ? `<span class="tpl-tag">${escapeHtml(entTag)}</span> ` : ""}${escapeHtml(item.title || "無題のスパイス")}`;
             subHtml = escapeHtml(item.detail || "");
+          } else if (trashActiveTab === "diaries") {
+            const dLabel = formatEpisodeDateLabel(item.date) || item.date || "日付未設定";
+            const hasAi = String(item.aiMemo || "").trim() !== "";
+            titleHtml = `<span class="tpl-tag amber">${escapeHtml(dLabel)}</span>${hasAi ? ` <span class="tpl-tag">AI参考あり</span>` : ""}`;
+            const preview = String(item.body || item.aiMemo || "").trim();
+            subHtml = escapeHtml(preview.length > 120 ? preview.slice(0, 120) + "…" : preview);
           } else {
             titleHtml = escapeHtml(item.text || item.label || "無題のテンプレ");
             subHtml = "";
@@ -10478,7 +10770,7 @@
           // If current tab is empty, auto-pick first non-empty tab for convenience
           const curArr = state.trash[trashActiveTab] || [];
           if (!curArr.length) {
-            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "punchlineTemplates", "targetTemplates", "goalTemplates", "scriptRuleTemplates", "toneTemplates", "archiveTagTemplates", "episodes", "entertainmentTagTemplates", "entertainments"]
+            const firstNonEmpty = ["contents", "contentTemplates", "blockTemplates", "talkTemplates", "punchlineTemplates", "targetTemplates", "goalTemplates", "scriptRuleTemplates", "toneTemplates", "archiveTagTemplates", "episodes", "entertainmentTagTemplates", "entertainments", "diaries"]
               .find((k) => (state.trash[k] || []).length > 0);
             if (firstNonEmpty) trashActiveTab = firstNonEmpty;
           }
@@ -10623,6 +10915,15 @@
               detail: String(item.detail || "")
             });
             showToast(`スパイス「${item.title || "無題のスパイス"}」を復元しました`);
+          } else if (trashActiveTab === "diaries") {
+            if (!Array.isArray(state.diaries)) state.diaries = [];
+            state.diaries.unshift({
+              id: item.id || uid(),
+              date: item.date || getTodayIsoDate(),
+              body: String(item.body || ""),
+              aiMemo: String(item.aiMemo || "")
+            });
+            showToast(`ダイアリー（${formatEpisodeDateLabel(item.date) || item.date || "日付未設定"}）を復元しました`);
           }
           saveState();
           renderTrashModal();
@@ -10702,6 +11003,11 @@
         navigateTo("entertainment");
       });
 
+      document.getElementById("btnTopDiary").addEventListener("click", () => {
+        closeRightDrawer();
+        navigateTo("diary");
+      });
+
       document.getElementById("btnOpenTrash").addEventListener("click", () => {
         closeRightDrawer();
         openTrashModal();
@@ -10717,6 +11023,7 @@
           activeContentId: state.activeContentId || null,
           profile: state.profile || createDefaultProfile(),
           entertainments: state.entertainments || [],
+          diaries: state.diaries || [],
           trash: state.trash || createDefaultTrash(),
           contentTemplates: state.contentTemplates || [],
           blockTemplates: state.blockTemplates || [],
@@ -10753,6 +11060,7 @@
           activeContentId: nextActiveId,
           profile: parsed.profile ? normalizeProfile(parsed.profile) : state.profile,
           entertainments: Array.isArray(parsed.entertainments) ? normalizeEntertainments(parsed.entertainments) : (state.entertainments || []),
+          diaries: Array.isArray(parsed.diaries) ? normalizeDiaries(parsed.diaries) : (state.diaries || []),
           trash: parsed.trash ? normalizeTrash(parsed.trash) : state.trash,
           contentTemplates,
           blockTemplates,
@@ -11348,6 +11656,18 @@
         const profileBlock = profileText
           ? `\n【話し手のプロフィール・アーカイブ（矛盾防止・実体験の前提）】\n${profileText}\n`
           : "";
+        const diaryAiItems = (state && Array.isArray(state.diaries) ? state.diaries : [])
+          .filter((d) => d && String(d.aiMemo || "").trim() !== "");
+        const diaryBlock = diaryAiItems.length
+          ? `\n【ダイアリーからの参考メモ（最近のリアルな気づき・実体験）】\n${diaryAiItems.map((d) => {
+              const dateLabel = formatEpisodeDateLabel(d.date) || String(d.date || "").trim();
+              const prefix = dateLabel ? `[${dateLabel}] ` : "";
+              return `- ${prefix}${String(d.aiMemo).trim()}`;
+            }).join("\n")}\n`
+          : "";
+        const diaryRules = diaryAiItems.length
+          ? ["- 【ダイアリーからの参考メモ】に動画のテーマに合う最近のリアルな気づきや実体験があれば、鮮度のあるエピソードとして自然に活かしてください"]
+          : [];
         const validEnts = (state && Array.isArray(state.entertainments) ? state.entertainments : [])
           .filter((x) => x && (String(x.title || "").trim() || String(x.detail || "").trim()));
         const selectedEntSet = new Set(Array.isArray(content.selectedEntertainmentIds) ? content.selectedEntertainmentIds : []);
@@ -11397,6 +11717,7 @@
           `【トーク構成（全${blockCount}ブロック）】`,
           blockLines.join("\n\n"),
           profileBlock,
+          diaryBlock,
           entBlock,
           commonRulesBlock,
           extraRulesBlock,
@@ -11404,6 +11725,7 @@
           toneObj ? `- 話し方のトーン：${resolveScriptRuleText(toneObj.instruction || toneObj.label)}` : "",
           ...customRuleNotices,
           ...entRules,
+          ...diaryRules,
           `- 全${blockCount}ブロックすべてに対して、1つずつ対応する台本を作成してください（blockIndex は 1 〜 ${blockCount}）`,
           "- 各ブロックの目安秒数・文字数に沿いつつ、前のブロックから次のブロックへ自然につながる話し言葉にしてください",
           "- 箇条書きの要点を自然なつなぎ言葉でつなぎ、読みやすいように適度に改行（\\n）を入れてください",
@@ -11568,7 +11890,7 @@
                     <button type="button" class="btn btn-xs btn-blue" id="btnOpenScriptRuleTplManage">⚙ テンプレ編集</button>
                   </div>
                 </div>
-                <div class="script-rule-hint">ここにある指示とプロフィール・アーカイブをすべて使って台本を作成します。共通ルールの×はこのトークから外すだけで、テンプレからは削除されません。</div>
+                <div class="script-rule-hint">ここにある指示とプロフィール・アーカイブ・ダイアリー（AI参考欄）を使って台本を作成します。共通ルールの×はこのトークから外すだけで、テンプレからは削除されません。</div>
                 <div class="bullet-list" id="scriptRulesList">${commonRowsHtml}${extraRowsHtml}</div>
               </div>
 
@@ -13103,6 +13425,7 @@
           profBullet: { itemSel: ".bullet-row", containerSel: ".bullet-list" },
           episode: { itemSel: ".timeline-item", containerSel: ".timeline" },
           entertainment: { itemSel: ".ent-card", containerSel: ".ent-list" },
+          diary: { itemSel: ".diary-card", containerSel: ".diary-list" },
           ctplBlock: { itemSel: ".ctpl-block-row", containerSel: ".ctpl-blocks-editor" },
           mtItem: { itemSel: ".bullet-row", containerSel: ".bullet-list" }
         };
@@ -13235,6 +13558,18 @@
                 list.splice(realTo, 0, moved);
                 saveState();
                 renderEntertainmentPage();
+              }
+            } else if (kind === "diary") {
+              const list = state.diaries || [];
+              const fromId = items[fromIdx].getAttribute("data-diary-card");
+              const toId = items[toIdx].getAttribute("data-diary-card");
+              const realFrom = list.findIndex((x) => x.id === fromId);
+              const realTo = list.findIndex((x) => x.id === toId);
+              if (realFrom >= 0 && realTo >= 0 && realFrom !== realTo) {
+                const [moved] = list.splice(realFrom, 1);
+                list.splice(realTo, 0, moved);
+                saveState();
+                renderDiaryPage();
               }
             } else if (kind === "ctplBlock") {
               if (!manageContentDraft || !Array.isArray(manageContentDraft.blocks)) return;
