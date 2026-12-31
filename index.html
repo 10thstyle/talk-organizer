@@ -2200,7 +2200,25 @@
       padding: 12px 20px 0;
       border-bottom: 1px solid var(--border);
       background: var(--surface-elevated);
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      flex-shrink: 0;
+    }
+
+    .modal-tabs::-webkit-scrollbar {
+      height: 5px;
+    }
+
+    .modal-tabs::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .modal-tabs::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
     }
 
     .tab-btn {
@@ -2210,6 +2228,8 @@
       color: var(--text-muted);
       border-bottom: 2px solid transparent;
       border-radius: 6px 6px 0 0;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .tab-btn:hover {
@@ -9368,8 +9388,24 @@
             </div>
           `;
         }
-        requestAnimationFrame(() => autoResizeAllTextareas(body));
+        requestAnimationFrame(() => {
+          autoResizeAllTextareas(body);
+          const activeManageTab = document.querySelector("#manageTabs .tab-btn.active");
+          if (activeManageTab && typeof activeManageTab.scrollIntoView === "function") {
+            activeManageTab.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
+        });
       }
+
+      document.querySelectorAll(".modal-tabs").forEach((tabsEl) => {
+        tabsEl.addEventListener("wheel", (e) => {
+          if (tabsEl.scrollWidth <= tabsEl.clientWidth) return;
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            tabsEl.scrollLeft += e.deltaY;
+          }
+        }, { passive: false });
+      });
 
       document.querySelectorAll("#manageTabs .tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -10449,12 +10485,21 @@
         }
         renderTrashModal();
         openModal("modalTrash");
+        requestAnimationFrame(() => {
+          const activeTrashTab = document.querySelector("#trashTabs .tab-btn.active");
+          if (activeTrashTab && typeof activeTrashTab.scrollIntoView === "function") {
+            activeTrashTab.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
+        });
       }
 
       document.querySelectorAll("#trashTabs .tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           trashActiveTab = btn.getAttribute("data-trash-tab");
           renderTrashModal();
+          if (typeof btn.scrollIntoView === "function") {
+            btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+          }
         });
       });
 
