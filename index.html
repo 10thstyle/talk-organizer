@@ -622,6 +622,51 @@
       gap: 12px;
     }
 
+    .diary-composer-card {
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .diary-composer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .diary-composer-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .diary-composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .diary-multi-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     .diary-card-header {
       display: flex;
       align-items: center;
@@ -658,6 +703,203 @@
 
     .diary-ai-textarea:focus {
       border-color: var(--blue);
+    }
+
+    .diary-cal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .diary-cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .diary-cal-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .diary-cal-month-label {
+      font-size: 15px;
+      font-weight: 800;
+      min-width: 108px;
+      text-align: center;
+      letter-spacing: 0.02em;
+    }
+
+    .diary-cal-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .diary-cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .diary-cal-weekdays span:first-child {
+      color: var(--danger);
+    }
+
+    .diary-cal-weekdays span:last-child {
+      color: var(--blue);
+    }
+
+    .diary-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .diary-cal-blank {
+      min-height: 54px;
+      border-radius: 9px;
+      background: transparent;
+    }
+
+    .diary-cal-day {
+      min-height: 58px;
+      padding: 6px 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s, transform 0.1s;
+    }
+
+    .diary-cal-day:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+    }
+
+    .diary-cal-day.is-sun .diary-cal-num {
+      color: var(--danger);
+    }
+
+    .diary-cal-day.is-sat .diary-cal-num {
+      color: var(--blue);
+    }
+
+    .diary-cal-day.has-diary {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: var(--accent-soft);
+    }
+
+    .diary-cal-day.is-today {
+      box-shadow: inset 0 0 0 1.5px var(--text-muted);
+    }
+
+    .diary-cal-day.is-selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+    }
+
+    .diary-cal-num {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .diary-cal-flags {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 16px;
+    }
+
+    .diary-flag-icon {
+      width: 14px;
+      height: 14px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .diary-ai-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: var(--blue);
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .diary-cal-legend {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .diary-cal-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    @media (max-width: 640px) {
+      .diary-cal-card {
+        padding: 12px 10px;
+      }
+
+      .diary-cal-weekdays,
+      .diary-cal-grid {
+        gap: 4px;
+      }
+
+      .diary-cal-blank,
+      .diary-cal-day {
+        min-height: 48px;
+        padding: 5px 2px;
+      }
+
+      .diary-cal-num {
+        font-size: 12px;
+      }
+
+      .diary-flag-icon {
+        width: 12px;
+        height: 12px;
+      }
+
+      .diary-ai-dot {
+        font-size: 8px;
+        padding: 0 3px;
+        height: 12px;
+      }
     }
 
     .ent-picker-list {
@@ -4394,8 +4636,10 @@
       let profileSearchQuery = "";
       let entertainmentFilterTags = []; // empty = すべて, non-empty = OR multi-select
       let entertainmentSearchQuery = "";
-      let diaryFilterMode = "all"; // "all" | "ai"
-      let diarySearchQuery = "";
+      const _diaryInitDate = new Date();
+      let diaryCalYear = _diaryInitDate.getFullYear();
+      let diaryCalMonth = _diaryInitDate.getMonth(); // 0..11
+      let diaryEditorDraft = null; // null = hidden, or { id, date, body, aiMemo, isNew }
 
       function toBulletArray(val) {
         if (Array.isArray(val)) {
@@ -6208,53 +6452,192 @@
         requestAnimationFrame(() => autoResizeAllTextareas(editor));
       }
 
+      function syncDiaryCalendarToIsoDate(isoDate) {
+        const m = String(isoDate || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return;
+        diaryCalYear = Number(m[1]);
+        diaryCalMonth = Number(m[2]) - 1;
+      }
+
+      function openDiaryForDate(isoDate, options = {}) {
+        const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || "").trim())
+          ? String(isoDate).trim()
+          : getTodayIsoDate();
+        syncDiaryCalendarToIsoDate(targetDate);
+        const list = Array.isArray(state.diaries) ? state.diaries : (state.diaries = []);
+        const matches = list.filter((d) => String(d.date || "").trim() === targetDate);
+        if (options.entryId) {
+          const found = list.find((d) => d.id === options.entryId);
+          if (found) {
+            diaryEditorDraft = {
+              id: found.id,
+              date: found.date || targetDate,
+              body: String(found.body || ""),
+              aiMemo: String(found.aiMemo || ""),
+              isNew: false
+            };
+            return;
+          }
+        }
+        if (!options.forceNew && matches.length > 0) {
+          const first = matches[0];
+          diaryEditorDraft = {
+            id: first.id,
+            date: first.date || targetDate,
+            body: String(first.body || ""),
+            aiMemo: String(first.aiMemo || ""),
+            isNew: false
+          };
+        } else {
+          diaryEditorDraft = {
+            id: null,
+            date: targetDate,
+            body: "",
+            aiMemo: "",
+            isNew: true
+          };
+        }
+      }
+
+      function saveDiaryDraft() {
+        if (!diaryEditorDraft) return false;
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(String(diaryEditorDraft.date || "").trim())
+          ? String(diaryEditorDraft.date).trim()
+          : getTodayIsoDate();
+        const body = String(diaryEditorDraft.body || "");
+        const aiMemo = String(diaryEditorDraft.aiMemo || "");
+        if (!body.trim() && !aiMemo.trim()) {
+          showToast("日記またはAI参考欄を入力してください");
+          return false;
+        }
+        if (!Array.isArray(state.diaries)) state.diaries = [];
+        if (diaryEditorDraft.id) {
+          const existing = state.diaries.find((d) => d.id === diaryEditorDraft.id);
+          if (existing) {
+            existing.date = date;
+            existing.body = body;
+            existing.aiMemo = aiMemo;
+          } else {
+            state.diaries.unshift({ id: diaryEditorDraft.id, date, body, aiMemo });
+          }
+        } else {
+          state.diaries.unshift({ id: uid(), date, body, aiMemo });
+        }
+        syncDiaryCalendarToIsoDate(date);
+        diaryEditorDraft = null; // Hide from screen upon saving
+        saveState();
+        renderAll();
+        showToast(`${formatEpisodeDateLabel(date) || date} のダイアリーを保存しました`);
+        return true;
+      }
+
       function renderDiaryPage() {
         const editor = document.getElementById("editor");
         const list = Array.isArray(state.diaries) ? state.diaries : (state.diaries = []);
-        const aiCount = list.filter((d) => String(d.aiMemo || "").trim() !== "").length;
-        const q = (diarySearchQuery || "").trim().toLowerCase();
+        const todayIso = getTodayIsoDate();
 
-        const filtered = list.filter((item) => {
-          const hasAi = String(item.aiMemo || "").trim() !== "";
-          if (diaryFilterMode === "ai" && !hasAi) return false;
-          if (!q) return true;
-          const dateLabel = formatEpisodeDateLabel(item.date);
-          return (
-            String(item.date || "").toLowerCase().includes(q) ||
-            dateLabel.toLowerCase().includes(q) ||
-            String(item.body || "").toLowerCase().includes(q) ||
-            String(item.aiMemo || "").toLowerCase().includes(q)
-          );
+        // Build map of date -> entries
+        const diariesByDate = new Map();
+        list.forEach((entry) => {
+          const dKey = String(entry.date || "").trim();
+          if (!dKey) return;
+          if (!diariesByDate.has(dKey)) diariesByDate.set(dKey, []);
+          diariesByDate.get(dKey).push(entry);
         });
 
-        const cardsHtml = filtered.map((item) => {
-          const isoDateVal = /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "").trim()) ? String(item.date).trim() : "";
-          const hasAi = String(item.aiMemo || "").trim() !== "";
-          return `
-            <div class="episode-card diary-card" data-diary-card="${escapeHtml(item.id)}">
-              <div class="diary-card-header">
-                <div class="diary-date-wrap">
-                  <input type="date" class="episode-when-input" value="${escapeHtml(isoDateVal)}" aria-label="日付" data-diary-field="date" data-diary-id="${escapeHtml(item.id)}" />
-                  ${hasAi ? `<span class="tpl-tag" data-diary-ai-badge="${escapeHtml(item.id)}">AI参考あり</span>` : `<span class="tpl-tag" data-diary-ai-badge="${escapeHtml(item.id)}" style="display:none;">AI参考あり</span>`}
+        // Build upper composer/viewer panel (only visible when diaryEditorDraft is active)
+        let composerHtml = "";
+        if (diaryEditorDraft) {
+          const draftDate = /^\d{4}-\d{2}-\d{2}$/.test(String(diaryEditorDraft.date || "").trim())
+            ? String(diaryEditorDraft.date).trim()
+            : todayIso;
+          const sameDateEntries = diariesByDate.get(draftDate) || [];
+          const multiTabsHtml = sameDateEntries.length > 1 ? `
+            <div class="diary-multi-tabs">
+              ${sameDateEntries.map((ent, idx) => `
+                <button type="button" class="filter-chip ${!diaryEditorDraft.isNew && diaryEditorDraft.id === ent.id ? "active" : ""}" data-diary-switch-id="${escapeHtml(ent.id)}">${idx + 1}件目</button>
+              `).join("")}
+              <button type="button" class="filter-chip ${diaryEditorDraft.isNew ? "active" : ""}" data-diary-add-same-date="${escapeHtml(draftDate)}">＋ この日に追加</button>
+            </div>
+          ` : "";
+
+          composerHtml = `
+            <section class="diary-composer-card" id="diaryComposerCard">
+              <div class="diary-composer-head">
+                <div class="diary-composer-title">
+                  <input type="date" class="episode-when-input" value="${escapeHtml(draftDate)}" aria-label="日付" data-diary-draft-field="date" />
+                  <span class="tpl-tag ${diaryEditorDraft.isNew ? "amber" : ""}">${diaryEditorDraft.isNew ? "新規作成" : "保存済み"}</span>
                 </div>
-                <div class="talk-controls">
-                  <button type="button" class="btn-icon drag-handle" title="ドラッグして順番を入れ替え" aria-label="ドラッグして順番を入れ替え" data-drag-kind="diary" data-diary-id="${escapeHtml(item.id)}">⋮⋮</button>
-                  <button type="button" class="btn-icon btn-danger" title="削除" data-del-diary="${escapeHtml(item.id)}">✕</button>
-                </div>
+                <button type="button" class="btn btn-xs" id="btnCloseDiaryEditor">閉じる</button>
               </div>
+              ${multiTabsHtml}
               <div class="diary-field-block">
                 <label class="field-label" style="margin:0;">日記</label>
-                <textarea class="textarea episode-detail-textarea" rows="3" placeholder="今日あったこと、感じたこと、気づきなどを自由に書く..." data-diary-field="body" data-diary-id="${escapeHtml(item.id)}">${escapeHtml(item.body)}</textarea>
+                <textarea class="textarea episode-detail-textarea" id="diaryDraftBody" rows="4" placeholder="今日あったこと、感じたこと、気づきなどを自由に書く..." data-diary-draft-field="body">${escapeHtml(diaryEditorDraft.body)}</textarea>
               </div>
               <div class="diary-field-block">
                 <div class="diary-field-head">
                   <label class="field-label" style="margin:0; color:var(--blue);">AI台本作成の参考に含めたい文章</label>
                 </div>
-                <textarea class="textarea episode-detail-textarea diary-ai-textarea" rows="2" placeholder="この日記の中から台本づくりに活かしたい実体験・本音・気づきを書く（この欄の内容だけがAI台本作成の参考に含まれます）" data-diary-field="aiMemo" data-diary-id="${escapeHtml(item.id)}">${escapeHtml(item.aiMemo)}</textarea>
+                <textarea class="textarea episode-detail-textarea diary-ai-textarea" id="diaryDraftAiMemo" rows="2" placeholder="この日記の中から台本づくりに活かしたい実体験・本音・気づきを書く（この欄の内容だけがAI台本作成の参考に含まれます）" data-diary-draft-field="aiMemo">${escapeHtml(diaryEditorDraft.aiMemo)}</textarea>
               </div>
-            </div>
+              <div class="diary-composer-footer">
+                <div>
+                  ${!diaryEditorDraft.isNew && diaryEditorDraft.id
+                    ? `<button type="button" class="btn btn-sm btn-danger" id="btnDeleteDiaryDraft">削除</button>`
+                    : ""}
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm" id="btnCancelDiaryDraft">閉じる</button>
+                  <button type="button" class="btn btn-sm btn-primary" id="btnSaveDiary">保存</button>
+                </div>
+              </div>
+            </section>
           `;
-        }).join("");
+        }
+
+        // Build lower monthly calendar
+        const firstDayOfMonth = new Date(diaryCalYear, diaryCalMonth, 1);
+        const startWeekday = firstDayOfMonth.getDay(); // 0=Sun..6=Sat
+        const daysInMonth = new Date(diaryCalYear, diaryCalMonth + 1, 0).getDate();
+        const ymPrefix = `${diaryCalYear}-${String(diaryCalMonth + 1).padStart(2, "0")}-`;
+        let monthWrittenDays = 0;
+
+        const flagSvg = `<svg class="diary-flag-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2.5 4.5L16 13H5z"/></svg>`;
+
+        const cells = [];
+        for (let i = 0; i < startWeekday; i++) {
+          cells.push(`<div class="diary-cal-blank" aria-hidden="true"></div>`);
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${ymPrefix}${String(d).padStart(2, "0")}`;
+          const dow = (startWeekday + d - 1) % 7;
+          const entries = diariesByDate.get(iso) || [];
+          const hasDiary = entries.length > 0;
+          if (hasDiary) monthWrittenDays++;
+          const hasAi = entries.some((x) => String(x.aiMemo || "").trim() !== "");
+          const isToday = iso === todayIso;
+          const isSelected = Boolean(diaryEditorDraft && diaryEditorDraft.date === iso);
+          const classes = [
+            "diary-cal-day",
+            dow === 0 ? "is-sun" : "",
+            dow === 6 ? "is-sat" : "",
+            hasDiary ? "has-diary" : "",
+            isToday ? "is-today" : "",
+            isSelected ? "is-selected" : ""
+          ].filter(Boolean).join(" ");
+
+          const flagsHtml = hasDiary
+            ? `${flagSvg}${hasAi ? `<span class="diary-ai-dot" title="AI参考あり">AI</span>` : ""}`
+            : "";
+
+          cells.push(`
+            <button type="button" class="${classes}" data-diary-cal-date="${escapeHtml(iso)}" title="${escapeHtml(iso)}${hasDiary ? `（日記あり：${entries.length}件）` : "（クリックして日記を書く）"}">
+              <span class="diary-cal-num">${d}</span>
+              <span class="diary-cal-flags">${flagsHtml}</span>
+            </button>
+          `);
+        }
 
         editor.innerHTML = `
           <div class="content-header-card">
@@ -6269,74 +6652,104 @@
               </div>
             </div>
             <p class="profile-page-desc">
-              日々の出来事や気づきを日付ごとに記録できます。「AI台本作成の参考に含めたい文章」に書いた内容だけが、スクリプト作成時にAIの参考情報として自動で組み込まれます。
+              日記を「保存」すると画面から閉じて、カレンダーの該当日にフラグが立ちます。日付をクリックするとその日の日記を開いて確認・編集できます。「AI台本作成の参考に含めたい文章」の内容だけがAI台本作成に反映されます。
             </p>
             <div class="timeline-head-actions" style="margin-top:8px;">
-              <button type="button" class="btn btn-xs" id="btnSortDiaryDesc" title="日付の新しい順に並べ替え">↓ 新しい順</button>
-              <button type="button" class="btn btn-xs" id="btnSortDiaryAsc" title="日付の古い順に並べ替え">↑ 古い順</button>
               <button type="button" class="btn btn-xs" id="btnOpenDiaryTrash" title="削除したダイアリーを復元">ゴミ箱</button>
             </div>
           </div>
 
-          <section class="block-card">
-            <div class="block-body">
-              <div class="filter-bar" style="margin-bottom:0;" aria-label="ダイアリーフィルター">
-                <button type="button" class="filter-chip ${diaryFilterMode === "all" ? "active" : ""}" data-diary-filter="all">すべて (${list.length})</button>
-                <button type="button" class="filter-chip ${diaryFilterMode === "ai" ? "active" : ""}" data-diary-filter="ai">AI参考あり (${aiCount})</button>
+          ${composerHtml}
+
+          <section class="diary-cal-card" id="diaryCalendarCard" aria-label="ダイアリーカレンダー">
+            <div class="diary-cal-head">
+              <div class="diary-cal-nav">
+                <button type="button" class="btn btn-xs" id="btnDiaryCalPrev" aria-label="前の月">◀ 前月</button>
+                <div class="diary-cal-month-label">${diaryCalYear}年 ${diaryCalMonth + 1}月</div>
+                <button type="button" class="btn btn-xs" id="btnDiaryCalNext" aria-label="次の月">次月 ▶</button>
               </div>
-              <input type="text" id="diarySearchInput" class="input" value="${escapeHtml(diarySearchQuery)}" placeholder="ダイアリーをキーワード・日付で検索" />
-              ${cardsHtml
-                ? `<div class="diary-list">${cardsHtml}</div>`
-                : `<div class="empty-state" style="padding:24px 12px;">${list.length ? "条件に一致するダイアリーがありません。" : "まだダイアリーがありません。「＋ 日記を書く」から今日の日記を書いてみましょう。"}</div>`}
+              <div class="diary-cal-meta">
+                <span class="tpl-tag amber">今月 ${monthWrittenDays}日記録</span>
+                <button type="button" class="btn btn-xs" id="btnDiaryCalToday">今日</button>
+              </div>
+            </div>
+            <div class="diary-cal-weekdays">
+              <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+            </div>
+            <div class="diary-cal-grid">
+              ${cells.join("")}
+            </div>
+            <div class="diary-cal-legend">
+              <span class="diary-cal-legend-item">${flagSvg} 日記あり</span>
+              <span class="diary-cal-legend-item"><span class="diary-ai-dot">AI</span> AI参考あり</span>
+              <span class="diary-cal-legend-item">※ 日付をクリックして日記を表示・作成</span>
             </div>
           </section>
         `;
 
         document.getElementById("btnBackPage").addEventListener("click", navigateBack);
-        const sortDiaries = (dir) => {
-          if (list.length < 2) return;
-          list.sort((a, b) => {
-            const ka = parseWhenSortKey(a.date);
-            const kb = parseWhenSortKey(b.date);
-            if (ka === null && kb === null) return 0;
-            if (ka === null) return 1;
-            if (kb === null) return -1;
-            return dir === "asc" ? ka - kb : kb - ka;
-          });
-          saveState();
-          renderDiaryPage();
-          showToast(dir === "asc" ? "日付の古い順に並べ替えました" : "日付の新しい順に並べ替えました");
-        };
-        document.getElementById("btnSortDiaryDesc").addEventListener("click", () => sortDiaries("desc"));
-        document.getElementById("btnSortDiaryAsc").addEventListener("click", () => sortDiaries("asc"));
         document.getElementById("btnOpenDiaryTrash").addEventListener("click", () => {
           openTrashModal("diaries");
         });
         document.getElementById("btnAddDiary").addEventListener("click", () => {
-          const newEntry = {
-            id: uid(),
-            date: getTodayIsoDate(),
-            body: "",
-            aiMemo: ""
-          };
-          list.unshift(newEntry);
-          diaryFilterMode = "all";
-          diarySearchQuery = "";
-          saveState();
-          renderAll();
-          const bodyEl = editor.querySelector(`[data-diary-field="body"][data-diary-id="${newEntry.id}"]`);
+          openDiaryForDate(getTodayIsoDate(), { forceNew: false });
+          renderDiaryPage();
+          const bodyEl = document.getElementById("diaryDraftBody");
           if (bodyEl) bodyEl.focus();
         });
-        const searchEl = document.getElementById("diarySearchInput");
-        searchEl.addEventListener("input", (e) => {
-          diarySearchQuery = e.target.value;
-          renderDiaryPage();
-          const nextSearch = document.getElementById("diarySearchInput");
-          if (nextSearch) {
-            nextSearch.focus();
-            nextSearch.setSelectionRange(nextSearch.value.length, nextSearch.value.length);
+        document.getElementById("btnDiaryCalPrev").addEventListener("click", () => {
+          diaryCalMonth -= 1;
+          if (diaryCalMonth < 0) {
+            diaryCalMonth = 11;
+            diaryCalYear -= 1;
           }
+          renderDiaryPage();
         });
+        document.getElementById("btnDiaryCalNext").addEventListener("click", () => {
+          diaryCalMonth += 1;
+          if (diaryCalMonth > 11) {
+            diaryCalMonth = 0;
+            diaryCalYear += 1;
+          }
+          renderDiaryPage();
+        });
+        document.getElementById("btnDiaryCalToday").addEventListener("click", () => {
+          const now = new Date();
+          diaryCalYear = now.getFullYear();
+          diaryCalMonth = now.getMonth();
+          renderDiaryPage();
+        });
+
+        const closeEditor = () => {
+          diaryEditorDraft = null;
+          renderDiaryPage();
+        };
+        const closeBtn = document.getElementById("btnCloseDiaryEditor");
+        if (closeBtn) closeBtn.addEventListener("click", closeEditor);
+        const cancelBtn = document.getElementById("btnCancelDiaryDraft");
+        if (cancelBtn) cancelBtn.addEventListener("click", closeEditor);
+        const saveBtn = document.getElementById("btnSaveDiary");
+        if (saveBtn) saveBtn.addEventListener("click", saveDiaryDraft);
+        const delBtn = document.getElementById("btnDeleteDiaryDraft");
+        if (delBtn) {
+          delBtn.addEventListener("click", () => {
+            if (!diaryEditorDraft || !diaryEditorDraft.id) return;
+            const idx = list.findIndex((x) => x.id === diaryEditorDraft.id);
+            if (idx < 0) return;
+            const dateLabel = formatEpisodeDateLabel(list[idx].date) || list[idx].date || "無題";
+            if (!window.confirm(`ダイアリー（${dateLabel}）を削除（ゴミ箱へ移動）しますか？`)) return;
+            const [removed] = list.splice(idx, 1);
+            removed.deletedAt = new Date().toISOString();
+            if (!state.trash) state.trash = createDefaultTrash();
+            if (!Array.isArray(state.trash.diaries)) state.trash.diaries = [];
+            state.trash.diaries.unshift(removed);
+            diaryEditorDraft = null;
+            saveState();
+            renderAll();
+            showToast(`ダイアリー（${dateLabel}）をゴミ箱に移動しました`);
+          });
+        }
+
         requestAnimationFrame(() => autoResizeAllTextareas(editor));
       }
 
@@ -7067,23 +7480,12 @@
           return;
         }
         if (activeView === "diary") {
-          const diaryField = e.target.getAttribute("data-diary-field");
-          if (diaryField) {
-            const diaryId = e.target.getAttribute("data-diary-id");
-            const item = (state.diaries || []).find((x) => x.id === diaryId);
-            if (item) {
-              item[diaryField] = e.target.value;
-              saveState();
-              renderSummary();
-              if (diaryField === "aiMemo") {
-                const badge = editorEl.querySelector(`[data-diary-ai-badge="${diaryId}"]`);
-                if (badge) badge.style.display = String(item.aiMemo || "").trim() ? "" : "none";
-                const aiBtn = editorEl.querySelector('[data-diary-filter="ai"]');
-                if (aiBtn) {
-                  const aiCnt = (state.diaries || []).filter((d) => String(d.aiMemo || "").trim() !== "").length;
-                  aiBtn.textContent = `AI参考あり (${aiCnt})`;
-                }
-              }
+          const draftField = e.target.getAttribute("data-diary-draft-field");
+          if (draftField && diaryEditorDraft) {
+            diaryEditorDraft[draftField] = e.target.value;
+            if (draftField === "date" && /^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) {
+              syncDiaryCalendarToIsoDate(e.target.value);
+              renderDiaryPage();
             }
           }
           return;
@@ -7446,29 +7848,31 @@
           return;
         }
         if (activeView === "diary") {
-          const filterBtn = e.target.closest("[data-diary-filter]");
-          if (filterBtn) {
-            diaryFilterMode = filterBtn.getAttribute("data-diary-filter") || "all";
+          const calDateBtn = e.target.closest("[data-diary-cal-date]");
+          if (calDateBtn) {
+            const iso = calDateBtn.getAttribute("data-diary-cal-date");
+            openDiaryForDate(iso);
+            renderDiaryPage();
+            const card = document.getElementById("diaryComposerCard");
+            if (card && typeof card.scrollIntoView === "function") {
+              card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+            return;
+          }
+          const switchBtn = e.target.closest("[data-diary-switch-id]");
+          if (switchBtn) {
+            const entryId = switchBtn.getAttribute("data-diary-switch-id");
+            openDiaryForDate(diaryEditorDraft ? diaryEditorDraft.date : getTodayIsoDate(), { entryId });
             renderDiaryPage();
             return;
           }
-          const delDiaryBtn = e.target.closest("[data-del-diary]");
-          if (delDiaryBtn) {
-            const diaryId = delDiaryBtn.getAttribute("data-del-diary");
-            const list = state.diaries || [];
-            const idx = list.findIndex((x) => x.id === diaryId);
-            if (idx >= 0) {
-              const dateLabel = formatEpisodeDateLabel(list[idx].date) || "無題";
-              if (!window.confirm(`ダイアリー（${dateLabel}）を削除（ゴミ箱へ移動）しますか？`)) return;
-              const [removed] = list.splice(idx, 1);
-              removed.deletedAt = new Date().toISOString();
-              if (!state.trash) state.trash = createDefaultTrash();
-              if (!Array.isArray(state.trash.diaries)) state.trash.diaries = [];
-              state.trash.diaries.unshift(removed);
-              saveState();
-              renderAll();
-              showToast(`ダイアリー（${dateLabel}）をゴミ箱に移動しました`);
-            }
+          const addSameDateBtn = e.target.closest("[data-diary-add-same-date]");
+          if (addSameDateBtn) {
+            const iso = addSameDateBtn.getAttribute("data-diary-add-same-date");
+            openDiaryForDate(iso, { forceNew: true });
+            renderDiaryPage();
+            const bodyEl = document.getElementById("diaryDraftBody");
+            if (bodyEl) bodyEl.focus();
             return;
           }
           return;
@@ -11005,6 +11409,14 @@
 
       document.getElementById("btnTopDiary").addEventListener("click", () => {
         closeRightDrawer();
+        const todayIso = getTodayIsoDate();
+        syncDiaryCalendarToIsoDate(todayIso);
+        const hasToday = (state.diaries || []).some((d) => String(d.date || "").trim() === todayIso);
+        if (!hasToday) {
+          openDiaryForDate(todayIso, { forceNew: true });
+        } else {
+          diaryEditorDraft = null;
+        }
         navigateTo("diary");
       });
 
