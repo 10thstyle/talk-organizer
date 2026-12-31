@@ -4608,6 +4608,9 @@
         if (nextContentId !== undefined) {
           state.activeContentId = nextContentId;
         }
+        if (nextView === "diary" && !options.keepDiaryDraft && typeof openDiaryForDate === "function") {
+          openDiaryForDate(getTodayIsoDate());
+        }
         activeView = nextView;
         if (options.save) saveState();
         renderAll();
@@ -4621,6 +4624,9 @@
             const exists = prev.contentId && (state.contents || []).some((c) => c.id === prev.contentId);
             if (!exists) continue;
             state.activeContentId = prev.contentId;
+          }
+          if (prev.view === "diary" && typeof openDiaryForDate === "function") {
+            openDiaryForDate(getTodayIsoDate());
           }
           activeView = prev.view;
           renderAll();
@@ -11409,15 +11415,8 @@
 
       document.getElementById("btnTopDiary").addEventListener("click", () => {
         closeRightDrawer();
-        const todayIso = getTodayIsoDate();
-        syncDiaryCalendarToIsoDate(todayIso);
-        const hasToday = (state.diaries || []).some((d) => String(d.date || "").trim() === todayIso);
-        if (!hasToday) {
-          openDiaryForDate(todayIso, { forceNew: true });
-        } else {
-          diaryEditorDraft = null;
-        }
-        navigateTo("diary");
+        openDiaryForDate(getTodayIsoDate());
+        navigateTo("diary", undefined, { keepDiaryDraft: true });
       });
 
       document.getElementById("btnOpenTrash").addEventListener("click", () => {
